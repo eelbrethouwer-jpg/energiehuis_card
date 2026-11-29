@@ -42,6 +42,8 @@ Apparaat DHW: Water Temperature (`sensor.dhw_water_temperature`) is nu Onbekend;
 
 Apparaat WGW OT/ON-OFF: Current Schedule Setpoint (20,0 °C), Next Setpoint (20,0 °C), Next Setpoint Time (over 12 uur), Status, schakelaar Fireplace Mode, en de thermostaat met stand "Inactief (Automatisch) · Klokprogramma 1".
 
+Details `sensor.home_heating_energy_consumed` (screenshot 29 nov): eenheid **kWh**, heeft een waarde (voorbeeld 6,00), zichtbaar in de instellingen. Het is dus een energiehoeveelheid in kWh, ook al gaat het om een gasketel. Nog te controleren: of dit een oplopende teller is (`total_increasing`) of een daglabel dat om middernacht terugvalt, hoe vaak het bijwerkt (de Remeha-cloud geeft vaak dag- of uurwaarden, geen live meting), en of het gas omrekent met een vaste factor. Tot dat duidelijk is, tonen we deze waarde als **afgeleid uit de Remeha-cloud**, niet als directe gasmeting.
+
 Gevolgen voor de analyses:
 - Met de verborgen **Energy Consumed/Delivered**-sensoren worden analyses 3, 15, 16 en 17 gemeten in plaats van geschat, en kan warm water (Hot Water), verwarmen (Heating) en koelen (Cooling) los van elkaar worden gevolgd.
 - Rendement/COP per functie en per dag wordt mogelijk (Delivered ÷ Consumed).
