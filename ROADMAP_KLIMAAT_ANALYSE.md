@@ -26,6 +26,29 @@ Vastgelegd en uitgebreid op 28 november 2026. Doel: begrijpen wat verwarmen en k
 
 Gevolgen: warm tapwater kan van ruimteverwarming gescheiden worden (DHW), en de buitentemperatuur komt ook uit het eigen systeem, onafhankelijk van een weerdienst. Nog niet gezien: aanvoertemperatuur, modulatie, vlam/aan-status en gasverbruik per functie. Controleer of die onder dezelfde apparaten bestaan.
 
+### Aanvulling 29 november 2026 (apparaten WGW, DHW en Home in Home Assistant)
+
+Remeha Home-integratie (via apparaat "Home"):
+
+| Entiteit (weergavenaam) | Waarde op 29 nov | Opmerking |
+|---|---|---|
+| Water Pressure | 1,70 bar | Werkt. Handig voor een waarschuwing bij te lage druk. |
+| Outdoor Temperature (`sensor.home_outdoor_temperature`) | Onbekend | Geeft nu geen waarde; niet als referentie gebruiken zolang dat zo blijft. |
+| Cloud Outdoor Temperature | verborgen of uitgeschakeld | Mogelijk wel gevuld; eerst zichtbaar maken en kijken. |
+| Heating / Cooling / Hot Water Energy Consumed | verborgen of uitgeschakeld | **Belangrijkste vondst**: energie die het systeem verbruikt per functie. |
+| Heating / Cooling / Hot Water Energy Delivered | verborgen of uitgeschakeld | Geleverde warmte of koude. Delivered gedeeld door Consumed geeft een echt rendement of COP. |
+
+Apparaat DHW: Water Temperature (`sensor.dhw_water_temperature`) is nu Onbekend; er zijn twee statussensoren.
+
+Apparaat WGW OT/ON-OFF: Current Schedule Setpoint (20,0 °C), Next Setpoint (20,0 °C), Next Setpoint Time (over 12 uur), Status, schakelaar Fireplace Mode, en de thermostaat met stand "Inactief (Automatisch) · Klokprogramma 1".
+
+Gevolgen voor de analyses:
+- Met de verborgen **Energy Consumed/Delivered**-sensoren worden analyses 3, 15, 16 en 17 gemeten in plaats van geschat, en kan warm water (Hot Water), verwarmen (Heating) en koelen (Cooling) los van elkaar worden gevolgd.
+- Rendement/COP per functie en per dag wordt mogelijk (Delivered ÷ Consumed).
+- Buitentemperatuur: voorlopig de bestaande weersentiteit gebruiken tot de Remeha-sensor een waarde geeft.
+- Mogelijke nieuwe analyses: waterdruk-bewaking (trage drukval wijst op een lek), klokprogramma-agenda ("volgend setpoint over x uur") naast de kosten, en Fireplace Mode als aanduiding dat het huis tijdelijk anders verwarmt.
+- Nog te controleren: eenheid en type van de Energy-sensoren (kWh of m³ gas, `state_class: total_increasing`), en of ze statistieken in Home Assistant bewaren.
+
 Eerst controleren: welke entiteiten komen binnen, hoe vaak werken ze bij, en is er per airco een vermogens- of energiesensor? Zonder die sensor is elke kostenregel een **schatting** en wordt dat zo getoond.
 
 ## 2. Meten, niet verzinnen
