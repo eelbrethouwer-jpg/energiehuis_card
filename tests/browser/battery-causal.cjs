@@ -50,6 +50,8 @@ const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url=
  t=await page.locator('.eh20-causal').innerText();
  assert.match(t,/Causale simulatie/);
  assert.match(t,/Per maand/);
+ const sum=page.locator('.eh20-causal summary').first();await sum.waitFor({state:'visible'});await sum.scrollIntoViewIfNeeded();const sb=await sum.boundingBox();
+ assert.ok(sb.height>=44,'tikdoel >= 44 px, was '+sb.height);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'geen horizontaal scrollen op 390 px');
  assert.equal(await page.evaluate(()=>window.serviceCalls),0);assert.deepEqual(errors,[]);
  console.log('Causal battery UI OK:',t.replace(/\s+/g,' ').slice(0,200));
