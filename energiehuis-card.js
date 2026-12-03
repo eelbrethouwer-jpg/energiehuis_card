@@ -365,13 +365,16 @@ function ehCountersByWindow(response,ids,bins,step,h){
  for(const id of ids){
   if(!id)continue;
   const records=Array.isArray(response?.[id])?response[id].slice().sort((a,b)=>ehStatTime(a.start)-ehStatTime(b.start)):[];
-  const totals=new Map(),means=new Map();let lastSum=null;
+  const totals=new Map(),means=new Map();let lastSum=null,lastStart=null;
   for(const row of records){
    const start=ehStatTime(row.start),sum=ehNum(row.sum),change=ehNum(row.change),mean=ehNum(row.mean);
    if(!Number.isFinite(start))continue;
    const key=ehBucketKey(start,step);
-   const diff=change!==null?change:(sum!==null&&lastSum!==null?sum-lastSum:null);
-   if(sum!==null)lastSum=sum;
+   // Een sum-verschil geldt alleen tussen aaneengesloten tijdvakken; een ontbrekend tijdvak wordt nooit
+   // over het volgende verdeeld (dat zou een te hoge waarde tonen in plaats van een gat).
+   const adjacent=lastSum!==null&&lastStart!==null&&ehBucketKey(ehNextBoundary(new Date(lastStart),step),step)===key;
+   const diff=change!==null?change:(sum!==null&&adjacent?sum-lastSum:null);
+   if(sum!==null){lastSum=sum;lastStart=start;}else{lastSum=null;lastStart=null;}
    // Een negatieve diff kan duiden op sensorvervanging of correctie: niet stilzwijgend omzetten naar nul.
    if(diff!==null&&diff>=-0.00001&&diff<100000){totals.set(key,(totals.get(key)||0)+Math.max(0,diff));}
    if(mean!==null)means.set(key,mean);
