@@ -328,6 +328,7 @@ class EnergiehuisCard extends HTMLElement {
      ?`${ehClock(picked.t)} · ${ehPower(picked.v)}`
      :`${period==='year'||period==='prevyear'?new Date(picked.t).toLocaleDateString('nl-NL',{month:'long',year:'numeric'}):ehDateText(picked.t)} · ${parts.map(a=>`${a[0]}: ${ehEnergy(picked[a[1]])}`).join(' · ')}`):'Tik op de grafiek om een tijdstip te bekijken';
    const estimated=bins.some(b=>b.estimated)&&type==='home';
+   const inconsistentCount=type==='home'?bins.filter(b=>b.inconsistent).length:0;
    const soc=type==='car'?ehRead(h,c.cupra):null;
    const sourceInfo=type==='home'?'Huisverbruik wordt berekend uit netafname − teruglevering + zonopwek − autoladen, of uit een eigen huis-kWh-sensor.':type==='grid'?'Positief netvermogen is afname; teruglevering tonen we apart.':'De grafiek gebruikt je gekoppelde Home Assistant-entiteiten.';
    return `<section class="detail-panel energy-detail" aria-label="${ehEsc(info.title)} historisch overzicht"><div class="detail-top"><div class="detail-title">${ehIcon(info.icon)} <strong>${ehEsc(info.title)}</strong></div><button type="button" class="detail-close" data-eh-close="1" aria-label="Sluit details">×</button></div>
@@ -338,6 +339,7 @@ class EnergiehuisCard extends HTMLElement {
       ${!actual?'<div class="energy-loading">Langetermijnstatistieken ophalen…</div>':ehMetricChart(type,period,bins,raw,picked?.t??0,actual.limits)}
       <div class="energy-point-readout" aria-live="polite">${ehEsc(reading)}</div><p class="detail-muted">Tik op de grafiek om een meetmoment, dag of maand te selecteren.</p>
       <div class="energy-legend">${parts.map(([name,key,color])=>`<span><i style="background:${color}"></i>${ehEsc(name)}</span>`).join('')}</div>
+      ${inconsistentCount?`<p class="detail-muted eh-meter-inconsistent" role="note">Meters kloppen hier niet met elkaar (${inconsistentCount} ${inconsistentCount===1?'tijdvak':'tijdvakken'}): huisverbruik kan niet betrouwbaar berekend worden en staat daar op 0. Controleer de import-, export-, zon- en laadmeters.</p>`:''}
       ${estimated?'<p class="detail-muted">Een deel van het woningverbruik is geschat op basis van gemiddeld vermogen; deze totalen kunnen afwijken.</p>':''}
       <p class="detail-muted">${ehEsc(sourceInfo)} Ontbrekende meetperioden worden niet opgevuld met fictieve waarden.</p>
      </section>`;

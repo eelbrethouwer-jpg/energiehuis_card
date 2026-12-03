@@ -57,6 +57,8 @@ function ehCountersByWindow(response,ids,bins,step,h){
  }
  return out;
 }
+// Tolerantie (kWh) voor afrondings- en meetverschillen tussen meters voordat een tijdvak als inconsistent geldt.
+const EH_METER_INCONSISTENT_KWH=0.1;
 function ehEnergyBuckets(resp,bins,step,c,h){
  const names=[c.import,c.export,c.zonne_energie,c.laad_energie,c.huis_energie,c.huis].filter(Boolean);
  const v=ehCountersByWindow(resp,[...new Set(names)],bins,step,h);
@@ -67,7 +69,13 @@ function ehEnergyBuckets(resp,bins,step,c,h){
   const im=value(c.import,b),ex=value(c.export,b),sun=value(c.zonne_energie,b),ev=value(c.laad_energie,b);
   const direct=value(c.huis_energie,b);
   let home=direct,estimated=false;
-  if(home===undefined&&[im,ex,sun,ev].every(Number.isFinite))home=Math.max(0,im-ex+sun-ev);
+  let inconsistent=false;
+  if(home===undefined&&[im,ex,sun,ev].every(Number.isFinite)){
+   const raw=im-ex+sun-ev;
+   // Negatief resultaat = meters kloppen niet met elkaar. Het getal blijft 0 (ongewijzigd), maar wordt gemarkeerd.
+   if(raw<-EH_METER_INCONSISTENT_KWH)inconsistent=true;
+   home=Math.max(0,raw);
+  }
   if(home===undefined){
     const m=mean(c.huis,b);
     if(Number.isFinite(m)&&['w','kw'].includes(unit(c.huis))){
@@ -75,7 +83,7 @@ function ehEnergyBuckets(resp,bins,step,c,h){
       home=Math.max(0,m*(unit(c.huis)==='kw'?1000:1)*hours/1000);estimated=true;
     }
   }
-  return {...b,import:im??null,export:ex??null,sun:sun??null,ev:ev??null,home:home??null,estimated};
+  return {...b,import:im??null,export:ex??null,sun:sun??null,ev:ev??null,home:home??null,estimated,inconsistent};
  });
 }
 function ehSeriesInfo(type){
