@@ -1826,17 +1826,6 @@ function eh17Coach(h,c){
  return `<section class="eh17-panel"><div class="eh17-title">${ehIcon("leaf")} Slimme energiecoach <span class="eh17-tag">Advies · geen sturing</span></div><div class="eh17-grid">${advice.join("")}</div></section>`;
 }
 
-function eh17ExplainHtml(plan,baseline,prices,now,departure,need){
- // Alleen lezen: uitleg bij het Slim-plan; geen servicecalls en geen invloed op de berekening.
- if(typeof ehCxExplain!=="function")return "";
- const time=ms=>new Date(ms).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
- const x=ehCxExplain({plan,baseline,prices,now,departure,needKwh:need,formatTime:time});
- if(x.verdict==="error"&&!x.warnings.length&&!x.summary)return "";
- const slots=x.slots.map(s=>`<li><strong>${time(s.start)}–${time(s.end)}</strong> · ${s.price===null?"prijs onbekend":ehEuro2(s.price)+"/kWh"} · ${ehFmt(s.kWh,1)} kWh<br><span class="subtle">${ehEsc(s.reason)}</span></li>`).join("");
- const facts=[x.savingsVsDirect!==null?`Besparing t.o.v. direct: ${ehEuro2(x.savingsVsDirect)}`:"",x.finishMarginHours!==null?`Klaar ${ehFmt(x.finishMarginHours,1)} uur voor vertrek`:"",x.window&&x.window.pricedHours?`${x.window.pricedHours} van ${x.window.expectedHours} uren met prijs`:""].filter(Boolean);
- const warn=x.warnings.map(w=>`<li>${ehEsc(w)}</li>`).join("");
- return `<div class="eh17-explain" role="region" aria-label="Waarom dit laadmoment"><strong>Waarom dit moment?</strong><p>${ehEsc(x.summary)}</p>${facts.length?`<p class="subtle">${ehEsc(facts.join(" · "))}</p>`:""}${slots?`<ul class="eh17-explain-slots">${slots}</ul>`:""}${warn?`<ul class="eh17-explain-warn" role="note">${warn}</ul>`:""}</div>`;
-}
 function eh17Charge(h,c,card){
  const now=new Date(),soc=ehRead(h,c.cupra),capacity=eh17N(c.cupra_usable_kwh)||59;
  const need=card._simNeed??(soc!==null?Math.max(0,(card._targetSoc-soc)/100*capacity):eh17N(c.sim_laadbehoefte_kwh)||30);
@@ -1848,7 +1837,7 @@ function eh17Charge(h,c,card){
  const diff=slim.cost!==null&&direct.cost!==null&&slim.remaining<=.05&&direct.remaining<=.05?direct.cost-slim.cost:null;
  const markup=sims.map(([mode,p])=>`<div class="eh17-option"><small>${mode==="direct"?"Direct":mode==="slim"?"Slim":"Zonneladen"}</small><strong>${p.cost===null?"—":ehEuro2(p.cost)}</strong><span>${p.error?(mode==="sun"&&!opts.solar.length?"PV-prognose ontbreekt":ehEsc(p.error)):`${ehFmt(p.totalKwh,1)} van ${ehFmt(need,1)} kWh · tijdvakken: ${ehFmt(p.selected.reduce((sum,s)=>sum+(s.slotEnd-s.slotStart)/3600000,0),1)} uur`}</span>${p.remaining>.05?`<em>Nog ${ehFmt(p.remaining,1)} kWh te laden</em>`:""}</div>`).join("");
  const source=house===null?"Huisbelasting aangenomen: 2.000 W (geen actuele meting).":`Huisbelasting aangenomen constant: ${ehFmt(house/1000,2)} kW (huidige meting).`;
- return `<section class="cupra-card eh17-panel"><div class="eh17-title">${ehIcon("chart")} Laadverwachting</div><details class="eh32-model"><summary>Berekening en aannames</summary><p class="subtle">Voorzien van eenfase-grenzen; begin- en einddeeluren tellen naar rato mee. Het rekenmodel houdt rekening met ${ehFmt(opts.fuseAmp,0)}A hoofdaansluiting, maximaal ${ehFmt(opts.chargerAmp,0)}A voor de lader, ${ehFmt(opts.reserveAmp,0)}A reserve en ${ehFmt(opts.efficiency*100,0)}% aangenomen efficiëntie.</p></details><div class="eh17-options">${markup}</div>${eh17ExplainHtml(slim,direct,prices,now,card._departure,need)}<p class="eh23-window-note">Tijdvakken zijn beschikbare laadperiodes; het laatste kan deels worden gebruikt. Dit is geen berekende actieve laadtijd.</p>${diff===null?"":`<p class="eh17-good">Indicatief voordeel goedkoop laden t.o.v. direct: ${ehEuro2(diff)}</p>`}<details class="eh32-model"><summary>Databronnen en beperkingen</summary><p class="subtle">${ehEsc(source)} Het model gebruikt geen voorspelling van toekomstig huishoudverbruik. Zon vereist een expliciete PV-uurprognose en ingestelde terugleververgoeding; anders blijven kosten onbekend.</p></details><div class="cupra-safety">${ehIcon("shield")} Alle adviezen zijn uitsluitend simulaties. De Alfen en Active Load Balancing bepalen de werkelijk toegestane laadstroom.</div></section>`;
+ return `<section class="cupra-card eh17-panel"><div class="eh17-title">${ehIcon("chart")} Laadverwachting</div><details class="eh32-model"><summary>Berekening en aannames</summary><p class="subtle">Voorzien van eenfase-grenzen; begin- en einddeeluren tellen naar rato mee. Het rekenmodel houdt rekening met ${ehFmt(opts.fuseAmp,0)}A hoofdaansluiting, maximaal ${ehFmt(opts.chargerAmp,0)}A voor de lader, ${ehFmt(opts.reserveAmp,0)}A reserve en ${ehFmt(opts.efficiency*100,0)}% aangenomen efficiëntie.</p></details><div class="eh17-options">${markup}</div><p class="eh23-window-note">Tijdvakken zijn beschikbare laadperiodes; het laatste kan deels worden gebruikt. Dit is geen berekende actieve laadtijd.</p>${diff===null?"":`<p class="eh17-good">Indicatief voordeel goedkoop laden t.o.v. direct: ${ehEuro2(diff)}</p>`}<details class="eh32-model"><summary>Databronnen en beperkingen</summary><p class="subtle">${ehEsc(source)} Het model gebruikt geen voorspelling van toekomstig huishoudverbruik. Zon vereist een expliciete PV-uurprognose en ingestelde terugleververgoeding; anders blijven kosten onbekend.</p></details><div class="cupra-safety">${ehIcon("shield")} Alle adviezen zijn uitsluitend simulaties. De Alfen en Active Load Balancing bepalen de werkelijk toegestane laadstroom.</div></section>`;
 }
 
 function eh17Budget(h,c){
@@ -2019,7 +2008,7 @@ function eh17MoreHtml(card,h,c){
 }
 
 function eh17Css(){
- return `.eh17-explain{margin:10px 0;padding:10px 12px;border-radius:12px;background:#ffffff0d;font-size:13px;line-height:1.5;overflow-wrap:anywhere}.eh17-explain p{margin:4px 0}.eh17-explain ul{margin:6px 0 0;padding-left:18px}.eh17-explain-warn{color:#ffda9d}.eh191-kicker{font-size:12px;line-height:1.5;color:#c6d9e6;margin:0 0 12px}.eh191-kicker strong{color:#62e7bc}.eh191-reason{font-size:12px;line-height:1.5;color:#ffda9d;background:#76551626;border-left:3px solid #e7bc72;padding:10px 12px;border-radius:5px;margin:12px 0}.eh191-tablewrap{overflow-x:auto;margin:13px 0}.eh191-table{border-collapse:collapse;width:100%;font-size:12px;min-width:320px}.eh191-table caption{text-align:left;color:#a9c6d6;font-size:10px;padding:8px 0}.eh191-table th,.eh191-table td{text-align:left;border-bottom:1px solid #b6dae32c;padding:10px 7px}.eh191-table thead{color:#accdde}.eh191-table .eh191-chosen{background:#185a4336;color:#c9ffdf}.eh17-panel{margin-top:14px}.eh17-title{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin-bottom:13px;flex-wrap:wrap}.eh17-title .icon{width:19px;height:19px;color:#59dcbc}.eh17-tag{font-size:10px;color:#b7edda;border:1px solid #60cfa244;border-radius:20px;padding:4px 8px;font-weight:550}.eh17-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px}.eh17-grid>div,.eh17-option{padding:12px;border-radius:12px;background:#0a2435;border:1px solid #98cde02b;display:flex;flex-direction:column;gap:5px}.eh17-grid p{margin:4px 0;color:#c6d9e6;line-height:1.5;font-size:12px}.eh17-grid strong{font-size:18px;color:#e9f9ff}.eh17-grid small,.eh17-option small{color:#a8cbdb;font-size:11px}.eh17-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.eh17-option strong{color:#4ae4b3;font-size:21px}.eh17-option span,.eh17-option em{font-size:11px;font-style:normal;color:#c3d7e6;line-height:1.5}.eh17-option em{color:#ffcc78}.eh17-good{color:#56e8b6!important}.eh17-track{height:9px;border-radius:20px;background:#264258;margin-top:15px;overflow:hidden}.eh17-track>div{height:100%;background:#4bd7b3;border-radius:20px}.eh17-session{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:10px;border-top:1px solid #9db9ca2f;padding:12px 0;font-size:12px}.eh17-session>span{display:flex;flex-direction:column;gap:6px}.eh17-session small{font-size:10px;color:#9fbccc}.eh17-choices{display:flex;gap:7px;margin-bottom:14px}.eh17-choices button,.eh17-primary,.eh17-confirm-actions button{font:inherit;color:#d5eaf5;background:#102c40;border:1px solid #6aadc34a;border-radius:9px;padding:10px 13px;cursor:pointer}.eh17-choices button.active,.eh17-primary{background:#15503f;color:#e9fff7;border-color:#53dfad}.eh17-health>div{display:flex;justify-content:space-between;gap:9px;padding:10px 0;border-bottom:1px solid #abc3d422;font-size:12px}.eh17-health span{display:flex;flex-direction:column;gap:4px}.eh17-health small{font-size:10px;color:#a7c0d3;overflow-wrap:anywhere}.eh17-health strong{white-space:nowrap}.eh17-collapse{background:transparent;color:#e8f7ff;border:none;font:inherit;font-size:15px;font-weight:750;cursor:pointer;padding:3px;display:flex;gap:9px;align-items:center}.eh17-reset-items{display:grid;gap:8px;margin:15px 0}.eh17-reset-row{display:flex;align-items:center;gap:10px;border:1px solid #aac3d431;border-radius:10px;background:#0a2636;padding:11px;font-size:12px;cursor:pointer}.eh17-reset-row>span{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}.eh17-reset-row>span:last-child{text-align:right}.eh17-reset-row small{font-size:10px;color:#a8bfcb;overflow-wrap:anywhere}.eh17-reset-row input{accent-color:#34d5a0;width:18px;height:18px}.eh17-confirm{margin-top:12px;padding:17px;border:1px solid #f0b86788;border-radius:13px;background:#3d2b1e;color:#ffe7c3;font-size:13px;line-height:1.55}.eh17-confirm-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.eh17-confirm-actions .danger{background:#9b422e;color:white;border-color:#eb966e}.eh17-primary:disabled{opacity:.5;cursor:not-allowed}.eh17-status{color:#9fe7ce;font-size:12px}.eh17-panel .cupra-safety{margin-top:12px}@media(max-width:550px){.eh17-options{grid-template-columns:1fr}.eh17-session{grid-template-columns:1fr 1fr}.eh17-session>span:last-child{grid-column:1/-1}.eh17-health strong{font-size:11px}.eh17-reset-row{align-items:flex-start}.eh17-reset-row>span:last-child{flex:0 0 34%}}`;
+ return `.eh191-kicker{font-size:12px;line-height:1.5;color:#c6d9e6;margin:0 0 12px}.eh191-kicker strong{color:#62e7bc}.eh191-reason{font-size:12px;line-height:1.5;color:#ffda9d;background:#76551626;border-left:3px solid #e7bc72;padding:10px 12px;border-radius:5px;margin:12px 0}.eh191-tablewrap{overflow-x:auto;margin:13px 0}.eh191-table{border-collapse:collapse;width:100%;font-size:12px;min-width:320px}.eh191-table caption{text-align:left;color:#a9c6d6;font-size:10px;padding:8px 0}.eh191-table th,.eh191-table td{text-align:left;border-bottom:1px solid #b6dae32c;padding:10px 7px}.eh191-table thead{color:#accdde}.eh191-table .eh191-chosen{background:#185a4336;color:#c9ffdf}.eh17-panel{margin-top:14px}.eh17-title{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin-bottom:13px;flex-wrap:wrap}.eh17-title .icon{width:19px;height:19px;color:#59dcbc}.eh17-tag{font-size:10px;color:#b7edda;border:1px solid #60cfa244;border-radius:20px;padding:4px 8px;font-weight:550}.eh17-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px}.eh17-grid>div,.eh17-option{padding:12px;border-radius:12px;background:#0a2435;border:1px solid #98cde02b;display:flex;flex-direction:column;gap:5px}.eh17-grid p{margin:4px 0;color:#c6d9e6;line-height:1.5;font-size:12px}.eh17-grid strong{font-size:18px;color:#e9f9ff}.eh17-grid small,.eh17-option small{color:#a8cbdb;font-size:11px}.eh17-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.eh17-option strong{color:#4ae4b3;font-size:21px}.eh17-option span,.eh17-option em{font-size:11px;font-style:normal;color:#c3d7e6;line-height:1.5}.eh17-option em{color:#ffcc78}.eh17-good{color:#56e8b6!important}.eh17-track{height:9px;border-radius:20px;background:#264258;margin-top:15px;overflow:hidden}.eh17-track>div{height:100%;background:#4bd7b3;border-radius:20px}.eh17-session{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:10px;border-top:1px solid #9db9ca2f;padding:12px 0;font-size:12px}.eh17-session>span{display:flex;flex-direction:column;gap:6px}.eh17-session small{font-size:10px;color:#9fbccc}.eh17-choices{display:flex;gap:7px;margin-bottom:14px}.eh17-choices button,.eh17-primary,.eh17-confirm-actions button{font:inherit;color:#d5eaf5;background:#102c40;border:1px solid #6aadc34a;border-radius:9px;padding:10px 13px;cursor:pointer}.eh17-choices button.active,.eh17-primary{background:#15503f;color:#e9fff7;border-color:#53dfad}.eh17-health>div{display:flex;justify-content:space-between;gap:9px;padding:10px 0;border-bottom:1px solid #abc3d422;font-size:12px}.eh17-health span{display:flex;flex-direction:column;gap:4px}.eh17-health small{font-size:10px;color:#a7c0d3;overflow-wrap:anywhere}.eh17-health strong{white-space:nowrap}.eh17-collapse{background:transparent;color:#e8f7ff;border:none;font:inherit;font-size:15px;font-weight:750;cursor:pointer;padding:3px;display:flex;gap:9px;align-items:center}.eh17-reset-items{display:grid;gap:8px;margin:15px 0}.eh17-reset-row{display:flex;align-items:center;gap:10px;border:1px solid #aac3d431;border-radius:10px;background:#0a2636;padding:11px;font-size:12px;cursor:pointer}.eh17-reset-row>span{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}.eh17-reset-row>span:last-child{text-align:right}.eh17-reset-row small{font-size:10px;color:#a8bfcb;overflow-wrap:anywhere}.eh17-reset-row input{accent-color:#34d5a0;width:18px;height:18px}.eh17-confirm{margin-top:12px;padding:17px;border:1px solid #f0b86788;border-radius:13px;background:#3d2b1e;color:#ffe7c3;font-size:13px;line-height:1.55}.eh17-confirm-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.eh17-confirm-actions .danger{background:#9b422e;color:white;border-color:#eb966e}.eh17-primary:disabled{opacity:.5;cursor:not-allowed}.eh17-status{color:#9fe7ce;font-size:12px}.eh17-panel .cupra-safety{margin-top:12px}@media(max-width:550px){.eh17-options{grid-template-columns:1fr}.eh17-session{grid-template-columns:1fr 1fr}.eh17-session>span:last-child{grid-column:1/-1}.eh17-health strong{font-size:11px}.eh17-reset-row{align-items:flex-start}.eh17-reset-row>span:last-child{flex:0 0 34%}}`;
 }
 
 function eh17Enhance(){
@@ -2807,105 +2796,243 @@ if(typeof module !== 'undefined' && module){
  }catch(_){}
 }
 'use strict';
-// Uitleg bij een laadplan (zuivere motor, alleen lezen): waarom zijn deze laadmomenten gekozen,
-// hoe betrouwbaar is de invoer en wat is de marge tot vertrek. Geen HA, DOM, opslag of servicecalls.
-// Invoer is de uitkomst van eh17Plan (ongewijzigd) plus dezelfde uurprijzen; er wordt niets aangestuurd.
+// Thuisbatterij-simulatie zonder look-ahead (zuivere motor, geen HA, DOM, opslag of netwerk).
+// Alles is een SIMULATIE op historische uurdata; er wordt niets aangestuurd.
+//
+// Verschil met eh20Simulate (battery-engine.cjs, ongewijzigd):
+//  - Beslismoment t kent alleen prijzen die op dat moment bekend zijn (day-ahead: na 13:00 lokale tijd
+//    ook morgen, anders alleen vandaag). Geen globaal percentiel over de hele dataset en geen venster
+//    van 24 uur vooruit zoals de 'smart'-modus van eh20Simulate dat wel gebruikt.
+//  - Beslissingen gebruiken ook nooit de import/export van een latere periode.
+//  - Kostenbasis per opgeslagen kWh (net: inkoopprijs / laadrendement; zon: gemiste teruglevering) en
+//    degradatiekosten per ontladen kWh bepalen of ontladen loont.
+//  - Ontbrekende uren worden nooit als 0 ingevuld: geen beslissing, SOC blijft, dekking wordt gemeld.
+// Prijzen in EUR/kWh, energie in kWh, vermogen in kW. Rijen: {t, end, import, export, price, [sell]} (ms).
 
-function ehCxNum(v) {
+const EH_BS_HOUR_MS = 3600000;
+const EH_BS_DAYAHEAD_HOUR = 13; // lokale tijd waarop de prijzen van morgen bekend zijn
+
+function ehBsNum(v) {
   if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
   const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
   return Number.isFinite(n) ? n : null;
 }
-function ehCxHour(ms) { return new Date(ms).toISOString().slice(11, 16) + ' UTC'; }
 
-// Prijsstatistiek over de hele uren tussen nu en vertrek, met ontbrekende uren expliciet geteld.
-function ehCxWindow(prices, nowMs, endMs) {
-  const byHour = new Map();
-  for (const v of Array.isArray(prices) ? prices : []) {
-    const t = Date.parse(v && v.t), p = ehCxNum(v && v.p);
-    if (!Number.isFinite(t) || t % 3600000 !== 0 || p === null) continue;
-    if (t + 3600000 <= nowMs || t >= endMs) continue;
-    byHour.set(t, p);
-  }
-  const expected = [];
-  for (let t = Math.floor(nowMs / 3600000) * 3600000; t < endMs; t += 3600000) expected.push(t);
-  const values = expected.filter(t => byHour.has(t)).map(t => byHour.get(t));
-  const sorted = values.slice().sort((a, b) => a - b);
+// Eerste moment (ms) waarop prijzen NIET meer bekend zijn voor een beslissing op tijdstip t.
+function ehBsKnownUntil(t) {
+  const d = new Date(t);
+  const days = d.getHours() >= EH_BS_DAYAHEAD_HOUR ? 2 : 1;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
+}
+
+function ehBsDayKey(t) {
+  const d = new Date(t);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function ehBsMonthKey(t) { return ehBsDayKey(t).slice(0, 7); }
+
+// Slijtagekosten (EUR per kWh doorvoer) uit aanschafprijs en verwachte cycli.
+function ehBsWearPerKwh(capex, cycleLife, usableKwh) {
+  const c = ehBsNum(capex), n = ehBsNum(cycleLife), u = ehBsNum(usableKwh);
+  if (c === null || n === null || u === null || c < 0 || n <= 0 || u <= 0) return null;
+  return c / (n * u);
+}
+
+function ehBsQuantile(sortedAsc, q) {
+  if (!sortedAsc.length) return null;
+  return sortedAsc[Math.floor(Math.max(0, Math.min(1, q)) * (sortedAsc.length - 1))];
+}
+
+function ehBsOptions(o) {
+  o = o || {};
+  const cap = ehBsNum(o.capacityKwh);
+  const usablePct = ehBsNum(o.usablePct);
+  const eta = ehBsNum(o.roundtrip);
+  const cKw = ehBsNum(o.chargeKw), dKw = ehBsNum(o.dischargeKw);
+  const gridLimit = ehBsNum(o.gridImportLimitKw);
+  const wear = ehBsNum(o.wearEurPerKwh);
+  const margin = ehBsNum(o.marginEur);
+  const cheapQ = ehBsNum(o.cheapQuantile);
+  const expensiveQ = ehBsNum(o.expensiveQuantile);
+  const sell = ehBsNum(o.sell);
+  const buy = ehBsNum(o.fallbackBuy);
+  const strategy = o.strategy === 'solar' ? 'solar' : 'dayahead';
+  const valid = cap !== null && cap > 0;
+  const eff = eta !== null && eta > 0 && eta <= 1 ? eta : 0.88;
+  const pct = usablePct !== null && usablePct > 0 && usablePct <= 100 ? usablePct : 100;
   return {
-    byHour, expectedHours: expected.length, pricedHours: values.length,
-    missingHours: expected.length - values.length,
-    min: sorted.length ? sorted[0] : null, max: sorted.length ? sorted[sorted.length - 1] : null,
-    avg: values.length ? values.reduce((s, v) => s + v, 0) / values.length : null,
-    sorted
+    valid, strategy, capacityKwh: cap, usableKwh: valid ? cap * pct / 100 : 0,
+    chargeKw: cKw !== null && cKw > 0 ? cKw : 3, dischargeKw: dKw !== null && dKw > 0 ? dKw : 3,
+    chargeEff: Math.sqrt(eff), dischargeEff: Math.sqrt(eff), roundtrip: eff,
+    gridImportLimitKw: gridLimit !== null && gridLimit > 0 ? gridLimit : 9.2, // 1x40 A
+    wear: wear !== null && wear >= 0 ? wear : 0, wearKnown: wear !== null && wear >= 0,
+    margin: margin !== null && margin >= 0 ? margin : 0.015,
+    cheapQ: cheapQ !== null ? cheapQ : 0.25, expensiveQ: expensiveQ !== null ? expensiveQ : 0.6,
+    sell: sell !== null ? sell : null, fallbackBuy: buy !== null && buy >= 0 ? buy : null
   };
 }
 
-function ehCxExplain(input) {
-  const { plan, prices, now, departure, needKwh } = input || {};
-  const baseline = input && input.baseline;
-  const out = { verdict: 'error', summary: '', slots: [], window: null, warnings: [], savingsVsDirect: null, finishMarginHours: null, requiredWallKwToFinish: null };
-  if (!plan) { out.summary = 'Geen laadplan beschikbaar.'; return out; }
-  if (plan.error) { out.summary = plan.error; out.warnings.push(plan.error); return out; }
-  const nowMs = now instanceof Date ? now.getTime() : Number(now), endMs = Date.parse(departure);
-  const need = ehCxNum(needKwh);
-  const w = ehCxWindow(prices, nowMs, endMs);
-  out.window = { expectedHours: w.expectedHours, pricedHours: w.pricedHours, missingHours: w.missingHours, min: w.min, max: w.max, avg: w.avg };
-  const mode = plan.mode;
-  if (mode === 'pause') {
-    out.verdict = 'pause'; out.summary = 'Laden staat gepauzeerd: er is geen laadmoment gepland.'; return out;
-  }
-  const selected = Array.isArray(plan.selected) ? plan.selected : [];
-  const total = ehCxNum(plan.totalKwh) || 0, remaining = ehCxNum(plan.remaining) || 0;
-  out.verdict = remaining <= 0.05 && total > 0 ? 'complete' : total > 0 ? 'partial' : 'none';
-
-  out.slots = selected.map(s => {
-    const price = ehCxNum(s.price);
-    const rank = price === null ? null : w.sorted.filter(v => v < price).length + 1;
-    const vsAvg = price !== null && w.avg !== null ? price - w.avg : null;
-    let reason;
-    if (mode === 'direct') reason = 'Direct laden: zo snel mogelijk, prijs speelt geen rol.';
-    else if (mode === 'sun') reason = 'Voorspeld zonne-overschot ' + (ehCxNum(s.surplus) === null ? 'onbekend' : ehCxNum(s.surplus).toFixed(1) + ' kW') + '; prijs niet leidend.';
-    else if (price === null) reason = 'Prijs onbekend.';
-    else reason = 'Prijsrang ' + rank + ' van ' + w.pricedHours + ' bekende uren' + (price < 0 ? ' (negatieve prijs: laden levert geld op)' : '') + '.';
-    return { start: s.slotStart, end: s.slotEnd, price, rank, of: w.pricedHours, vsAvg, kWh: s.kWh, wallKw: s.wallKw, reason };
+function ehBsSimulate(rowsIn, optsIn) {
+  const o = ehBsOptions(optsIn);
+  if (!o.valid || !Array.isArray(rowsIn)) return null;
+  const rows = rowsIn.filter(r => r && Number.isFinite(r.t) && Number.isFinite(r.end) && r.end > r.t).slice().sort((a, b) => a.t - b.t);
+  if (!rows.length) return null;
+  const prices = rows.map(r => ehBsNum(r.price));
+  // Rij met geldige P1-data (kWh import/export >= 0); anders een gat.
+  const observed = rows.map(r => {
+    const i = ehBsNum(r.import), e = ehBsNum(r.export);
+    return i !== null && e !== null && i >= 0 && e >= 0;
   });
+  let soc = 0, inventory = 0; // inventory = EUR kostenbasis van de opgeslagen kWh
+  let pvCharged = 0, gridCharged = 0, delivered = 0;
+  let avoided = 0, gridCost = 0, lostExport = 0, wearCost = 0;
+  let unpricedHours = 0, gapHours = 0, valuationMissing = 0, peakSoc = 0;
+  const points = [], daily = new Map();
+  const day = k => { if (!daily.has(k)) daily.set(k, { day: k, month: k.slice(0, 7), avoided: 0, gridCost: 0, lostExport: 0, wear: 0, net: 0, delivered: 0, gridCharged: 0, pvCharged: 0, hours: 0, missingHours: 0 }); return daily.get(k); };
 
-  // Marge: hoeveel uur voor vertrek is het laden klaar (failsafe-inzicht).
-  if (selected.length) out.finishMarginHours = (endMs - Math.max(...selected.map(s => s.slotEnd))) / 3600000;
-  const eff = ehCxNum(plan.efficiency) || 0.9;
-  if (need !== null && remaining > 0.05 && endMs > nowMs) {
-    out.requiredWallKwToFinish = remaining / eff / ((endMs - nowMs) / 3600000);
-  }
-  if (baseline && !baseline.error && ehCxNum(plan.cost) !== null && ehCxNum(baseline.cost) !== null && (baseline.remaining || 0) <= 0.05 && remaining <= 0.05) {
-    out.savingsVsDirect = baseline.cost - plan.cost;
+  for (let idx = 0; idx < rows.length; idx++) {
+    const r = rows[idx], dk = day(ehBsDayKey(r.t));
+    if (!observed[idx]) {
+      gapHours++; dk.missingHours++;
+      points.push({ t: r.t, soc, gap: true, chargedSolar: 0, chargedGrid: 0, discharged: 0 });
+      continue;
+    }
+    dk.hours++;
+    const imp = ehBsNum(r.import), exp = ehBsNum(r.export);
+    const hours = Math.max(0, Math.min(1.1, (r.end - r.t) / EH_BS_HOUR_MS));
+    const maxCharge = o.chargeKw * hours, maxDischarge = o.dischargeKw * hours;
+    const buyPrice = prices[idx] !== null ? prices[idx] : o.fallbackBuy;
+    const sell = ehBsNum(r.sell) !== null ? ehBsNum(r.sell) : o.sell;
+    let chargedSolar = 0, chargedGrid = 0, used = 0;
+
+    // 1) Overschot opslaan (geen prijskennis nodig; waardering van de gemiste teruglevering wel).
+    if (exp > 0) {
+      const space = Math.max(0, (o.usableKwh - soc) / o.chargeEff);
+      chargedSolar = Math.max(0, Math.min(exp, maxCharge, space));
+      if (chargedSolar > 0) {
+        soc += chargedSolar * o.chargeEff;
+        pvCharged += chargedSolar; dk.pvCharged += chargedSolar;
+        if (sell !== null) {
+          lostExport += chargedSolar * sell; dk.lostExport += chargedSolar * sell;
+          inventory += chargedSolar * sell;
+        } else valuationMissing++;
+      }
+    }
+
+    // 2) Beslissen met alleen bekende prijzen: huidig uur t/m 'known until'.
+    if (o.strategy === 'dayahead' && exp === 0) {
+      if (prices[idx] === null) unpricedHours++;
+      else {
+        const until = ehBsKnownUntil(r.t);
+        const known = [];
+        let laterMax = -Infinity;
+        for (let j = idx; j < rows.length && rows[j].t < until; j++) {
+          if (prices[j] === null) continue;
+          known.push(prices[j]);
+          if (j > idx && prices[j] > laterMax) laterMax = prices[j];
+        }
+        const sorted = known.slice().sort((a, b) => a - b);
+        const cheapLimit = ehBsQuantile(sorted, o.cheapQ), expLimit = ehBsQuantile(sorted, o.expensiveQ);
+        const p = prices[idx];
+        // Laden van het net: goedkoop uur en een later bekend uur dat het rendement + slijtage + marge dekt.
+        if (p <= cheapLimit && laterMax * o.roundtrip - o.wear > p + o.margin) {
+          const gridRoom = Math.max(0, o.gridImportLimitKw * hours - imp);
+          chargedGrid = Math.max(0, Math.min(maxCharge, (o.usableKwh - soc) / o.chargeEff, gridRoom));
+          if (chargedGrid > 0) {
+            soc += chargedGrid * o.chargeEff;
+            gridCharged += chargedGrid; dk.gridCharged += chargedGrid;
+            gridCost += chargedGrid * p; dk.gridCost += chargedGrid * p;
+            inventory += chargedGrid * p;
+          }
+        }
+        // Ontladen: alleen als de prijs boven de kostenbasis + slijtage + marge ligt en in de dure kant van het bekende venster.
+        if (chargedGrid === 0 && imp > 0 && soc > 1e-9 && p >= expLimit) {
+          const basisPerStored = inventory / soc;
+          const gainPerStored = p * o.dischargeEff - o.wear * o.dischargeEff - basisPerStored;
+          if (gainPerStored > o.margin * o.dischargeEff) {
+            used = Math.max(0, Math.min(imp, maxDischarge, soc * o.dischargeEff));
+          }
+        }
+      }
+    } else if (o.strategy === 'solar' && exp === 0 && imp > 0 && soc > 1e-9) {
+      // Alleen zonne-overschot opgeslagen; terugvoeren naar de woning zodra er import is.
+      if (buyPrice === null) valuationMissing++;
+      used = Math.max(0, Math.min(imp, maxDischarge, soc * o.dischargeEff));
+    }
+
+    if (used > 0) {
+      const storedOut = used / o.dischargeEff;
+      const basis = soc > 0 ? inventory / soc : 0;
+      soc -= storedOut; inventory = Math.max(0, inventory - basis * storedOut);
+      if (soc < 1e-9) { soc = 0; inventory = 0; }
+      delivered += used; dk.delivered += used;
+      const value = buyPrice !== null ? used * buyPrice : 0;
+      avoided += value; dk.avoided += value;
+      const w = used * o.wear; wearCost += w; dk.wear += w;
+    }
+    soc = Math.max(0, Math.min(o.usableKwh, soc));
+    peakSoc = Math.max(peakSoc, soc);
+    points.push({ t: r.t, soc, chargedSolar, chargedGrid, discharged: used, price: prices[idx] });
   }
 
-  // Waarschuwingen over invoerkwaliteit: nooit stilzwijgend aannemen.
-  if (plan.houseKnown === false) out.warnings.push('Huisbelasting onbekend: 2.000 W aangenomen voor de 1x40 A-grens.');
-  if (w.missingHours > 0) out.warnings.push(w.missingHours + ' van ' + w.expectedHours + ' uren tot vertrek hebben geen prijs en zijn niet meegenomen.');
-  if (mode === 'sun' && plan.cost === null) out.warnings.push('Opbrengst/kosten van zonneladen onbekend: geen terugleververgoeding ingesteld.');
-  if (remaining > 0.05) {
-    out.warnings.push('Niet alles past voor vertrek: nog ' + remaining.toFixed(1) + ' kWh. Vroeger starten, hoger vermogen of lagere behoefte nodig.');
-  }
-  if (out.finishMarginHours !== null && out.finishMarginHours < 1 && remaining <= 0.05) {
-    out.warnings.push('Weinig marge: laden eindigt minder dan 1 uur voor vertrek.');
-  }
-  if (out.slots.some(s => s.price !== null && s.price < 0)) out.warnings.push('Plan bevat uren met negatieve prijs.');
+  const dailyList = [...daily.values()].sort((a, b) => a.day < b.day ? -1 : 1);
+  for (const d of dailyList) d.net = d.avoided - d.gridCost - d.lostExport - d.wear;
+  const net = avoided - gridCost - lostExport - wearCost;
+  const priceComplete = prices.every(p => p !== null);
+  return {
+    strategy: o.strategy, capacityKwh: o.capacityKwh, usableKwh: o.usableKwh, roundtrip: o.roundtrip,
+    chargeKw: o.chargeKw, dischargeKw: o.dischargeKw, wearEurPerKwh: o.wear, wearKnown: o.wearKnown,
+    points, daily: dailyList,
+    totals: { pvCharged, gridCharged, delivered, avoided, gridCost, lostExport, wearCost, net,
+      cycles: o.usableKwh > 0 ? delivered / o.usableKwh : null },
+    endingSoc: soc, endingInventoryEur: inventory, peakSoc,
+    coverage: { rows: rows.length, observedHours: rows.length - gapHours, missingHours: gapHours, unpricedHours,
+      priceComplete, valuationMissing, ratio: rows.length ? (rows.length - gapHours) / rows.length : 0 },
+    assumptions: { sellKnown: o.sell !== null, fallbackBuyUsed: rows.some((r, i) => prices[i] === null && observed[i]) && o.fallbackBuy !== null }
+  };
+}
 
-  const kwh = total.toFixed(1);
-  const fmt = typeof input.formatTime === 'function' ? input.formatTime : ehCxHour;
-  const first = selected[0] ? fmt(selected[0].slotStart) : null, last = selected.length ? fmt(selected[selected.length - 1].slotEnd) : null;
-  out.summary = out.verdict === 'none'
-    ? 'Geen geschikt laadmoment gevonden.'
-    : (out.verdict === 'complete' ? 'Plan laadt ' + kwh + ' kWh' : 'Plan laadt slechts ' + kwh + ' van ' + (need === null ? '?' : need.toFixed(1)) + ' kWh') +
-      ' in ' + selected.length + ' tijdvak(ken), van ' + first + ' tot ' + last + '.' +
-      (out.savingsVsDirect !== null ? ' Besparing t.o.v. direct laden: EUR ' + out.savingsVsDirect.toFixed(2) + '.' : '');
-  return out;
+// Samenvatting per dag/maand/jaar, terugverdientijd en eerlijke annualisering.
+// Annualisering alleen bij >= 28 geobserveerde dagen en >= 90% dekking; anders null (geen schijnnauwkeurigheid).
+function ehBsSummarize(sim, capex) {
+  if (!sim) return { available: false };
+  const days = sim.daily.filter(d => d.hours > 0);
+  const months = new Map();
+  for (const d of days) {
+    const m = months.get(d.month) || { month: d.month, days: 0, net: 0, delivered: 0, avoided: 0, gridCost: 0, lostExport: 0, wear: 0 };
+    m.days++; m.net += d.net; m.delivered += d.delivered; m.avoided += d.avoided; m.gridCost += d.gridCost; m.lostExport += d.lostExport; m.wear += d.wear;
+    months.set(d.month, m);
+  }
+  const n = days.length;
+  const perDay = n ? sim.totals.net / n : null;
+  const enough = n >= 28 && sim.coverage.ratio >= 0.9 && sim.coverage.valuationMissing === 0;
+  const annual = enough ? perDay * 365 : null;
+  const cx = ehBsNum(capex);
+  const payback = cx !== null && cx > 0 && annual !== null && annual > 0 ? cx / annual : null;
+  return {
+    available: true, observedDays: n, perDay, perMonth: enough ? perDay * 365 / 12 : null, perYear: annual,
+    months: [...months.values()].sort((a, b) => a.month < b.month ? -1 : 1),
+    paybackYears: payback,
+    reason: enough ? null : (n < 28 ? 'minder dan 28 geobserveerde dagen' : sim.coverage.ratio < 0.9 ? 'dekking onder 90%' : 'waardering ontbreekt voor enkele uren'),
+    seasonalCaveat: n < 330 ? 'Periode korter dan een jaar: een jaarcijfer is een extrapolatie met seizoensrisico.' : null
+  };
+}
+
+// Vergelijk capaciteiten met dezelfde rijen en opties. capexByKwh: functie of getal (EUR per kWh) voor aanschaf.
+function ehBsCompare(rows, capacities, optsIn, capexFor) {
+  const base = optsIn || {};
+  return (Array.isArray(capacities) ? capacities : []).map(cap => {
+    const usable = cap * (ehBsNum(base.usablePct) || 100) / 100;
+    const capex = typeof capexFor === 'function' ? capexFor(cap) : (ehBsNum(capexFor) !== null ? ehBsNum(capexFor) * cap : null);
+    const wear = ehBsNum(base.wearEurPerKwh) !== null ? base.wearEurPerKwh : (capex !== null && ehBsNum(base.cycleLife) !== null ? ehBsWearPerKwh(capex, base.cycleLife, usable) : null);
+    const sim = ehBsSimulate(rows, Object.assign({}, base, { capacityKwh: cap, wearEurPerKwh: wear }));
+    return { capacityKwh: cap, capex, wearEurPerKwh: wear, sim, summary: ehBsSummarize(sim, capex) };
+  });
 }
 
 if (typeof module !== 'undefined' && module) {
   try {
-    if (module.exports) Object.assign(module.exports, { ehCxNum, ehCxWindow, ehCxExplain });
+    if (module.exports) Object.assign(module.exports, { ehBsNum, ehBsKnownUntil, ehBsWearPerKwh, ehBsSimulate, ehBsSummarize, ehBsCompare });
   } catch (_) {}
 }
 function eh20Chart(result,pickedIndex){
@@ -3369,6 +3496,37 @@ function eh20WithTimeout(promise,ms){
  let timer;
  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('eh20-timeout')),ms);})]).finally(()=>clearTimeout(timer));
 }
+function eh20CausalHtml(card,rows,cap,c,eff,sell,power){
+ // Aparte, alleen-lezen weergave naast de bestaande cijfers. Beslissingen kennen alleen day-ahead-prijzen (geen toekomst).
+ if(typeof ehBsSimulate!=='function')return '';
+ const head='<section class="eh20-causal" aria-label="Causale simulatie"><h3>Causale simulatie (zonder toekomstige prijzen)</h3>';
+ const profile=eh21BatteryProfile(cap,c),wear=Number.isFinite(card._eh22Wear)?card._eh22Wear:undefined;
+ const invest=(card._eh22Investments||{})[cap];
+ const sim=ehBsSimulate(rows,{capacityKwh:cap,usablePct:profile.usablePct,roundtrip:eff,chargeKw:profile.chargeKw,dischargeKw:profile.dischargeKw,sell,wearEurPerKwh:wear,strategy:'dayahead'});
+ if(!sim||sim.coverage.observedHours<48)return head+'<p class="eh20-notice">Te weinig betrouwbare P1-uren (minimaal 48). Geen bedragen berekend.</p></section>';
+ const sum=ehBsSummarize(sim,Number.isFinite(invest)?invest:null),t=sim.totals;
+ const eur=n=>Number.isFinite(n)?ehEuro2(n):'—';
+ const cov=sim.coverage;
+ const covText=cov.observedHours+' / '+cov.rows+' uren met P1-data'+(cov.priceComplete?'':' · '+cov.unpricedHours+' uren zonder prijs (geen netbeslissing)');
+ const days=sim.daily.filter(d=>d.hours>0).slice(-7).map(d=>'<tr><th scope="row">'+ehEsc(d.day)+'</th><td>'+eur(d.net)+'</td><td>'+ehFmt(d.delivered,1)+' kWh</td></tr>').join('');
+ const months=sum.months.map(m=>'<tr><th scope="row">'+ehEsc(m.month)+'</th><td>'+eur(m.net)+'</td><td>'+m.days+' dagen</td></tr>').join('');
+ let payback;
+ if(sum.paybackYears!==null)payback='Terugverdientijd bij herhaling van deze periode: '+ehFmt(sum.paybackYears,1)+' jaar (na slijtagekosten'+(sim.wearKnown?'':' — geen slijtage ingevuld, dus optimistisch')+').';
+ else if(sum.perYear===null)payback='Geen jaarcijfer en geen terugverdientijd: '+(sum.reason||'onvoldoende data')+'.';
+ else if(!Number.isFinite(invest))payback='Vul een aanschafprijs in (Financiële vergelijking) voor een terugverdientijd.';
+ else payback='Geen positieve terugverdientijd bij deze aannames.';
+ return head+
+  '<p class="eh20-meta">Elk uur beslist alleen met prijzen die toen bekend waren (vandaag; na 13:00 ook morgen) en nooit met latere P1-data. Ontbrekende uren worden niet als 0 ingevuld. Simulatie; geen opdrachten aan een batterij. Bestaande cijfers hierboven blijven ongewijzigd.</p>'+
+  '<div class="eh20-kpis"><div><small>Netto voordeel (periode)</small><strong>'+eur(t.net)+'</strong></div>'+
+  '<div><small>Per dag gemiddeld</small><strong>'+eur(sum.perDay)+'</strong></div>'+
+  '<div><small>Per maand (indicatie)</small><strong>'+eur(sum.perMonth)+'</strong></div>'+
+  '<div><small>Per jaar (indicatie)</small><strong>'+eur(sum.perYear)+'</strong></div></div>'+
+  '<p class="eh20-meta">Dekking: '+ehEsc(covText)+'. Ontladen '+ehFmt(t.delivered,1)+' kWh · netladen '+ehFmt(t.gridCharged,1)+' kWh · zon opgeslagen '+ehFmt(t.pvCharged,1)+' kWh · slijtage '+eur(t.wearCost)+(sim.wearKnown?'':' (niet ingevuld)')+'.</p>'+
+  '<p class="eh22-payback">'+ehEsc(payback)+'</p>'+
+  (sum.seasonalCaveat&&sum.perYear!==null?'<p class="subtle">'+ehEsc(sum.seasonalCaveat)+'</p>':'')+
+  '<details><summary>Per dag en per maand</summary><div class="eh20-table-wrap"><table class="eh20-table"><caption>Laatste dagen</caption><thead><tr><th>Dag</th><th>Netto</th><th>Ontladen</th></tr></thead><tbody>'+days+'</tbody></table></div>'+
+  '<div class="eh20-table-wrap"><table class="eh20-table"><caption>Per maand</caption><thead><tr><th>Maand</th><th>Netto</th><th>Dekking</th></tr></thead><tbody>'+months+'</tbody></table></div></details></section>';
+}
 function eh20BatteryView(card,h,c){
  if(card._eh26Tab==='compare')return eh26BatteryTabs(card)+eh31CompareHtml(card);
  const data=card._eh20Battery,cap=[5,10,15].includes(card._eh17Capacity)?card._eh17Capacity:10;
@@ -3431,7 +3589,7 @@ function eh20BatteryView(card,h,c){
  const eh26Tab=['today','history','returns','compare'].includes(card._eh26Tab)?card._eh26Tab:'history';
  const eh26History='<div class="eh26-panel eh26-history" '+(eh26Tab==='history'?'':'hidden')+'>'+blocks+(canShow?ehBatteryDayAdvice(selected,solarAlways,chosenDay,sell,mode):'')+hourPicker+'</div>';
  const eh26Today='<div class="eh26-panel" '+(eh26Tab==='today'?'':'hidden')+'>'+eh26ForecastHtml(h,c,cap,selected?.chargeKw||power,mode,new Date(),card)+'</div>';
- const eh26Returns='<div class="eh26-panel" '+(eh26Tab==='returns'?'':'hidden')+'>'+eh22BatteryFinancialHtml(card,results,rows,cap)+
+ const eh26Returns='<div class="eh26-panel" '+(eh26Tab==='returns'?'':'hidden')+'>'+eh22BatteryFinancialHtml(card,results,rows,cap)+eh20CausalHtml(card,rows,cap,c,eff,sell,power)+
   '<details class="eh26-advanced"'+(card._eh26AdvancedOpen?' open':'')+'><summary>Capaciteiten, simulatiegegevens en aannames</summary>'+eh25AuditHtml(card,h,c,rows)+
   '<details class="eh23-profiles"><summary>Details van 5, 10 en 15 kWh vergelijken</summary>'+batteryChoices+'</details>'+
   '<div class="eh20-table-wrap"><table class="eh20-table"><caption>Uurmodel bij '+ehEsc(mode==='smart'?'zon en goedkoop netladen':'alleen zonneladen')+'</caption><thead><tr><th>Capaciteit</th><th>Vermeden afname</th><th>Niet opgeslagen: vol</th><th>Indicatieve besparing</th></tr></thead><tbody>'+table+'</tbody></table></div></details></div>';
@@ -3450,7 +3608,7 @@ function eh20BatteryView(card,h,c){
   baseNote+'</details></div></section>';
 }
 function eh20Css(){
- return '.eh25-audit{margin:13px 0;padding:12px;border:1px solid #86a7b45c;border-radius:11px;background:#0b293b}.eh25-audit summary{font-size:13px;font-weight:700;cursor:pointer}.eh25-audit p{font-size:12px;color:#c8e1eb;line-height:1.45;margin:8px 0}.eh25-audit p.eh25-small{font-size:11px;color:#b3cfd9}.eh25-audit button{font:inherit;font-size:12px;min-height:42px;padding:8px 12px;background:#17435a;color:#ecfaff;border:1px solid #91b5c2;border-radius:9px;cursor:pointer}.eh25-audit button:disabled{opacity:.5;cursor:default}.eh25-audit-result{border-top:1px solid #90b5bf55;margin-top:10px;padding-top:6px}.eh24-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}.eh24-tabs button{font:inherit;font-size:12px;border-radius:9px;min-height:40px;border:1px solid #7595a9;background:#143447;color:#e5f2f7;cursor:pointer}.eh24-tabs button.selected{background:#5d2e86;color:#fff;border-color:#c687f2;font-weight:700}.eh24-tabs button:disabled{opacity:.42;cursor:not-allowed}.eh24-combined-svg{max-height:270px}.eh24-combined-svg [data-eh23-hour],.eh24-combined-svg [data-eh24-day]{cursor:pointer}.eh24-combined-svg [data-eh23-hour]:focus,.eh24-combined-svg [data-eh24-day]:focus{stroke:white;stroke-width:1.5}.eh23-legend .eh24-purple{background:#b84bea}.eh23-legend .eh24-lilac{background:#8580e8}.eh23-legend .eh24-green{background:#31c78e}.eh23-legend .eh24-soc{background:transparent;border-top:2px dashed white;height:0;width:13px;border-radius:0}.eh23-battery-page{min-width:0}.eh23-battery-page .eh20-panel{margin-top:2px}.eh23-battery-page .eh20-kpis{margin:12px 0}.eh23-battery-page .eh20-meta{line-height:1.5}.eh23-cap-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.eh23-cap-tabs button{font:inherit;font-size:13px;font-weight:700;min-height:43px;color:#d7f1f6;background:#102f41;border:1px solid #779aaf;border-radius:10px;cursor:pointer}.eh23-cap-tabs button.chosen{background:#195640;border-color:#54ddb0;color:#fff}.eh23-day-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.eh23-day-nav strong{font-size:12px;text-align:center;min-width:0}.eh23-day-nav button{font:inherit;font-weight:700;font-size:22px;min-width:42px;min-height:40px;background:#12394b;color:#fff;border-radius:9px;border:1px solid #87b2c3;cursor:pointer}.eh23-day-nav button:disabled{opacity:.32;cursor:default}.eh23-flow{margin:13px 0;background:#0b2939;border:1px solid #58839670;border-radius:13px;padding:11px;min-width:0}.eh23-flow-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.eh23-flow-head h4{font-size:14px;margin:0}.eh23-flow-head small{color:#9bc3d2;font-size:10px}.eh23-legend{display:flex;gap:7px 12px;flex-wrap:wrap;font-size:10px;color:#b6d3df;margin:9px 0}.eh23-legend span{display:flex;gap:4px;align-items:center}.eh23-legend i{height:9px;width:9px;display:block;border-radius:2px}.eh23-solar{background:#47d9a5}.eh23-grid{background:#69acfa}.eh23-out{background:#ffbf77}.eh23-no-data{background:#8091a2}.eh23-flow-svg{display:block;width:100%;height:auto;max-height:200px;overflow:visible}.eh23-flow-svg [data-eh23-hour]{cursor:pointer}.eh23-flow-svg [data-eh23-hour]:focus{outline:none;stroke:#fff;stroke-width:1}.eh23-flow-totals{font-size:11px;color:#d8ebf2;line-height:1.5;margin:5px 0 0}.eh23-advanced,.eh23-profiles,.eh23-soc-details{border:1px solid #7ca1b64d;border-radius:10px;margin:12px 0;padding:10px 12px;background:#0a223233;min-width:0}.eh23-advanced summary,.eh23-profiles summary,.eh23-soc-details summary{font-size:12px;font-weight:700;color:#c5e5f2;cursor:pointer;padding:3px}.eh23-legacy-content>.subpage-head{display:none}.eh23-advanced .eh17-panel{margin-top:12px}.eh23-advanced .subgrid{margin-top:12px}.eh22-periods{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.eh22-periods button{min-height:40px;border:1px solid #668ea4;background:#102d40;color:#e8f7ff;border-radius:9px;padding:9px 14px;cursor:pointer}.eh22-periods button.chosen{background:#18533e;border-color:#61dfb4}.eh22-finance{margin-top:14px;border-top:1px solid #779ab24b;padding-top:13px}.eh22-finance h3{font-size:16px}.eh22-ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.eh22-ledger>div{display:flex;flex-direction:column;gap:6px;background:#0a2638;border:1px solid #7cacc02e;border-radius:10px;padding:11px;min-width:0}.eh22-ledger strong{font-size:17px}.eh22-ledger small{font-size:11px;color:#afd0de}.eh22-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}.eh22-inputs label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:#c3deea}.eh22-inputs input{min-width:0;width:100%;box-sizing:border-box;border:1px solid #779ab2;border-radius:8px;padding:10px;background:#0b293b;color:#fff;font:inherit;font-size:16px}.eh22-payback{border-left:3px solid #54dbb1;padding:9px 12px;font-size:12px;color:#dcf7ec;background:#1e51332b}@media(max-width:460px){.eh22-inputs{grid-template-columns:1fr}.eh22-ledger strong{font-size:15px}}.eh21-scenarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.eh21-scenario{font:inherit;text-align:left;background:#0b2a39;color:#e6f5fc;border:1px solid #7c9faf63;border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;min-width:0;cursor:pointer}.eh21-scenario.chosen{border-color:#4bdda9;background:#18473e}.eh21-scenario:focus-visible,.eh20-table button:focus-visible{outline:2px solid #fff;outline-offset:2px}.eh21-label{display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;font-weight:750;font-size:14px}.eh21-label small{font-size:10px;color:#abcbd7;font-weight:500}.eh21-fill{height:13px;border-radius:4px;border:1px solid #95c3d46a;background:#081b29;overflow:hidden}.eh21-fill>span{display:block;height:100%;background:#4fdbad}.eh21-detail{font-size:10px;line-height:1.45;color:#c4dce7}.eh20-table button{border:1px solid #8bb4cb;background:#103747;color:#ecfff5;border-radius:7px;padding:7px;cursor:pointer}@media(max-width:550px){.eh21-scenarios{grid-template-columns:1fr}.eh21-scenario{gap:6px}}.eh20-hour-picker{display:flex;flex-direction:column;gap:6px;color:#c7e1ed;font-size:11px;margin:11px 0}.eh20-hour-picker input{width:100%;accent-color:#56e4b5}.eh20-hour-detail{background:#092638;border:1px solid #91b8cb44;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}.eh20-hour-detail span{color:#b4d2e0;font-size:11px}.eh20-hour-detail strong{font-size:15px}.eh20-hour-detail small{font-size:11px;color:#bad4e2;line-height:1.5}.eh20-panel{margin-top:13px}.eh20-panel h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:7px}.eh20-panel h3 .icon{width:19px;height:19px;color:#54e8b7}.eh20-meta{color:#b8d1dd;font-size:11px;line-height:1.5;margin:9px 0}.eh20-modes{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.eh20-modes button{font:inherit;font-size:12px;background:#0c2b3f;border:1px solid #668ea45c;color:#d9eff9;border-radius:9px;padding:10px;cursor:pointer}.eh20-modes button.chosen{background:#17523f;border-color:#5fe1b7}.eh20-modes button:disabled{opacity:.48;cursor:not-allowed}.eh20-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.eh20-kpis>div{min-width:0;background:#0a2638;border:1px solid #7cacc02e;padding:12px;border-radius:11px;display:flex;flex-direction:column;gap:7px}.eh20-kpis small{font-size:11px;color:#afd0de}.eh20-kpis strong{font-size:19px;overflow-wrap:anywhere}.eh20-notice{padding:10px 12px;border-left:3px solid #eabb78;background:#5a3d251e;color:#ffd8ae;font-size:12px}.eh20-soc-chart{width:100%;height:auto;max-height:170px;margin:15px 0;display:block}.eh20-table-wrap{overflow-x:auto}.eh20-table{width:100%;border-collapse:collapse;font-size:12px;min-width:320px}.eh20-table caption{text-align:left;color:#a6c8d5;font-size:11px;margin-bottom:6px}.eh20-table td,.eh20-table th{border-bottom:1px solid #8cb5cb30;padding:9px 7px;text-align:left}.eh20-table .eh20-active{background:#194b3c5e;color:#cdfcec}@media(max-width:440px){.eh20-kpis strong{font-size:16px}.eh20-modes button{flex:1;font-size:11px;padding:10px 6px}}';
+ return '.eh20-causal{margin:14px 0;overflow-wrap:anywhere}.eh20-causal summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.eh20-causal .eh20-table-wrap{overflow-x:auto;max-width:100%}.eh25-audit{margin:13px 0;padding:12px;border:1px solid #86a7b45c;border-radius:11px;background:#0b293b}.eh25-audit summary{font-size:13px;font-weight:700;cursor:pointer}.eh25-audit p{font-size:12px;color:#c8e1eb;line-height:1.45;margin:8px 0}.eh25-audit p.eh25-small{font-size:11px;color:#b3cfd9}.eh25-audit button{font:inherit;font-size:12px;min-height:42px;padding:8px 12px;background:#17435a;color:#ecfaff;border:1px solid #91b5c2;border-radius:9px;cursor:pointer}.eh25-audit button:disabled{opacity:.5;cursor:default}.eh25-audit-result{border-top:1px solid #90b5bf55;margin-top:10px;padding-top:6px}.eh24-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}.eh24-tabs button{font:inherit;font-size:12px;border-radius:9px;min-height:40px;border:1px solid #7595a9;background:#143447;color:#e5f2f7;cursor:pointer}.eh24-tabs button.selected{background:#5d2e86;color:#fff;border-color:#c687f2;font-weight:700}.eh24-tabs button:disabled{opacity:.42;cursor:not-allowed}.eh24-combined-svg{max-height:270px}.eh24-combined-svg [data-eh23-hour],.eh24-combined-svg [data-eh24-day]{cursor:pointer}.eh24-combined-svg [data-eh23-hour]:focus,.eh24-combined-svg [data-eh24-day]:focus{stroke:white;stroke-width:1.5}.eh23-legend .eh24-purple{background:#b84bea}.eh23-legend .eh24-lilac{background:#8580e8}.eh23-legend .eh24-green{background:#31c78e}.eh23-legend .eh24-soc{background:transparent;border-top:2px dashed white;height:0;width:13px;border-radius:0}.eh23-battery-page{min-width:0}.eh23-battery-page .eh20-panel{margin-top:2px}.eh23-battery-page .eh20-kpis{margin:12px 0}.eh23-battery-page .eh20-meta{line-height:1.5}.eh23-cap-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.eh23-cap-tabs button{font:inherit;font-size:13px;font-weight:700;min-height:43px;color:#d7f1f6;background:#102f41;border:1px solid #779aaf;border-radius:10px;cursor:pointer}.eh23-cap-tabs button.chosen{background:#195640;border-color:#54ddb0;color:#fff}.eh23-day-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.eh23-day-nav strong{font-size:12px;text-align:center;min-width:0}.eh23-day-nav button{font:inherit;font-weight:700;font-size:22px;min-width:42px;min-height:40px;background:#12394b;color:#fff;border-radius:9px;border:1px solid #87b2c3;cursor:pointer}.eh23-day-nav button:disabled{opacity:.32;cursor:default}.eh23-flow{margin:13px 0;background:#0b2939;border:1px solid #58839670;border-radius:13px;padding:11px;min-width:0}.eh23-flow-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.eh23-flow-head h4{font-size:14px;margin:0}.eh23-flow-head small{color:#9bc3d2;font-size:10px}.eh23-legend{display:flex;gap:7px 12px;flex-wrap:wrap;font-size:10px;color:#b6d3df;margin:9px 0}.eh23-legend span{display:flex;gap:4px;align-items:center}.eh23-legend i{height:9px;width:9px;display:block;border-radius:2px}.eh23-solar{background:#47d9a5}.eh23-grid{background:#69acfa}.eh23-out{background:#ffbf77}.eh23-no-data{background:#8091a2}.eh23-flow-svg{display:block;width:100%;height:auto;max-height:200px;overflow:visible}.eh23-flow-svg [data-eh23-hour]{cursor:pointer}.eh23-flow-svg [data-eh23-hour]:focus{outline:none;stroke:#fff;stroke-width:1}.eh23-flow-totals{font-size:11px;color:#d8ebf2;line-height:1.5;margin:5px 0 0}.eh23-advanced,.eh23-profiles,.eh23-soc-details{border:1px solid #7ca1b64d;border-radius:10px;margin:12px 0;padding:10px 12px;background:#0a223233;min-width:0}.eh23-advanced summary,.eh23-profiles summary,.eh23-soc-details summary{font-size:12px;font-weight:700;color:#c5e5f2;cursor:pointer;padding:3px}.eh23-legacy-content>.subpage-head{display:none}.eh23-advanced .eh17-panel{margin-top:12px}.eh23-advanced .subgrid{margin-top:12px}.eh22-periods{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.eh22-periods button{min-height:40px;border:1px solid #668ea4;background:#102d40;color:#e8f7ff;border-radius:9px;padding:9px 14px;cursor:pointer}.eh22-periods button.chosen{background:#18533e;border-color:#61dfb4}.eh22-finance{margin-top:14px;border-top:1px solid #779ab24b;padding-top:13px}.eh22-finance h3{font-size:16px}.eh22-ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.eh22-ledger>div{display:flex;flex-direction:column;gap:6px;background:#0a2638;border:1px solid #7cacc02e;border-radius:10px;padding:11px;min-width:0}.eh22-ledger strong{font-size:17px}.eh22-ledger small{font-size:11px;color:#afd0de}.eh22-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}.eh22-inputs label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:#c3deea}.eh22-inputs input{min-width:0;width:100%;box-sizing:border-box;border:1px solid #779ab2;border-radius:8px;padding:10px;background:#0b293b;color:#fff;font:inherit;font-size:16px}.eh22-payback{border-left:3px solid #54dbb1;padding:9px 12px;font-size:12px;color:#dcf7ec;background:#1e51332b}@media(max-width:460px){.eh22-inputs{grid-template-columns:1fr}.eh22-ledger strong{font-size:15px}}.eh21-scenarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.eh21-scenario{font:inherit;text-align:left;background:#0b2a39;color:#e6f5fc;border:1px solid #7c9faf63;border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;min-width:0;cursor:pointer}.eh21-scenario.chosen{border-color:#4bdda9;background:#18473e}.eh21-scenario:focus-visible,.eh20-table button:focus-visible{outline:2px solid #fff;outline-offset:2px}.eh21-label{display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;font-weight:750;font-size:14px}.eh21-label small{font-size:10px;color:#abcbd7;font-weight:500}.eh21-fill{height:13px;border-radius:4px;border:1px solid #95c3d46a;background:#081b29;overflow:hidden}.eh21-fill>span{display:block;height:100%;background:#4fdbad}.eh21-detail{font-size:10px;line-height:1.45;color:#c4dce7}.eh20-table button{border:1px solid #8bb4cb;background:#103747;color:#ecfff5;border-radius:7px;padding:7px;cursor:pointer}@media(max-width:550px){.eh21-scenarios{grid-template-columns:1fr}.eh21-scenario{gap:6px}}.eh20-hour-picker{display:flex;flex-direction:column;gap:6px;color:#c7e1ed;font-size:11px;margin:11px 0}.eh20-hour-picker input{width:100%;accent-color:#56e4b5}.eh20-hour-detail{background:#092638;border:1px solid #91b8cb44;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}.eh20-hour-detail span{color:#b4d2e0;font-size:11px}.eh20-hour-detail strong{font-size:15px}.eh20-hour-detail small{font-size:11px;color:#bad4e2;line-height:1.5}.eh20-panel{margin-top:13px}.eh20-panel h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:7px}.eh20-panel h3 .icon{width:19px;height:19px;color:#54e8b7}.eh20-meta{color:#b8d1dd;font-size:11px;line-height:1.5;margin:9px 0}.eh20-modes{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.eh20-modes button{font:inherit;font-size:12px;background:#0c2b3f;border:1px solid #668ea45c;color:#d9eff9;border-radius:9px;padding:10px;cursor:pointer}.eh20-modes button.chosen{background:#17523f;border-color:#5fe1b7}.eh20-modes button:disabled{opacity:.48;cursor:not-allowed}.eh20-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.eh20-kpis>div{min-width:0;background:#0a2638;border:1px solid #7cacc02e;padding:12px;border-radius:11px;display:flex;flex-direction:column;gap:7px}.eh20-kpis small{font-size:11px;color:#afd0de}.eh20-kpis strong{font-size:19px;overflow-wrap:anywhere}.eh20-notice{padding:10px 12px;border-left:3px solid #eabb78;background:#5a3d251e;color:#ffd8ae;font-size:12px}.eh20-soc-chart{width:100%;height:auto;max-height:170px;margin:15px 0;display:block}.eh20-table-wrap{overflow-x:auto}.eh20-table{width:100%;border-collapse:collapse;font-size:12px;min-width:320px}.eh20-table caption{text-align:left;color:#a6c8d5;font-size:11px;margin-bottom:6px}.eh20-table td,.eh20-table th{border-bottom:1px solid #8cb5cb30;padding:9px 7px;text-align:left}.eh20-table .eh20-active{background:#194b3c5e;color:#cdfcec}@media(max-width:440px){.eh20-kpis strong{font-size:16px}.eh20-modes button{flex:1;font-size:11px;padding:10px 6px}}';
 }
 (function eh20Install(){
  const P=EnergiehuisCard.prototype,originalBattery=P._batteryHtml,originalRender=P._render,originalConfig=P.setConfig;
