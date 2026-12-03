@@ -85,7 +85,8 @@ function ehCxExplain(input) {
   if (out.slots.some(s => s.price !== null && s.price < 0)) out.warnings.push('Plan bevat uren met negatieve prijs.');
 
   const kwh = total.toFixed(1);
-  const first = selected[0] ? ehCxHour(selected[0].slotStart) : null, last = selected.length ? ehCxHour(selected[selected.length - 1].slotEnd) : null;
+  const fmt = typeof input.formatTime === 'function' ? input.formatTime : ehCxHour;
+  const first = selected[0] ? fmt(selected[0].slotStart) : null, last = selected.length ? fmt(selected[selected.length - 1].slotEnd) : null;
   out.summary = out.verdict === 'none'
     ? 'Geen geschikt laadmoment gevonden.'
     : (out.verdict === 'complete' ? 'Plan laadt ' + kwh + ' kWh' : 'Plan laadt slechts ' + kwh + ' van ' + (need === null ? '?' : need.toFixed(1)) + ' kWh') +
