@@ -112,6 +112,28 @@ function ehCompareContract(raw){
  if(c.from&&c.to&&c.from>c.to)throw new Error('Einddatum ligt vóór begindatum.');
  return c;
 }
+// Leest opgeslagen contracten tolerant: geldige contracten blijven behouden, ongeldige worden overgeslagen en gemeld.
+// Geeft nooit een uitzondering; ontbrekende opslag is gewoon een lege lijst zonder melding.
+function ehCompareRecover(stored){
+ if(stored===null||stored===undefined||stored==='')return {contracts:[],skipped:0,problem:null};
+ let parsed;
+ try{parsed=JSON.parse(stored);}catch(_){return {contracts:[],skipped:0,problem:'Contractopslag kon niet worden gelezen (ongeldige JSON). Het origineel is apart bewaard; exporteer je gegevens voordat je opnieuw opslaat.'};}
+ const raw=parsed&&typeof parsed==='object'?(Array.isArray(parsed)?parsed:parsed.contracts):null;
+ if(!Array.isArray(raw))return {contracts:[],skipped:0,problem:'Contractopslag heeft een onbekend formaat. Het origineel is apart bewaard; exporteer je gegevens voordat je opnieuw opslaat.'};
+ try{return {contracts:ehCompareList(raw),skipped:0,problem:null};}catch(_){}
+ const good=[],ids=new Set();let skipped=0,reference=false;
+ for(const item of raw.slice(0,30)){
+  try{
+   const c=ehCompareContract(item);
+   if(ids.has(c.id)){skipped++;continue;}
+   if(c.reference&&reference)c.reference=false;
+   if(c.reference)reference=true;
+   ids.add(c.id);good.push(c);
+  }catch(_){skipped++;}
+ }
+ skipped+=Math.max(0,raw.length-30);
+ return {contracts:good,skipped,problem:'Contractopslag: '+skipped+' van '+raw.length+' contract(en) kon niet worden gelezen en is overgeslagen. Het origineel is apart bewaard; exporteer je gegevens voordat je opnieuw opslaat.'};
+}
 function ehCompareList(raw){
  if(!Array.isArray(raw)||raw.length>30)throw new Error('Maximaal 30 contracten toegestaan.');
  const list=raw.map(ehCompareContract);
@@ -325,8 +347,15 @@ function ehCompareCss(){return `.ehcmp-tariffs{margin:12px 0}.ehcmp-tariffs h3{f
  P.setConfig=function(config){this._ehcmpRequest=(this._ehcmpRequest||0)+1;this._ehcmpData=null;this._ehcmpLoading=false;return oldConfig.call(this,config);};
  P._ehcmpInit=function(){
   if(this._ehcmpContracts)return;
-  try{const stored=window.localStorage?.getItem(EH_COMPARE_STORAGE);this._ehcmpContracts=stored?ehCompareList(JSON.parse(stored).contracts):[];}
-  catch(_){this._ehcmpContracts=[];this._ehcmpMessage='Contractopslag kon niet worden gelezen. Exporteer je gegevens voordat je opnieuw opslaat.';}
+  let stored=null;
+  try{stored=window.localStorage?.getItem(EH_COMPARE_STORAGE);}catch(_){stored=null;}
+  const r=ehCompareRecover(stored);
+  this._ehcmpContracts=r.contracts;
+  if(r.problem){
+   // Nooit stilzwijgend overschrijven: het originele bestand wordt eenmalig apart bewaard (alleen als er nog geen backup is).
+   try{if(window.localStorage&&!window.localStorage.getItem(EH_COMPARE_STORAGE+'.unreadable-backup'))window.localStorage.setItem(EH_COMPARE_STORAGE+'.unreadable-backup',stored);}catch(_){}
+   this._ehcmpMessage=r.problem;
+  }
  };
  P._ehcmpSave=function(list){
   const checked=ehCompareList(list);
