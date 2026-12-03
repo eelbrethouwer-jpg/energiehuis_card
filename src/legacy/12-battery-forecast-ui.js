@@ -87,6 +87,37 @@ function eh20WithTimeout(promise,ms){
  let timer;
  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('eh20-timeout')),ms);})]).finally(()=>clearTimeout(timer));
 }
+function eh20CausalHtml(card,rows,cap,c,eff,sell,power){
+ // Aparte, alleen-lezen weergave naast de bestaande cijfers. Beslissingen kennen alleen day-ahead-prijzen (geen toekomst).
+ if(typeof ehBsSimulate!=='function')return '';
+ const head='<section class="eh20-causal" aria-label="Causale simulatie"><h3>Causale simulatie (zonder toekomstige prijzen)</h3>';
+ const profile=eh21BatteryProfile(cap,c),wear=Number.isFinite(card._eh22Wear)?card._eh22Wear:undefined;
+ const invest=(card._eh22Investments||{})[cap];
+ const sim=ehBsSimulate(rows,{capacityKwh:cap,usablePct:profile.usablePct,roundtrip:eff,chargeKw:profile.chargeKw,dischargeKw:profile.dischargeKw,sell,wearEurPerKwh:wear,strategy:'dayahead'});
+ if(!sim||sim.coverage.observedHours<48)return head+'<p class="eh20-notice">Te weinig betrouwbare P1-uren (minimaal 48). Geen bedragen berekend.</p></section>';
+ const sum=ehBsSummarize(sim,Number.isFinite(invest)?invest:null),t=sim.totals;
+ const eur=n=>Number.isFinite(n)?ehEuro2(n):'—';
+ const cov=sim.coverage;
+ const covText=cov.observedHours+' / '+cov.rows+' uren met P1-data'+(cov.priceComplete?'':' · '+cov.unpricedHours+' uren zonder prijs (geen netbeslissing)');
+ const days=sim.daily.filter(d=>d.hours>0).slice(-7).map(d=>'<tr><th scope="row">'+ehEsc(d.day)+'</th><td>'+eur(d.net)+'</td><td>'+ehFmt(d.delivered,1)+' kWh</td></tr>').join('');
+ const months=sum.months.map(m=>'<tr><th scope="row">'+ehEsc(m.month)+'</th><td>'+eur(m.net)+'</td><td>'+m.days+' dagen</td></tr>').join('');
+ let payback;
+ if(sum.paybackYears!==null)payback='Terugverdientijd bij herhaling van deze periode: '+ehFmt(sum.paybackYears,1)+' jaar (na slijtagekosten'+(sim.wearKnown?'':' — geen slijtage ingevuld, dus optimistisch')+').';
+ else if(sum.perYear===null)payback='Geen jaarcijfer en geen terugverdientijd: '+(sum.reason||'onvoldoende data')+'.';
+ else if(!Number.isFinite(invest))payback='Vul een aanschafprijs in (Financiële vergelijking) voor een terugverdientijd.';
+ else payback='Geen positieve terugverdientijd bij deze aannames.';
+ return head+
+  '<p class="eh20-meta">Elk uur beslist alleen met prijzen die toen bekend waren (vandaag; na 13:00 ook morgen) en nooit met latere P1-data. Ontbrekende uren worden niet als 0 ingevuld. Simulatie; geen opdrachten aan een batterij. Bestaande cijfers hierboven blijven ongewijzigd.</p>'+
+  '<div class="eh20-kpis"><div><small>Netto voordeel (periode)</small><strong>'+eur(t.net)+'</strong></div>'+
+  '<div><small>Per dag gemiddeld</small><strong>'+eur(sum.perDay)+'</strong></div>'+
+  '<div><small>Per maand (indicatie)</small><strong>'+eur(sum.perMonth)+'</strong></div>'+
+  '<div><small>Per jaar (indicatie)</small><strong>'+eur(sum.perYear)+'</strong></div></div>'+
+  '<p class="eh20-meta">Dekking: '+ehEsc(covText)+'. Ontladen '+ehFmt(t.delivered,1)+' kWh · netladen '+ehFmt(t.gridCharged,1)+' kWh · zon opgeslagen '+ehFmt(t.pvCharged,1)+' kWh · slijtage '+eur(t.wearCost)+(sim.wearKnown?'':' (niet ingevuld)')+'.</p>'+
+  '<p class="eh22-payback">'+ehEsc(payback)+'</p>'+
+  (sum.seasonalCaveat&&sum.perYear!==null?'<p class="subtle">'+ehEsc(sum.seasonalCaveat)+'</p>':'')+
+  '<details><summary>Per dag en per maand</summary><div class="eh20-table-wrap"><table class="eh20-table"><caption>Laatste dagen</caption><thead><tr><th>Dag</th><th>Netto</th><th>Ontladen</th></tr></thead><tbody>'+days+'</tbody></table></div>'+
+  '<div class="eh20-table-wrap"><table class="eh20-table"><caption>Per maand</caption><thead><tr><th>Maand</th><th>Netto</th><th>Dekking</th></tr></thead><tbody>'+months+'</tbody></table></div></details></section>';
+}
 function eh20BatteryView(card,h,c){
  if(card._eh26Tab==='compare')return eh26BatteryTabs(card)+eh31CompareHtml(card);
  const data=card._eh20Battery,cap=[5,10,15].includes(card._eh17Capacity)?card._eh17Capacity:10;
@@ -149,7 +180,7 @@ function eh20BatteryView(card,h,c){
  const eh26Tab=['today','history','returns','compare'].includes(card._eh26Tab)?card._eh26Tab:'history';
  const eh26History='<div class="eh26-panel eh26-history" '+(eh26Tab==='history'?'':'hidden')+'>'+blocks+(canShow?ehBatteryDayAdvice(selected,solarAlways,chosenDay,sell,mode):'')+hourPicker+'</div>';
  const eh26Today='<div class="eh26-panel" '+(eh26Tab==='today'?'':'hidden')+'>'+eh26ForecastHtml(h,c,cap,selected?.chargeKw||power,mode,new Date(),card)+'</div>';
- const eh26Returns='<div class="eh26-panel" '+(eh26Tab==='returns'?'':'hidden')+'>'+eh22BatteryFinancialHtml(card,results,rows,cap)+
+ const eh26Returns='<div class="eh26-panel" '+(eh26Tab==='returns'?'':'hidden')+'>'+eh22BatteryFinancialHtml(card,results,rows,cap)+eh20CausalHtml(card,rows,cap,c,eff,sell,power)+
   '<details class="eh26-advanced"'+(card._eh26AdvancedOpen?' open':'')+'><summary>Capaciteiten, simulatiegegevens en aannames</summary>'+eh25AuditHtml(card,h,c,rows)+
   '<details class="eh23-profiles"><summary>Details van 5, 10 en 15 kWh vergelijken</summary>'+batteryChoices+'</details>'+
   '<div class="eh20-table-wrap"><table class="eh20-table"><caption>Uurmodel bij '+ehEsc(mode==='smart'?'zon en goedkoop netladen':'alleen zonneladen')+'</caption><thead><tr><th>Capaciteit</th><th>Vermeden afname</th><th>Niet opgeslagen: vol</th><th>Indicatieve besparing</th></tr></thead><tbody>'+table+'</tbody></table></div></details></div>';
