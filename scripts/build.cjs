@@ -19,6 +19,7 @@ const buildSteps=Object.freeze([
   {kind:'legacy',name:'07-script-charge-controls.js'},
   {kind:'legacy',name:'08-battery-core.js'},
   {kind:'engine',name:'battery-engine.cjs'},
+  {kind:'engine',name:'charge-explain-engine.cjs'},
   {kind:'legacy',name:'08-battery-chart.js'},
   {kind:'engine',name:'personal-evidence-engine.cjs'},
   {kind:'legacy',name:'09-battery-finance.js'},
