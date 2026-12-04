@@ -1,0 +1,79 @@
+{
+  "schema": "homehub-testpakket-result/1",
+  "package_id": "energiehuis-card-testpakket-1.40.0-nacht",
+  "app": "energiehuis-card",
+  "repository": "eelbrethouwer-jpg/energiehuis_card",
+  "branch": "nacht/testpakket-energie",
+  "commit": "ac566cba61e33707c9553997c19b9881a70c65cb",
+  "version": "1.40.0 + nachtwerk (geen versiebump)",
+  "profile": "smoke",
+  "environment": {
+    "node": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64",
+    "os_release": "6.18.44-fc-v1252",
+    "cpus": 4,
+    "total_mem_mb": 16087
+  },
+  "started_at": "2026-12-04T05:46:09.251Z",
+  "duration_ms": 997,
+  "target_minutes": 5,
+  "exit_code": 0,
+  "verdict": "geslaagd",
+  "results": [
+    {
+      "id": "static-build",
+      "title": "Bundel == bron (build --check)",
+      "kind": "static",
+      "command": "node scripts/build.cjs --check",
+      "timeout_s": 120,
+      "status": "geslaagd",
+      "reason": "",
+      "exit_code": 0,
+      "duration_ms": 51,
+      "max_rss_kb": null,
+      "counts": null,
+      "output_tail": "PASS: HACS bundle is byte-identical to src/legacy (843016 bytes; SHA256 bbd559fd62bfacbdfff569d3681b17d733509320a107f34e1e5ff19bc335addd)\n"
+    },
+    {
+      "id": "orakel-utc",
+      "title": "Onafhankelijke orakeltests: slim laden, batterij, algemeen (UTC)",
+      "kind": "unit",
+      "command": "node --test tests/pakket/*.test.cjs",
+      "timeout_s": 300,
+      "status": "geslaagd",
+      "reason": "",
+      "exit_code": 0,
+      "duration_ms": 271,
+      "max_rss_kb": null,
+      "counts": {
+        "tests": 41,
+        "passed": 41,
+        "failed": 0,
+        "skipped": 0
+      },
+      "output_tail": "…ijtage 0,05/kWh verlaagt netto exact met 0,05 x geleverd t.o.v. 0 slijtage\nok 20 - Degradatiekosten: slijtage 0,05/kWh verlaagt netto exact met 0,05 x geleverd t.o.v. 0 slijtage\n  ---\n  duration_ms: 0.258319\n  type: 'test'\n  ...\n# Subtest: Min/max SOC en vermogenslimieten: bruikbaar 80% van 10 = 8 kWh; laden nooit > limiet x uren\nok 21 - Min/max SOC en vermogenslimieten: bruikbaar 80% van 10 = 8 kWh; laden nooit > limiet x uren\n  ---\n  duration_ms: 1.645672\n  type: 'test'\n  ...\n# Subtest: Geen dubbeltelling zon: totaal opgeslagen zonne-energie <= totale export; kosten zonnelading = opgeslagen x verkoopprijs\nok 22 - Geen dubbeltelling zon: totaal opgeslagen zonne-energie <= totale export; kosten zonnelading = opgeslagen x verkoopprijs\n  ---\n  duration_ms: 1.041694\n  type: 'test'\n  ...\n# Subtest: Replay-orakel (60 seeds): eigen herberekening van SOC en euro-totalen uit de uitgevoerde acties komt overeen\nok 23 - Replay-orakel (60 seeds): eigen herberekening van SOC en euro-totalen uit de uitgevoerde acties komt overeen\n  ---\n  duration_ms: 83.690631\n  type: 'test'\n  ...\n# Subtest: Geen toekomstige prijzen (3 seeds, andere dataset dan de bestaande test): mutatie voorbij de kennishorizon verandert eerdere beslissingen niet\nok 24 - Geen toekomstige prijzen (3 seeds, andere dataset dan de bestaande test): mutatie voorbij de kennishorizon verandert eerdere beslissingen niet\n  ---\n  duration_ms: 18.051687\n  type: 'test'\n  ...\n# Subtest: Kennishorizon: lokaal voor 13:00 alleen vandaag, vanaf 13:00 ook morgen (eigen datumrekenkunde)\nok 25 - Kennishorizon: lokaal voor 13:00 alleen vandaag, vanaf 13:00 ook morgen (eigen datumrekenkunde)\n  ---\n  duration_ms: 0.673503\n  type: 'test'\n  ...\n# Subtest: Dag-/maandbesparing: som per dag en per maand == totaal; jaar pas na >=28 dagen met 90% dekking\nok 26 - Dag-/maandbesparing: som per dag en per maand == totaal; jaar pas na >=28 dagen met 90% dekking\n  ---\n  duration_ms: 17.925271\n  type: 'test'\n  ...\n# Subtest: Capaciteitsvergelijking zon-only: geleverde energie neemt niet af met grotere capaciteit; eigen bovengrens = som van vraag\nok 27 - Capaciteitsvergelijking zon-only: geleverde energie neemt niet af met grotere capaciteit; eigen bovengrens = som van vraag\n  ---\n  duration_ms: 3.819174\n  type: 'test'\n  ...\n# Subtest: Ontbrekende data: gat = geen actie en geen nul-invulling; ontbrekende prijs => geen netbeslissing\nok 28 - Ontbrekende data: gat = geen actie en geen nul-invulling; ontbrekende prijs => geen netbeslissing\n  ---\n  duration_ms: 0.402614\n  type: 'test'\n  ...\n# Subtest: Orakel (DP): slim-kosten == minimale kosten, 30 en 40 kWh, 200 seeds, incl. negatieve prijzen\nok 29 - Orakel (DP): slim-kosten == minimale kosten, 30 en 40 kWh, 200 seeds, incl. negatieve prijzen\n  ---\n  duration_ms: 20.174226\n  type: 'test'\n  ...\n# Subtest: Orakel: direct = chronologisch vullen (eigen lus) met 7 kW per uur\nok 30 - Orakel: direct = chronologisch vullen (eigen lus) met 7 kW per uur\n  ---\n  duration_ms: 1.550969\n  type: 'test'\n  ...\n# Subtest: Handgolden A: 30 kWh, rendement 0,9, 7,36 kW grens: uitgeschreven afleiding\nok 31 - Handgolden A: 30 kWh, rendement 0,9, 7,36 kW grens: uitgeschreven afleiding\n  ---\n  duration_ms: 0.713451\n  type: 'test'\n  ...\n# Subtest: Handgolden B: negatieve prijs wordt als eerste gekozen en verlaagt de kosten (betaald om te laden)\nok 32 - Handgolden B: negatieve prijs wordt als eerste gekozen en verlaagt de kosten (betaald om te laden)\n  ---\n  duration_ms: 0.140318\n  type: 'test'\n  ...\n# Subtest: Handgolden C: gewijzigde vertrektijd (3 uur eerder) levert minder kWh en een zichtbare rest\nok 33 - Handgolden C: gewijzigde vertrektijd (3 uur eerder) levert minder kWh en een zichtbare rest\n  ---\n  duration_ms: 0.195264\n  type: 'test'\n  ...\n# Subtest: Onvoldoende laaduren: 40 kWh in 4 uur bij 7 kW = 28 kWh, rest 12 blijft zichtbaar\nok 34 - Onvoldoende laaduren: 40 kWh in 4 uur bij 7 kW = 28 kWh, rest 12 blijft zichtbaar\n  ---\n  duration_ms: 0.137494\n  type: 'test'\n  ...\n# Subtest: Deeluur: start 15 min na het hele uur geeft 45 min (0,75 uur) in het eerste slot\nok 35 - Deeluur: start 15 min na het hele uur geeft 45 min (0,75 uur) in het eerste slot\n  ---\n  duration_ms: 0.124853\n  type: 'test'\n  ...\n# Subtest: 1x40A-bewaking met eigen formule: wandvermogen nooit boven min(laderlimiet, (40-2-huis/230)*0,23)\nok 36 - 1x40A-bewaking met eigen formule: wandvermogen nooit boven min(laderlimiet, (40-2-huis/230)*0,23)\n  ---\n  duration_ms: 23.321652\n  type: 'test'\n  ...\n# Subtest: Hoge woningbelasting (praktijkruimte/oven): 9 kW => geen plan; 6 kW => 4,6 kW wandvermogen\nok 37 - Hoge woningbelasting (praktijkruimte/oven): 9 kW => geen plan; 6 kW => 4,6 kW wandvermogen\n  ---\n  duration_ms: 0.400227\n  type: 'test'\n  ...\n# Subtest: Zonne-overschot: kosten = muurenergie x terugleververgoeding (opportuniteit), uren op volgorde van overschot\nok 38 - Zonne-overschot: kosten = muurenergie x terugleververgoeding (opportuniteit), uren op volgorde van overschot\n  ---\n  duration_ms: 0.743576\n  type: 'test'\n  ...\n# Subtest: Ontbrekende P1 (huis onbekend): 2000 W aangenomen en gemarkeerd; stale/negatief/ontbrekend => geen waarde\nok 39 - Ontbrekende P1 (huis onbekend): 2000 W aangenomen en gemarkeerd; stale/negatief/ontbrekend => geen waarde\n  ---\n  duration_ms: 0.509504\n  type: 'test'\n  ...\n# Subtest: Failsafe onbetrouwbare data: ongeldige behoefte/vermogen/prijseenheid/vertrek in het verleden geven een fout en niets geselecteerd\nok 40 - Failsafe onbetrouwbare data: ongeldige behoefte/vermogen/prijseenheid/vertrek in het verleden geven een fout en niets geselecteerd\n  ---\n  duration_ms: 0.489238\n  type: 'test'\n  ...\n# Subtest: Dynamische tarieven: een uur zonder prijs wordt overgeslagen en niet als 0 euro aangenomen\nok 41 - Dynamische tarieven: een uur zonder prijs wordt overgeslagen en niet als 0 euro aangenomen\n  ---\n  duration_ms: 0.16354\n  type: 'test'\n  ...\n1..41\n# tests 41\n# suites 0\n# pass 41\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 236.244304\n"
+    },
+    {
+      "id": "browser-laaduitleg",
+      "title": "Laadverwachting: uitleg (Chromium, 390 px)",
+      "kind": "browser",
+      "command": "node tests/browser/charge-explain.cjs",
+      "timeout_s": 300,
+      "status": "geslaagd",
+      "reason": "",
+      "exit_code": 0,
+      "duration_ms": 669,
+      "max_rss_kb": null,
+      "counts": null,
+      "output_tail": "Charge explain UI OK: samenvatting, prijsrang, besparing, eindmarge, waarschuwingen, 390 px zonder horizontaal scrollen, 0 servicecalls.\n"
+    }
+  ],
+  "totals": {
+    "passed": 3,
+    "failed": 0,
+    "not_run": 0,
+    "manual": 0
+  },
+  "note": "Lokaal pakketresultaat; geen onafhankelijke validatie. Een niet-uitgevoerde test is geen geslaagde test."
+}

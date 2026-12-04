@@ -1,0 +1,573 @@
+{
+  "schema": "homehub-testpakket/1",
+  "package_id": "energiehuis-card-testpakket-1.40.0-nacht",
+  "app": "energiehuis-card",
+  "repository": "eelbrethouwer-jpg/energiehuis_card",
+  "branch": "nacht/testpakket-energie",
+  "commit": "ac566cba61e33707c9553997c19b9881a70c65cb",
+  "version": "1.40.0 + nachtwerk (geen versiebump)",
+  "runtime": {
+    "node": ">=22",
+    "playwright": "1.56.x globaal (EH_PLAYWRIGHT_MODULES wijst naar node_modules met playwright)",
+    "python": null
+  },
+  "os": [
+    "linux"
+  ],
+  "deps": {
+    "lockfiles": [],
+    "install": "geen npm install; Playwright + Chromium moeten aanwezig zijn voor de browsertests"
+  },
+  "network": "localhost",
+  "security_class": "laag",
+  "memory_mb_indicative": 1024,
+  "tests": [
+    {
+      "id": "static-build",
+      "title": "Bundel == bron (build --check)",
+      "kind": "static",
+      "command": [
+        "node",
+        "scripts/build.cjs",
+        "--check"
+      ],
+      "cwd": ".",
+      "timeout_s": 120,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "unit-bestaand-utc",
+      "title": "Bestaande Node-tests incl. nachtwerk (TZ=UTC)",
+      "kind": "unit",
+      "command": [
+        "node",
+        "--test",
+        "tests/*.test.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "env": {
+        "TZ": "UTC"
+      },
+      "expected": {
+        "min_passed": 600
+      }
+    },
+    {
+      "id": "unit-bestaand-ams",
+      "title": "Bestaande Node-tests incl. nachtwerk (TZ=Europe/Amsterdam)",
+      "kind": "unit",
+      "command": [
+        "node",
+        "--test",
+        "tests/*.test.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "env": {
+        "TZ": "Europe/Amsterdam"
+      },
+      "expected": {
+        "min_passed": 600
+      }
+    },
+    {
+      "id": "orakel-utc",
+      "title": "Onafhankelijke orakeltests: slim laden, batterij, algemeen (UTC)",
+      "kind": "unit",
+      "command": [
+        "node",
+        "--test",
+        "tests/pakket/*.test.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "env": {
+        "TZ": "UTC"
+      },
+      "expected": {
+        "min_passed": 41
+      }
+    },
+    {
+      "id": "orakel-ams",
+      "title": "Onafhankelijke orakeltests (Europe/Amsterdam, incl. zomer-/wintertijd)",
+      "kind": "unit",
+      "command": [
+        "node",
+        "--test",
+        "tests/pakket/*.test.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "env": {
+        "TZ": "Europe/Amsterdam"
+      },
+      "expected": {
+        "min_passed": 41
+      }
+    },
+    {
+      "id": "browser-viewports",
+      "title": "Routes x viewports (iPhone 390, tablet 1280x800, desktop) + screenshots + herladen",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/pakket-viewports.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 400,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-laaduitleg",
+      "title": "Laadverwachting: uitleg (Chromium, 390 px)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/charge-explain.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-batterij-causaal",
+      "title": "Batterij: causale simulatie",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/battery-causal.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-meterinconsistentie",
+      "title": "Historie: meterinconsistentie-melding",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/meter-inconsistency.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-laadsuggesties",
+      "title": "Laadsuggesties / handmatig vermogen",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/charging-suggestions.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-batterij-financien",
+      "title": "Batterij 4.0 financieel",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/battery-finance.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-batterij-persoonlijk",
+      "title": "Persoonlijke batterijvergelijking",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/personal-battery-comparison.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-stroomvergelijker",
+      "title": "Contracten / stroomvergelijker",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/stroomvergelijker.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 400,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-mobiel-visueel",
+      "title": "Mobiel visueel",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/mobile-visual.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 400,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-regisseur",
+      "title": "Regisseur-cockpit",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/regisseur-cockpit.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-cockpit-home",
+      "title": "Live Cockpit Home",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/live-cockpit-home.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-cockpit-immersive",
+      "title": "Live Cockpit Immersive",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/live-cockpit-immersive.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 400,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    }
+  ],
+  "profiles": {
+    "smoke": {
+      "target_minutes": 5,
+      "tests": [
+        "static-build",
+        "orakel-utc",
+        "browser-laaduitleg"
+      ]
+    },
+    "regression": {
+      "target_minutes": 20,
+      "tests": [
+        "static-build",
+        "unit-bestaand-utc",
+        "unit-bestaand-ams",
+        "orakel-utc",
+        "orakel-ams",
+        "browser-viewports",
+        "browser-laaduitleg",
+        "browser-batterij-causaal",
+        "browser-meterinconsistentie",
+        "browser-laadsuggesties",
+        "browser-stroomvergelijker"
+      ]
+    },
+    "full": {
+      "target_minutes": 40,
+      "tests": [
+        "static-build",
+        "unit-bestaand-utc",
+        "unit-bestaand-ams",
+        "orakel-utc",
+        "orakel-ams",
+        "browser-viewports",
+        "browser-laaduitleg",
+        "browser-batterij-causaal",
+        "browser-meterinconsistentie",
+        "browser-laadsuggesties",
+        "browser-batterij-financien",
+        "browser-batterij-persoonlijk",
+        "browser-stroomvergelijker",
+        "browser-mobiel-visueel",
+        "browser-regisseur",
+        "browser-cockpit-home",
+        "browser-cockpit-immersive"
+      ]
+    }
+  },
+  "fixtures": [
+    "tests/pakket/fixtures/eh-defaults-v1.40.0.json"
+  ],
+  "expected_outputs": [
+    "testpakket/uitvoer/result-<profiel>.json",
+    "testpakket/uitvoer/junit-<profiel>.xml",
+    "testpakket/uitvoer/screenshots/*.png"
+  ],
+  "manual_checks": [
+    {
+      "id": "iphone-safari",
+      "title": "Echte iPhone (Safari/PWA) acceptatie",
+      "steps": [
+        "Open het dashboard op een echte iPhone.",
+        "Controleer onderbalk, safe areas, Slim laden (uitleg leesbaar), Batterij > Rendement (causale simulatie), Historie huisverbruik."
+      ],
+      "why": "WebKit/iPhone is lokaal niet uitgevoerd; emulatie is geen fysieke test"
+    },
+    {
+      "id": "echte-ha",
+      "title": "Echte Home Assistant met eigen entiteiten",
+      "steps": [
+        "Controleer P1-teken, Alfen-vermogen, Recorder-statistieken (change/sum), Zonneplan-prijzen.",
+        "Controleer dat de laadplan-uitleg overeenkomt met werkelijk gekozen uren; er worden geen servicecalls door de uitleg gedaan."
+      ],
+      "why": "Alle pakkettests gebruiken gesimuleerde entiteiten"
+    },
+    {
+      "id": "alfen-1x40",
+      "title": "Alfen Active Load Balancing / 1x40 A",
+      "steps": [
+        "Controleer in de Alfen-/HA-configuratie dat de 1x40 A-grens daar wordt afgedwongen."
+      ],
+      "why": "De frontend dwingt niets af; dit kan alleen op de echte installatie"
+    }
+  ],
+  "limitations": [
+    "WebKit en echte iPhone zijn niet uitgevoerd (WebKit ontbreekt lokaal)",
+    "Geen echte Home Assistant, Alfen of GoodWe: alle sensoren zijn gesimuleerd",
+    "Orakels voor de batterij zijn handgolden en een eigen replay van de uitgevoerde acties, geen globale optimaliteitsproef",
+    "Browsertests dragen een machine-specifiek pad voor Playwright (EH_PLAYWRIGHT_MODULES) in het manifest; pas dit aan op de testmachine",
+    "Status: developer-tested; NIET independently tested"
+  ],
+  "files": {
+    "energiehuis-card.js": "bbd559fd62bfacbdfff569d3681b17d733509320a107f34e1e5ff19bc335addd",
+    "scripts/build.cjs": "24f62b89c0202329c586fa51395f9524d183812a9df5da7b0b6b26cc6f364fa6",
+    "src/README.md": "d46d2c4b546543c9f4866d4cbac768bf2711638adf2763989e53c82ca951a42f",
+    "src/engines/balance-engine.cjs": "3b7fa7ef0940085999bcae4a8237894a1d9a01ed442f26188f4a0cdd6e980e2c",
+    "src/engines/battery-engine.cjs": "cd6a52452057c8faee39cd697273e6cef32a07a664c2306e5e550db6a336f200",
+    "src/engines/battery-live-engine.cjs": "2d3043a78a6ce2397fc16c0378c57ae8e971e164f6e90a37340878725bc74a24",
+    "src/engines/battery-sim-engine.cjs": "d99f389d99814e4d31d22f9de4459914770de5839f95b58a8b1790329cd35854",
+    "src/engines/charge-explain-engine.cjs": "fbd800e0c64e5e2a838c583c47a85ab10edf0a21ee9b5f38565703c2363c38bb",
+    "src/engines/personal-evidence-engine.cjs": "0036dc37a0e9807ea6058c9a19d7a2fae1674ef321479993b1dbd758bbfb36d1",
+    "src/engines/quarter-engine.cjs": "30b332901b2b7bc5f1ade11edbdc002332af15dd924bf119ab7ecdf0baa72b05",
+    "src/legacy/00-foundation.js": "1fe68cf50a8327a13e4b53de8829e1833abef8171a322bfe20996454f3388ae9",
+    "src/legacy/01-history-analytics.js": "f3e62c8bbbbe3f16723c73d6b577fb174a9b4ee014fe6de225bd13cb55b22ce2",
+    "src/legacy/02-card-shell.js": "1395d3e57f68f2e085d028463869787b9d11fc6e4e1f99a02fb28b1fd40cd2b9",
+    "src/legacy/03-energy-intelligence.js": "f14eed0f6e86f7f1a5a1a3c10e384537c4e66e6f8f6aea1824ce37f309dab267",
+    "src/legacy/04-utility-sources.js": "7f044fb847a5007ebc771866156ea8413b2d50795cbc15811dcc83cc25474d3f",
+    "src/legacy/05-energy-insights.js": "a76c01205c31a0c0bac04fcf681d6c0ff05a57d96f03e434887124ede0511c8b",
+    "src/legacy/06-mobile-shell.js": "10e99119a1c35c260e97bba2993681871a0739cfa40a569aeab12878ccb3b279",
+    "src/legacy/07-script-charge-controls.js": "36503894d543be613a85db2eca8fba67bce1e458743594922e18d5d0c81d4faa",
+    "src/legacy/08-battery-chart.js": "11748341092f794458cd5dbaa178dbc68d8716f5e4cd1eea03c3adaaad0f8692",
+    "src/legacy/08-battery-core.js": "8dd0ab26aeda8978cb1e4b83ce8623c1a3d8f03c4aeeeaba333726e5fd6c6d05",
+    "src/legacy/09-battery-finance.js": "8a6ed2fef8146c680e1048b62fc49059fa0fd919f0a1265a0576286658efd45d",
+    "src/legacy/10-battery-flow.js": "99a2d473765d637a61316c39af3d14beabd305bc2f8fda8f7e4d55912429a20a",
+    "src/legacy/11-data-quality.js": "7d696cb4b226bf382b0619b188c26bb878327b97557ae61158e70709a5b32bc7",
+    "src/legacy/12-battery-forecast-ui.js": "1fb66e143963a9fc817cafea53c081bdccb5ea9858ddb1f2abd87d3c44dcbe80",
+    "src/legacy/13-contracts.js": "29eba1deb33906bac03c95e53bbe080795968497672c603bb094deb117cbd5ca",
+    "src/legacy/14-detail-state.js": "f5e8590a66b7b85d35446d6f9589554abb3a8c4fa71146a6d00fad9ddcbb277a",
+    "src/legacy/15-homewizard-history.js": "5e221e8de10748a343d524a33b83da469936c3359de583f25bec0ce422d372dd",
+    "src/legacy/16-live-cockpit.js": "701dd7b935d5a04d4892d0fa447889266ef7ce6f99eeb3f7c93c23ad2b60b5fa",
+    "src/legacy/16-regisseur-cockpit.js": "b454ce888fb4e4742bd0512866a35a1c1d0b2c6443593000d87aba0d1d30d65f",
+    "src/legacy/17-live-immersive.js": "1a936b10ecf816b1eb9f7fa573d501657fa9bcd443261d256e161e48d87d5bd3",
+    "src/legacy/18-balance-page.js": "45fc5372aa07feacea8e7ae75bd36070f4d003a0e1d85b476ed4c0b1008aed4a",
+    "src/legacy/19-navigation-31.js": "aebf4bccf5bb6497ba4e532c69034b12380fb88ee3d6590b26fda3f2c25888a5",
+    "src/legacy/20-quarter-prices.js": "2119e546c6078ebd4c9dbd3fddfdd4aa9e238f1e6beb917e2cb2a00058db35c7",
+    "src/legacy/21-battery-live.js": "52340118af97d5bf660139f69b582673f8fec7be7f04f1a349e4ce0cc45be8cb",
+    "testpakket/README.md": "987e74cefbfbfb9b76de412a43ee1d1b7be75dfcde5a5bd06ff7b181cd53b9b3",
+    "testpakket/bouw-manifest.mjs": "f4596233f606d45be581974c38266a739c0920903b4104b3728507c3ae043096",
+    "testpakket/run.mjs": "adf0ddff5c550133779a9645de1c63db707843a96228c2abb72702547dec347b",
+    "tests/aanbiederstarieven.test.cjs": "d76cc035265137b9fb56a16e56537763049a40999be254315545c3659b3812ae",
+    "tests/battery-peak.test.cjs": "34fb382f8cb1f71e3a23999aed49c12d7dcc232bd42fa0642cde5946d422cf19",
+    "tests/browser/battery-causal.cjs": "caedbe89f8b8c3c30e82b6a5ade4860e4854eedf33f3f24a8748de8171be9c80",
+    "tests/browser/battery-finance.cjs": "e4596ad11554a8fa65e5f7cc41b5d51f89379fc6e5cd8bea8ef5999830abb4ed",
+    "tests/browser/charge-explain.cjs": "952f923ea3e02b2e6318a62bb5781f6e5ef12595d68bdac9e93779b93e3a774f",
+    "tests/browser/charging-suggestions.cjs": "e8f69563d562a8b72c7a8f9b6973dc237d78eadba8b8a87444bf5d561f6a2bcf",
+    "tests/browser/live-cockpit-home.cjs": "e30a3fdb5a85e2eaf5070909017044e64f7e63f2585adc193503b86898ff8ee5",
+    "tests/browser/live-cockpit-immersive.cjs": "1c4367629fabe42b0724372f8ea7965f1af25f8c6f801af507085caee68d6e4c",
+    "tests/browser/meter-inconsistency.cjs": "2786c46c357f96b375a6828d924812e481758c081493d8f00f6a380a47271c49",
+    "tests/browser/mobile-visual.cjs": "9671871ec972e392cccac28d85c6d8a12116466239aa95ee869db8aaa27f3f90",
+    "tests/browser/pakket-viewports.cjs": "62611fdb1e1abc60bca8b818789ccccb2f0dae433e137d099aedfd97e43d10ed",
+    "tests/browser/personal-battery-comparison.cjs": "963084ab39ebe6c7b2d55f1d3d65a240ee9925a65f7960ad3f195e0206d69048",
+    "tests/browser/regisseur-cockpit.cjs": "efb8184bd7588e09fde80d51a24f6a946ad0489c077ffa6f6463a18f060e0c9b",
+    "tests/browser/stroomvergelijker.cjs": "b47780b4c7e0846a6c68b6f225d27bf02ee56470f92a1d983d180c3384ec836d",
+    "tests/cupra-all-history.test.cjs": "c7509e9dbcb4d02f299bb0c4846bc7c3b7079c71cc523451b852318aa1964fe7",
+    "tests/nacht-battery-sim-engine.test.cjs": "32877483e9072faf88225b363cc099ad737f6a6cecacd4bd92e45e5d19410135",
+    "tests/nacht-charge-explain.test.cjs": "989eda0e2b60c808389d8ee8b668940dd2ca4158ffc3e9a4fc4afe5cf1a35472",
+    "tests/nacht-charge-failsafe.test.cjs": "1e007d3c37128984a1a4eb85d51fb137e6503f8fee4cc26ac76447c7660cd903",
+    "tests/nacht-contract-storage.test.cjs": "174c2f3817d325fdee67c238b625b40270b4cc007b815952cf6e976d49289833",
+    "tests/nacht-history-gaps.test.cjs": "a9474b04b7c22e2b13bb4343432c12fb2b06753939f460375a6a1aee341b3cde",
+    "tests/nacht-meter-inconsistency.test.cjs": "43d776540277ae22e672661f7be8d28f768b4a6437c2c8960afb6f0a8ee67b60",
+    "tests/pakket/algemeen-orakel.test.cjs": "d8ff47a427f79211a3cc73526c89c5764c50ca6c893dac04d81e4080a597a592",
+    "tests/pakket/batterij-orakel.test.cjs": "a40750f270965c3b48d108f48357274a0d6d1a5958a1d51797ef655ff35e16cf",
+    "tests/pakket/fixtures/eh-defaults-v1.40.0.json": "d3db766bba66118e02066f19a4ac71a4651f965345a9ccc667b594a242ecc536",
+    "tests/pakket/helpers.cjs": "3f2e142bcaa946b0323256e7263246e594f4784689ffae059821efef5f4240a2",
+    "tests/pakket/slim-laden-orakel.test.cjs": "2f99d0301afffca25aee7f1d0bffc5b2bf2fdcf3dc3c3b5fecb3af02d0768a74",
+    "tests/personal-battery-evidence.test.cjs": "c5cbfc3007605a454281733d6052ef298e7b5500ead0e09f4162a4472cc10820",
+    "tests/personal-battery-history.test.cjs": "df6ae4a2c32f7800ca958adb88080033376861a49150bbff7c796e1560bc75ce",
+    "tests/praktijkruimte-maandkosten.test.cjs": "fa9fa72434856b175a9d22d87cc495c02cadcacd0a0e3d3e5f6f4ad5e347d686",
+    "tests/release-version.test.cjs": "5552a34f2d53a6e61c140ae8949f383c43b1e430568c71a5f8bfb4a550f41a69",
+    "tests/stroomvergelijker.test.cjs": "95cc9c46d8484dbc89bd5a82d3f70f48f722ef390c4ac1ee60b12af49c820a36",
+    "tests/thermostaat-live-cockpit.test.cjs": "d19bf4e140d5000eda10bc9b97e042afc3ab31af44769d0f66a08a31e4cd237b",
+    "tests/v110-battery3.test.cjs": "66f5e21316cae529c1cbb1112bc055aa9afa59906649ddd7027bc76e98959435",
+    "tests/v110.test.cjs": "bd78db718e53afb6b6157277f704aa78e10c0299eeb09f7230befa26621489c2",
+    "tests/v112-battery-profiles.test.cjs": "ff1501a68be15f4c577f8680d543650bc0232e62127d7ac4d2d4ed61ad424b9f",
+    "tests/v116-battery-finance.test.cjs": "9b053984997ddb1679a8aefd53ba3950b6f6050975d2566a2b2bf486b850d09b",
+    "tests/v117-battery-flow.test.cjs": "2913ff7e966d6b2cfe38d45e4316b7310bbdf2f9d480855748095e1d3ae66bac",
+    "tests/v118-battery-combined.test.cjs": "7682d48d0f94bfa3af85d9eadabdd703067e5f01a9ed186eff54aa7a8081a505",
+    "tests/v119-battery-audit.test.cjs": "1970aeddfc88dfb3baf1036f62c84c69ed7020d949ab1137c4752bfda17b427f",
+    "tests/v120-battery-forecast.test.cjs": "2a82f85b94ee64869f3d7d96192156eef655cbc0f3bc5f4978e5a71bcd82e4d7",
+    "tests/v121-battery-dashboard.test.cjs": "99be5adc3b4bd765cfd30c785bf6e0f496091c3471b29139ea2023cbc0a9d342",
+    "tests/v1211-expansion-state.test.cjs": "02c8c1fe974f356e35b69d8b7f713c081fc136f42bca29cb7c0137dff98dc796",
+    "tests/v123-review3.test.cjs": "0b55540b444a482fec3ddcfb8e579b5e9c531b303b25624d944ea0878de13215",
+    "tests/v1242-modular-parity.test.cjs": "12999d70f7f64e51bf31ff8552cfa602406f19de892a7eb62d55cab46a5ddb89",
+    "tests/v1242-quality.test.cjs": "d9c6ea3fba4c4cb8da4a4e504f1a0999af5ef275e62174823cb7ede1b7188ae1",
+    "tests/v125-release-gate.test.cjs": "56302233a67e1b24c133fc4e30f8a60c596fb3d38c45c3df18daf820a6ffea72",
+    "tests/v126-visual-experience.test.cjs": "6923bac3e0fe3cbb2050a797d244111126df3b962a1adeaf57c9ff03dfafaf5b",
+    "tests/v127-live-cockpit-home.test.cjs": "deb8d4284a063672ea153b5fbfe733b6a9c15f678c0e6e50cd7902af19b83329",
+    "tests/v127-release-gate.test.cjs": "7d8bb5acfa99d64cc8c900df3e3923aedeb19b2ab2b81a4dbf3dec8a39c22b66",
+    "tests/v128-immersive-day-session-price.test.cjs": "689b544110cbd82eb691ff57dfa010a9229432ad04328ed1e2c51039303aa437",
+    "tests/v128-immersive-ha-planning.test.cjs": "abd3ca49d19397572dd952af9850979bb398cd1663bf83307555147f2ad97bf9",
+    "tests/v128-live-immersive-net.test.cjs": "e7c928e7855cdb57552a7d795edfce968c4cb42d837fd228329024e5ea8dab8c",
+    "tests/v128-release-gate.test.cjs": "8138fe922ab82b9fded968207846124806efcf6cea818db00ea31e15bd9aa9cc",
+    "tests/v129-release-gate.test.cjs": "e3a3fa2bbc95dddc5723c8aead97b4be09b3a3138a8d481e90eeef3012cde359",
+    "tests/v130-release-gate.test.cjs": "7a302bc5f42eafab19dbe91457407dc7b5ad30e057c0d0e866d77c3521a86138",
+    "tests/v131-release-gate.test.cjs": "67098d7e6f2060be31aa924b7f47be508a28c763883f9412aeb7c97e4b39aae0",
+    "tests/v17.test.cjs": "28e086b8038b8a6141466511cac62d26ad1402d683250e727a6dce74a22efb7a",
+    "tests/v171.test.cjs": "f41346713b0702c7fec030240e36f2f22dcfd666f79a71f51414b487098e9dc6",
+    "tests/v18.test.cjs": "4e07faa2db518c309b01bb25729f1148e21647d70ea46f873a3a6f71e2d0f1fd",
+    "tests/v19.test.cjs": "032d3855e4551be9af5b7c8a44c784f78c230926e949cd722a9dc38bf0745824",
+    "tests/v191.test.cjs": "4f08eb422e60d00fd28b6c8564c44e3c176eff202e8c02d46a7d2052936d3579",
+    "tests/v2-battery-golden.test.cjs": "1236b13d8e3ef68a2aaf32ea7daac59797eb028aac39231b44d44d4aaf1f3012",
+    "tests/v2-battery-standalone.test.cjs": "9728898c61ab51f67744fc44803231eee32ca6a69fbf7407cdf88d7419c63209",
+    "tests/v2-build-parity.test.cjs": "991d8ffb4f864f9d31f248e5e9586805008b0ba1cc7450f22659b5d98e55fda6",
+    "tests/v2-personal-evidence-golden.test.cjs": "b9c71b5ce5a737c611429154164591714702a1026840b7650d88d8652a6c20cb",
+    "tests/v2-personal-evidence-standalone.test.cjs": "e97cd77b2ee381612693c2b17341d22a4dc9d37fc9274798e25100a9438b0425",
+    "tests/v2-pr3-engine-build.test.cjs": "4df259ef980fe3d8d6eb8bf41bea30fe2f3987cae42b9228f1b1bfd885e894de",
+    "tests/v2-regisseur-cockpit.test.cjs": "6098cda28a3e7573c9ace10ee3c9666972bd9a3ce8b76828c210db1408c2208b",
+    "tests/v2.test.cjs": "ffe1431c39fd8f877ba0c257247c2cecbaf5e3d9897273b9ccf0da23b3c0a86a",
+    "tests/v2/README.md": "58b71a44be7161ec288fc92344536a30592f97bb262b727804cb6d2db52b82dd",
+    "tests/v2/counterexamples.test.cjs": "c4294e1ee92a611142ff999532cc5c7ed2fb6b251bf3d1a6a70934790b278310",
+    "tests/v2/dst.test.cjs": "b0468302ff6fd1698deab2a9dda69381275d9f6e680317b8c2fee650086f2d79",
+    "tests/v2/fixtures/counterexamples/ev-quarter-aliasing.json": "fff3f8cec364907281a592db78076eb4fae3e1eb567bd4a51f4bb66cc8d63ea0",
+    "tests/v2/fixtures/legacy-characterization/battery-engine-v1241.json": "5f97ee851c91fe777b5a3600c2292f4e4dc06edee3e63abb694fb184f952ec1a",
+    "tests/v2/fixtures/legacy-characterization/v1241.json": "a63f7a8a444d5ebe2860aa4c2130d283f8b3d85b7d9b6bed0cef7784d5371514",
+    "tests/v2/fixtures/normative/core.json": "8d6ee782cc3b764b27813c32ee37c9fadbccd4194f1e92d288bcab26793e61e3",
+    "tests/v2/fixtures/normative/dst-utc.json": "450b9972ea454f1268e3931b2f12c1b71af41828f1b88637dbed38652b179567",
+    "tests/v2/fixtures/personal-evidence-v1241.json": "d6bd4aba83247459064ad9e8d5b16e175684d59ddc2e6908a23071b325bfc042",
+    "tests/v2/legacy-characterization.test.cjs": "853bf609de0930534cdb1a592d7ce3142d30b13f1b9b45851ed1038ac2b7772e",
+    "tests/v2/loader-smoke.test.cjs": "0a832225e58625d320f34bdba471d68f797a8e2fd0e46512bf74b9095d53a96e",
+    "tests/v2/normative.test.cjs": "c2a8c65fb73886929938710a2e2da961fce6557441f0a857d097ad4ccfba8d2e",
+    "tests/v3-balance-engine.test.cjs": "6c37ed034b114a7f90abd8519bb7239a70b906b7ce55acdfd24a5c52fcf5de63",
+    "tests/v3-balance-page.test.cjs": "877ddf43a1dcf04647e0572faaf09e7dae2e2549645e19d7704ce8899bd629ef",
+    "tests/v3-battery-history-load.test.cjs": "5d87bb0ecfbde95670cdc0235d4e6d2fd2d83f008ee5d5d2fe4c0b682712828c",
+    "tests/v3-battery-live-engine.test.cjs": "41fbd24fe8e6b622643b9d5de40b63577cbe4542878f83482a3e1eb6d5e319df",
+    "tests/v3-battery-live-page.test.cjs": "f4888580fc8e967570d2c51ed704eb77132999427e06938544368af58f235f7f",
+    "tests/v3-home-huis.test.cjs": "229c7eca7022d31b8e865c1882e2e2e88a97eb308424daa4cde344f944cad08c",
+    "tests/v3-navigation.test.cjs": "79e97f61a0b5c1ba41ef19690ceae1af536d45ffb37c902e35cd5f66425f33c0",
+    "tests/v3-quarter-engine.test.cjs": "e894303afde033ce36432fb47171aa30dbc0992cd483d20f1199293869f13f3b",
+    "tests/v3-quarter-page.test.cjs": "901c9c283b61521e9a29aa64c30bbbc4c6c7d33fbe49c109606f4835d674ed48"
+  }
+}

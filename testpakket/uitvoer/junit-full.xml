@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+ <testsuite name="energiehuis-card-testpakket-1.40.0-nacht:full" tests="17" failures="1" skipped="0" time="157.297">
+  <testcase classname="energiehuis-card.static" name="static-build" time="0.052"></testcase>
+  <testcase classname="energiehuis-card.unit" name="unit-bestaand-utc" time="3.263"></testcase>
+  <testcase classname="energiehuis-card.unit" name="unit-bestaand-ams" time="3.999"></testcase>
+  <testcase classname="energiehuis-card.unit" name="orakel-utc" time="0.478"></testcase>
+  <testcase classname="energiehuis-card.unit" name="orakel-ams" time="0.414"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-viewports" time="6.483"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-laaduitleg" time="0.686"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-batterij-causaal" time="1.004"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-meterinconsistentie" time="0.721"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-laadsuggesties" time="1.950"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-batterij-financien" time="4.616"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-batterij-persoonlijk" time="2.579"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-stroomvergelijker" time="4.496"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-mobiel-visueel" time="4.109"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-regisseur" time="0.945"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-cockpit-home" time="20.079"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-cockpit-immersive" time="101.401"><failure message="afsluitcode 1"><![CDATA[…portret ⇄ landscape: zelfde cockpit en master (1 resolve), geen extra listeners/observers, geen flikkering (elk frame: host, scène ok en beeld geladen), huidige pagina blijft staan {"lay":["compact","list+p","compact","list+p","compact"],"pages":["grid","cupra"]}
+PASS landscape 844×390 zonder meting en zonder beeld: kaarten tonen "—"/reden, geen overflow, geen overlap; Home en alle bestemmingen blijven bereikbaar {"geen-metingen":{"layout":"compact","scene":"ok"},"geen-master":{"layout":"list","scene":"error"},"offline":{"layout":"compact","scene":"ok"}}
+PASS landscape + reduced motion: geen animatielus, scène en kaarten bruikbaar; touch-navigatie werkt {"anim":false,"layout":"compact"}
+FAIL definitieve Home 844×390: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll - pv dagregels
+FAIL definitieve Home 932×430: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll - pv dagregels
+FAIL definitieve Home 667×375: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll - pv dagregels
+FAIL definitieve Home 568×320: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll - pv dagregels
+FAIL definitieve Home 420×300: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll - pv dagregels
+FAIL definitieve Home 390×844: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll - pv dagregels
+FAIL definitieve Home 768×1024: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll - pv dagregels
+FAIL definitieve Home 1280×800: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll - pv dagregels
+PASS Cupra-laadsessie uit de Alfen-teller: actief, pauze en hervatten, nieuwe sessie, over middernacht; verouderd, ontbrekend of meterreset ⇒ "niet beschikbaar" (geen schatting) {"actief":"Sessie: 1,99 kWh","pauze":"Sessie: 2,98 kWh","nieuw":"Sessie: 0,99 kWh","middernacht":["Sessie: 2,73 kWh","Vandaag: 1,24 kWh"],"reset":"Sessie: niet beschikbaar","verouderd":"Sessie: niet beschikbaar","geenHistorie":"Sessie: niet beschikbaar"}
+PASS dagtotalen met onvolledige historie: ontbrekend uur ⇒ "≥" (deels), huis "onvolledig"; tellerreset, ontbrekende of falende statistieken ⇒ geen volledig getal; offline ⇒ geen dagtotalen {"gat":["Af ≥ 6,46 · Terug ≥ 4,65 kWh","Vandaag: onvolledig"],"statistieken leeg":true,"statistieken falen":true,"offline":true}
+PASS kwartierprijs: 92/96/100 kwartieren (zomer-/wintertijd) op echte tijdstempels, negatieve prijzen met nulbasislijn, ontbrekende kwartieren blijven leeg, uurprijs- en geen-data-fallback; gewijzigde forecast rendert opnieuw {"92":92,"96":96,"100":100,"update":true,"tomorrow":192}
+PASS HA-laadplanning: zelfde bestaande helpers, groen/oranje kwartieren tot vertrek, prijsgrens en wijzigingen zonder nieuwe forecast of loskoppeling {"plan":{"planned":3,"waiting":22,"text":"Laadplanning€ 0,211/kWh06:45–07:00duurGroen: laden · oranje: wachten · tot 12:48","limit":false},"changed":{"same":true,"planned":1},"unavailable":{"planned":0,"text":"Planning n.b.€ 0,211/kWh06:45–07:00gemiddeldPlanning niet beschikbaar:
+PASS kwartierprijs-knop: tik, klik en toetsenbord (Enter/Space) openen het bestaande prijsoverzicht (Slim laden); ≥ 44×44, bereikbaar en onbedekt op 320/390/430/844/932; terug naar Home met focus op de knop {"320x568":true,"390x844":true,"430x932":true,"844x390":true,"932x430":true}
+PASS alleen-lezen: één statistiekvraag en één historievraag (laden) per 150 s–5 min (60 hass-updates ⇒ 1 + 1), geen service- of schrijfaanroepen; Net-pagina en navigatie ongewijzigd bereikbaar {"stats":1,"hist":1,"other":[]}
+PASS prijs- en kostenfallbacks: geen kwartierdata ⇒ uurprijs, geen prijssensor ⇒ "geen data", kostensensor ontbreekt/verouderd/onbekende eenheid ⇒ geen kostenregel (nooit € 0) {"prijs":{"uur":"Uurprijs€ 0,210/kWh","geen":"Kwartierprijsgeen data"},"kosten":"verborgen bij ontbrekend, verouderd en onbekende eenheid"}
+PASS pil bovenaan: datum en buitentemperatuur naast de tijd (weer-entiteit, anders Cupra-buitentemperatuur; verouderd/onbekend ⇒ alleen datum; offline ⇒ niets extra) {"390":"LIVEalleen-lezen06:49vr 4 dec · 14°","844":"LIVEalleen-lezen06:49vr 4 dec · 14°","1280":"LIVEalleen-lezen06:49vr 4 dec · 14°","fallbacks":{"weerF":"vr 4 dec · 10°","oud":"vr 4 dec","eenheid":"vr 4 dec"}}
+PASS toetsenbord en VoiceOver-semantiek: Tab naar kaart, Enter ⇒ pagina met focus op de kop; Enter op "Terug naar Home" ⇒ focus terug op de kaart {"key":"pv","onPage":{"view":"sun","focus":"eh-imm-title","role":"H2"},"back":{"view":"overview","focus":"pv"}}
+PASS robuust: ontbrekende master, offline en verouderde Alfen ⇒ Home blijft bruikbaar en alle bestemmingen bereikbaar; geen servicecalls {"geen-master":{"layout":"list","scene":"error","imm":true,"badge":"LIVE · alleen-lezen","reached":true,"calls":[],"errors":[]},"offline":{"layout":"list","scene":"ok","imm":true,"badge":"OFFLINE · geen verbinding met Home Assistant","reached":true,"calls":[],"errors":[]},"alfen-
+PASS reduced motion en 200 % tekst: geen animatielus; navigatie werkt; lijstweergave zonder afkapping of horizontale scroll {"anim":false,"layout":"list","v":"home"}
+
+43/51 immersive-controles geslaagd (chromium )
+]]></failure></testcase>
+ </testsuite>
+</testsuites>

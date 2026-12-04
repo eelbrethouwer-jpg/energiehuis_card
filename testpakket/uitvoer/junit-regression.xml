@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+ <testsuite name="energiehuis-card-testpakket-1.40.0-nacht:regression" tests="11" failures="0" skipped="0" time="22.030">
+  <testcase classname="energiehuis-card.static" name="static-build" time="0.054"></testcase>
+  <testcase classname="energiehuis-card.unit" name="unit-bestaand-utc" time="3.250"></testcase>
+  <testcase classname="energiehuis-card.unit" name="unit-bestaand-ams" time="3.592"></testcase>
+  <testcase classname="energiehuis-card.unit" name="orakel-utc" time="0.278"></testcase>
+  <testcase classname="energiehuis-card.unit" name="orakel-ams" time="0.266"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-viewports" time="6.328"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-laaduitleg" time="0.699"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-batterij-causaal" time="0.933"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-meterinconsistentie" time="0.578"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-laadsuggesties" time="1.666"></testcase>
+  <testcase classname="energiehuis-card.browser" name="browser-stroomvergelijker" time="4.369"></testcase>
+ </testsuite>
+</testsuites>
