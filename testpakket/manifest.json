@@ -4,7 +4,7 @@
   "app": "energiehuis-card",
   "repository": "eelbrethouwer-jpg/energiehuis_card",
   "branch": "nacht/testpakket-energie",
-  "commit": "ac566cba61e33707c9553997c19b9881a70c65cb",
+  "commit": "b0d6e2e8359ca41c0c4b1f46099596dacf4c0273",
   "version": "1.40.0 + nachtwerk (geen versiebump)",
   "runtime": {
     "node": ">=22",
