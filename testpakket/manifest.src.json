@@ -1,0 +1,453 @@
+{
+  "schema": "homehub-testpakket/1",
+  "package_id": "energiehuis-card-testpakket-1.40.0-nacht",
+  "app": "energiehuis-card",
+  "repository": "eelbrethouwer-jpg/energiehuis_card",
+  "branch": "x",
+  "commit": "x",
+  "version": "1.40.0 + nachtwerk (geen versiebump)",
+  "runtime": {
+    "node": ">=22",
+    "playwright": "1.56.x globaal (EH_PLAYWRIGHT_MODULES wijst naar node_modules met playwright)",
+    "python": null
+  },
+  "os": [
+    "linux"
+  ],
+  "deps": {
+    "lockfiles": [],
+    "install": "geen npm install; Playwright + Chromium moeten aanwezig zijn voor de browsertests"
+  },
+  "network": "localhost",
+  "security_class": "laag",
+  "memory_mb_indicative": 1024,
+  "tests": [
+    {
+      "id": "static-build",
+      "title": "Bundel == bron (build --check)",
+      "kind": "static",
+      "command": [
+        "node",
+        "scripts/build.cjs",
+        "--check"
+      ],
+      "cwd": ".",
+      "timeout_s": 120,
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "unit-bestaand-utc",
+      "title": "Bestaande Node-tests incl. nachtwerk (TZ=UTC)",
+      "kind": "unit",
+      "command": [
+        "node",
+        "--test",
+        "tests/*.test.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "env": {
+        "TZ": "UTC"
+      },
+      "expected": {
+        "min_passed": 600
+      }
+    },
+    {
+      "id": "unit-bestaand-ams",
+      "title": "Bestaande Node-tests incl. nachtwerk (TZ=Europe/Amsterdam)",
+      "kind": "unit",
+      "command": [
+        "node",
+        "--test",
+        "tests/*.test.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 600,
+      "env": {
+        "TZ": "Europe/Amsterdam"
+      },
+      "expected": {
+        "min_passed": 600
+      }
+    },
+    {
+      "id": "orakel-utc",
+      "title": "Onafhankelijke orakeltests: slim laden, batterij, algemeen (UTC)",
+      "kind": "unit",
+      "command": [
+        "node",
+        "--test",
+        "tests/pakket/*.test.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "env": {
+        "TZ": "UTC"
+      },
+      "expected": {
+        "min_passed": 41
+      }
+    },
+    {
+      "id": "orakel-ams",
+      "title": "Onafhankelijke orakeltests (Europe/Amsterdam, incl. zomer-/wintertijd)",
+      "kind": "unit",
+      "command": [
+        "node",
+        "--test",
+        "tests/pakket/*.test.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "env": {
+        "TZ": "Europe/Amsterdam"
+      },
+      "expected": {
+        "min_passed": 41
+      }
+    },
+    {
+      "id": "browser-viewports",
+      "title": "Routes x viewports (iPhone 390, tablet 1280x800, desktop) + screenshots + herladen",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/pakket-viewports.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 400,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-laaduitleg",
+      "title": "Laadverwachting: uitleg (Chromium, 390 px)",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/charge-explain.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-batterij-causaal",
+      "title": "Batterij: causale simulatie",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/battery-causal.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-meterinconsistentie",
+      "title": "Historie: meterinconsistentie-melding",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/meter-inconsistency.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-laadsuggesties",
+      "title": "Laadsuggesties / handmatig vermogen",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/charging-suggestions.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-batterij-financien",
+      "title": "Batterij 4.0 financieel",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/battery-finance.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-batterij-persoonlijk",
+      "title": "Persoonlijke batterijvergelijking",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/personal-battery-comparison.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-stroomvergelijker",
+      "title": "Contracten / stroomvergelijker",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/stroomvergelijker.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 400,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-mobiel-visueel",
+      "title": "Mobiel visueel",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/mobile-visual.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 400,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-regisseur",
+      "title": "Regisseur-cockpit",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/regisseur-cockpit.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-cockpit-home",
+      "title": "Live Cockpit Home",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/live-cockpit-home.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 300,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    },
+    {
+      "id": "browser-cockpit-immersive",
+      "title": "Live Cockpit Immersive",
+      "kind": "browser",
+      "command": [
+        "node",
+        "tests/browser/live-cockpit-immersive.cjs"
+      ],
+      "cwd": ".",
+      "timeout_s": 400,
+      "requires": [
+        "chromium"
+      ],
+      "env": {
+        "EH_PLAYWRIGHT_MODULES": "/opt/node22/lib/node_modules"
+      },
+      "expected": {
+        "min_passed": 0
+      }
+    }
+  ],
+  "profiles": {
+    "smoke": {
+      "target_minutes": 5,
+      "tests": [
+        "static-build",
+        "orakel-utc",
+        "browser-laaduitleg"
+      ]
+    },
+    "regression": {
+      "target_minutes": 20,
+      "tests": [
+        "static-build",
+        "unit-bestaand-utc",
+        "unit-bestaand-ams",
+        "orakel-utc",
+        "orakel-ams",
+        "browser-viewports",
+        "browser-laaduitleg",
+        "browser-batterij-causaal",
+        "browser-meterinconsistentie",
+        "browser-laadsuggesties",
+        "browser-stroomvergelijker"
+      ]
+    },
+    "full": {
+      "target_minutes": 40,
+      "tests": [
+        "static-build",
+        "unit-bestaand-utc",
+        "unit-bestaand-ams",
+        "orakel-utc",
+        "orakel-ams",
+        "browser-viewports",
+        "browser-laaduitleg",
+        "browser-batterij-causaal",
+        "browser-meterinconsistentie",
+        "browser-laadsuggesties",
+        "browser-batterij-financien",
+        "browser-batterij-persoonlijk",
+        "browser-stroomvergelijker",
+        "browser-mobiel-visueel",
+        "browser-regisseur",
+        "browser-cockpit-home",
+        "browser-cockpit-immersive"
+      ]
+    }
+  },
+  "fixtures": [
+    "tests/pakket/fixtures/eh-defaults-v1.40.0.json"
+  ],
+  "expected_outputs": [
+    "testpakket/uitvoer/result-<profiel>.json",
+    "testpakket/uitvoer/junit-<profiel>.xml",
+    "testpakket/uitvoer/screenshots/*.png"
+  ],
+  "manual_checks": [
+    {
+      "id": "iphone-safari",
+      "title": "Echte iPhone (Safari/PWA) acceptatie",
+      "steps": [
+        "Open het dashboard op een echte iPhone.",
+        "Controleer onderbalk, safe areas, Slim laden (uitleg leesbaar), Batterij > Rendement (causale simulatie), Historie huisverbruik."
+      ],
+      "why": "WebKit/iPhone is lokaal niet uitgevoerd; emulatie is geen fysieke test"
+    },
+    {
+      "id": "echte-ha",
+      "title": "Echte Home Assistant met eigen entiteiten",
+      "steps": [
+        "Controleer P1-teken, Alfen-vermogen, Recorder-statistieken (change/sum), Zonneplan-prijzen.",
+        "Controleer dat de laadplan-uitleg overeenkomt met werkelijk gekozen uren; er worden geen servicecalls door de uitleg gedaan."
+      ],
+      "why": "Alle pakkettests gebruiken gesimuleerde entiteiten"
+    },
+    {
+      "id": "alfen-1x40",
+      "title": "Alfen Active Load Balancing / 1x40 A",
+      "steps": [
+        "Controleer in de Alfen-/HA-configuratie dat de 1x40 A-grens daar wordt afgedwongen."
+      ],
+      "why": "De frontend dwingt niets af; dit kan alleen op de echte installatie"
+    }
+  ],
+  "limitations": [
+    "WebKit en echte iPhone zijn niet uitgevoerd (WebKit ontbreekt lokaal)",
+    "Geen echte Home Assistant, Alfen of GoodWe: alle sensoren zijn gesimuleerd",
+    "Orakels voor de batterij zijn handgolden en een eigen replay van de uitgevoerde acties, geen globale optimaliteitsproef",
+    "Browsertests dragen een machine-specifiek pad voor Playwright (EH_PLAYWRIGHT_MODULES) in het manifest; pas dit aan op de testmachine",
+    "Status: developer-tested; NIET independently tested"
+  ],
+  "files_glob": [
+    "testpakket/run.mjs",
+    "testpakket/bouw-manifest.mjs",
+    "testpakket/README.md",
+    "tests/",
+    "scripts/build.cjs",
+    "energiehuis-card.js",
+    "src/"
+  ]
+}
