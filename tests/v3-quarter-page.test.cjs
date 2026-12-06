@@ -25,7 +25,7 @@ function card(forecast,extra={}){
 }
 
 test('segment staat in Geld tussen Kosten en Contracten en gebruikt de kostenpagina',()=>{
- assert.deepEqual(JSON.parse(JSON.stringify(EHNV_SEGMENTS.money.map(s=>s.id))),['costs','quarters','contracts']);
+ assert.deepEqual(JSON.parse(JSON.stringify(EHNV_SEGMENTS.money.map(s=>s.id))),['costs','quarters','contracts','practice']);
  assert.equal(EHNV_SEGMENTS.money[1].view,'costs');
 });
 

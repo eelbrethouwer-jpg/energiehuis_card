@@ -31,7 +31,8 @@ const EHNV_SEGMENTS=Object.freeze({
  money:Object.freeze([
   {id:'costs',label:'Kosten',view:'costs',show:(el,h)=>!el.matches?.('.ehcmp'),folds:[[(el,h)=>!!el.matches?.('.eh18-panel'),'Databronnen en aannames']]},
   {id:'quarters',label:'Kwartieren',view:'costs',title:['Kwartierprijzen','Bekende prijzen per kwartier voor vandaag en morgen'],inject:card=>ehQtHtml(card),show:el=>ehNvIsHead(el)},
-  {id:'contracts',label:'Contracten',view:'costs',show:(el,h)=>!!el.matches?.('.ehcmp')||ehNvIsHead(el)}
+  {id:'contracts',label:'Contracten',view:'costs',show:(el,h)=>!!el.matches?.('.ehcmp')||ehNvIsHead(el)},
+  {id:'practice',label:'Praktijk',view:'costs',title:['Praktijkruimte','Kosten per dag, week, maand en jaar'],inject:card=>ehPcHtml(card),show:el=>ehNvIsHead(el)}
  ]),
  more:Object.freeze([
   {id:'sources',label:'Bronnen & data',view:'more',folds:[[(el,h)=>/Datakwaliteit/.test(h),'Datakwaliteit en extra controles']],title:['Bronnen & data','Welke sensoren gekoppeld zijn en hoe actueel ze zijn'],show:(el,h)=>ehNvIsHead(el)||(!ehNvIsGas(el,h)&&!ehNvIsSun(el,h))},
