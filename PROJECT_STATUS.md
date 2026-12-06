@@ -1,5 +1,13 @@
 # PROJECT_STATUS — Energiehuis
 
+## Feature in ontwikkeling — 6 december 2026 · Prijsmodel v1 (alleen rekenen, geen release)
+
+- **Gebouwd:** `tools/prijsmodel/` (rekenmotor, terugtest, CLI) + `tests/prijsmodel.test.cjs`. Schat 1 tot 4 dagen vooruit het prijsniveau (duurder/goedkoper dan het recente gemiddelde). De kaart en de bundel zijn ongewijzigd.
+- **Automatisch getest (lokaal):** 567 Node-tests in `TZ=UTC` (1 overgeslagen, alleen Amsterdam) en `TZ=Europe/Amsterdam`; `node scripts/build.cjs --check` geslaagd. Met **nepdata**; niet met echte prijzen.
+- **Niet gedaan:** geen echte data, geen terugtest op Zonneplan-prijzen, geen Home Assistant-koppeling, geen browsertests (kaart niet geraakt), geen CI.
+- **Gepubliceerd:** nee.
+
+---
 ## Feature in ontwikkeling — 26 november 2026 · Energiehuis 3.1 navigatie (fase 1 en 2, geen release)
 
 - **Baseline:** main na v1.33.1. Branch `feature/energiehuis-3-1-navigatie-20261126`.
