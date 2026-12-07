@@ -1,5 +1,9 @@
 # Energiehuis — Home Assistant dashboardkaart
 
+## Energiehuis 3.8 — kosten praktijkruimte
+
+Geld › Praktijk toont de stroomkosten van de praktijkruimte per dag, week, maand of jaar, met ‹ › naar eerdere periodes, een tikbare grafiek en een tabel. Per uur: kWh van `praktijk_energie` × dynamische prijs (`prijs`) uit de Recorder-uurstatistiek; zonder statistiek valt de kaart terug op de toestandshistorie. Ontbrekende uren worden niet geschat (bedrag met `≥`). Indicatief, zonder zonnestroomtoerekening of vaste kosten. Alleen lezen.
+
 ## Energiehuis 3.7 — live batterijdashboard
 
 Energie › Batterij begint met een live paneel over de virtuele batterij: vulling (ring en kWh), laden of teruglevering in watt, tijd tot vol of leeg, vandaag geladen en teruggeleverd en een 24-uursgrafiek (tik voor het uur). De batterij heeft geen vermogenssensor; het vermogen wordt afgeleid uit de verandering van `battery_soc_kwh` en staat op rust als die langer dan 30 minuten gelijk blijft. Optioneel: `battery_power` (W of kW) en `battery_power_sign: discharge_positive`. Gelabeld als simulatie, alleen lezen.

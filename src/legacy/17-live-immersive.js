@@ -119,6 +119,7 @@ function ehImmCss(){
   '}'
  ].join('\n');
 }
+const ehImmPracticeCostsLinked=card=>!!card.config?.praktijk_energie;
 function ehImmPageHtml(card,view){
  const v=EH_IMM_VIEWS[view],m=ehImmModel(card),t=m&&v.tile?m.tiles[v.tile]:null,rd=m&&v.reading?m.readings[v.reading]:null;
  const back='<button type="button" class="eh-imm-back" data-eh-page="overview" aria-label="Terug naar Home">← Terug naar Home</button>';
@@ -130,7 +131,8 @@ function ehImmPageHtml(card,view){
    now='<section class="eh-imm-now" aria-label="Actueel praktijkruimtevermogen"><strong>'+ehEsc(watt)+'</strong><span>'+ehEsc(t?.sub||'Meting niet beschikbaar')+'</span></section>'+
     '<section class="eh-imm-practice" role="region" aria-label="Praktijkruimte maandkosten en historie"><strong>Deze maand: '+ehEsc(kwh)+'</strong><p>'+ehEsc(price)+'</p>'+
     ehImmPracticeChart(data)+'<small>'+ehEsc(detail)+'</small><p><small>'+(data?.partial?'Onvolledige historie; kosten gelden alleen voor de meetbare periode. ':'')+
-    'Bedrag indicatief: zonder toerekening van eigen zonnestroom. De praktijkruimte wordt niet dubbel bij het huis opgeteld.</small></p></section>';
+    'Bedrag indicatief: zonder toerekening van eigen zonnestroom. De praktijkruimte wordt niet dubbel bij het huis opgeteld.</small></p>'+
+    (ehImmPracticeCostsLinked(card)?'<p><button type="button" class="eh-imm-back" data-ehnv-seg="money:practice">Kosten per dag, week, maand en jaar →</button></p>':'')+'</section>';
   }else if(t){
   const age=rd&&Number.isFinite(rd.ageMs)?EhLiveCockpit.scope.EhPve04Model.ageLabel(rd.ageMs):'';
   const meta=[['Entiteit',t.entity||'—'],['Tijdstempel',rd?.stampSource?(rd.stampSource+(age?' · '+age:'')):'onbekend']];

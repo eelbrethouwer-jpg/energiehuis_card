@@ -1,10 +1,21 @@
 # PROJECT_STATUS — Energiehuis
 
+## Release v1.41.0 — 6 december 2026 · kosten praktijkruimte (Energiehuis 3.8)
+
+- **Baseline:** main `d15be8b751227b251d3a1fccb249148cb3e56ec2` (v1.40.0). Branch `claude/project-thread-ewei90`.
+- **Gebouwd:** Geld › Praktijk met kosten per dag, week, maand en jaar. Motor `src/engines/practice-cost-engine.cjs`, fragment `src/legacy/22-practice-costs.js`; segment in `19-navigation-31.js`; knop op Home › Praktijkruimte (`17-live-immersive.js`, Home-hash bewust bijgewerkt).
+- **Automatisch getest (lokaal):** Node 569/569 (UTC, 1 DST-test overgeslagen) en 570/570 (Europe/Amsterdam). Chromium lokaal: mobile-visual, regisseur-cockpit, battery-finance, live-cockpit-home 15/15, live-cockpit-immersive 50/51 (de ene fout, HA-laadplanning, faalt identiek op main en hangt niet samen met deze wijziging). WebKit en stroomvergelijker alleen in CI.
+- **Praktisch getest:** nee; echte HA (langetermijnstatistiek van `praktijk_energie` en `prijs`) nog te controleren.
+- **Toestemming:** eigenaar 6 december 2026: "mag gelijk gemerged worden en gepubliceerd". Publicatie via `publish-v1410.yml` met `PUBLISH_v1.41.0`.
+- **Veiligheid:** alleen lezen; geen servicecalls, opslagkeys of wijzigingen aan Alfen/loadbalancing/1×40 A.
+
+---
+
 ## Feature in ontwikkeling — 6 december 2026 · Prijsmodel v1 (alleen rekenen, geen release)
 
 - **Gebouwd:** `tools/prijsmodel/` (rekenmotor, terugtest, CLI) + `tests/prijsmodel.test.cjs`. Schat 1 tot 4 dagen vooruit het prijsniveau (duurder/goedkoper dan het recente gemiddelde). De kaart en de bundel zijn ongewijzigd.
-- **Automatisch getest (lokaal):** 567 Node-tests in `TZ=UTC` (1 overgeslagen, alleen Amsterdam) en `TZ=Europe/Amsterdam`; `node scripts/build.cjs --check` geslaagd. Met **nepdata**; niet met echte prijzen.
-- **Niet gedaan:** geen echte data, geen terugtest op Zonneplan-prijzen, geen Home Assistant-koppeling, geen browsertests (kaart niet geraakt), geen CI.
+- **Automatisch getest (lokaal):** 567 Node-tests in `TZ=UTC` (1 overgeslagen, alleen Amsterdam) en `TZ=Europe/Amsterdam`; `node scripts/build.cjs --check` geslaagd; GitHub-checks op PR #96 groen. Eenheidstests met **nepdata**; de terugtest is daarnaast op echte openbare data gedraaid (6 december, lokaal): fout 16,4% tot 18,4% tegen 23,0% tot 24,4% voor het recente gemiddelde, een bovengrens omdat gemeten weer is gebruikt.
+- **Niet gedaan:** geen terugtest met gearchiveerde weersvoorspellingen, geen vergelijking met Zonneplan, geen Home Assistant-koppeling.
 - **Gepubliceerd:** nee.
 
 ---
