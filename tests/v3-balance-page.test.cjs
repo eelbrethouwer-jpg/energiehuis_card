@@ -34,10 +34,10 @@ function makeCard(config,h){
 }
 const text=html=>html.replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ');
 
-test('Home-lagen zijn vastgezet (v1.33.1: de tegel Huis en (v1.38) de dagbalken, (v1.40.0) het omslaan van de dagregel van de Praktijkruimte zijn bewust aangepast; elke verdere wijziging vraagt een nieuwe hash)',()=>{
+test('Home-lagen zijn vastgezet (v1.33.1: de tegel Huis en (v1.38) de dagbalken, (v1.40.0) het omslaan van de dagregel van de Praktijkruimte en (v3.8) de koppeling naar Geld › Praktijkruimte zijn bewust aangepast; elke verdere wijziging vraagt een nieuwe hash)',()=>{
  const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'src','legacy',f))).digest('hex');
  assert.equal(sha('16-live-cockpit.js'),'701dd7b935d5a04d4892d0fa447889266ef7ce6f99eeb3f7c93c23ad2b60b5fa');
- assert.equal(sha('17-live-immersive.js'),'1a936b10ecf816b1eb9f7fa573d501657fa9bcd443261d256e161e48d87d5bd3');
+ assert.equal(sha('17-live-immersive.js'),'02cd35dca88d3e078e391f924cf3892e10dc2756a394c5738c8a82c846607bab');
 });
 
 test('navigatie: Balans staat in het Inzicht-menu en markeert Inzicht als actief',()=>{
