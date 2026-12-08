@@ -1,5 +1,16 @@
 # PROJECT_STATUS — Energiehuis
 
+## Release v1.42.0 — 8 december 2026 · prijsmodel v1
+
+- **Baseline:** main `d7c6679e6bd1bbffde9db6ad763eea77861bc177` (merge van PR #96, prijsmodel). Branch `claude/project-thread-agpk3o`.
+- **Gebouwd:** alleen versie naar 1.42.0 (`00-foundation.js`, `02-card-shell.js`, bundel), release notes en handmatige `publish-v1420.yml`. De kaart is functioneel ongewijzigd ten opzichte van v1.41.0; de nieuwe inhoud is `tools/prijsmodel/` uit PR #96.
+- **Automatisch getest (lokaal):** `build --check` PASS, `node --check` OK, Node 576/578 (UTC, 2 overgeslagen) en 578/578 (Europe/Amsterdam). Browser-suites alleen in CI/publicatieworkflow.
+- **Praktisch getest:** nee.
+- **Toestemming:** eigenaar 8 december 2026: "dan mag je daarnaast de voorspelling van energiehuis mergen en releasen". Publicatie via `publish-v1420.yml` met `PUBLISH_v1.42.0`.
+- **Veiligheid:** geen servicecalls, opslagkeys of wijzigingen aan Alfen/loadbalancing/1×40 A.
+
+---
+
 ## Release v1.41.0 — 6 december 2026 · kosten praktijkruimte (Energiehuis 3.8)
 
 - **Baseline:** main `d15be8b751227b251d3a1fccb249148cb3e56ec2` (v1.40.0). Branch `claude/project-thread-ewei90`.
