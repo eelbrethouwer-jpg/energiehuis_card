@@ -1,5 +1,9 @@
 # Energiehuis — Home Assistant dashboardkaart
 
+## Prijsmodel (v1.42.0)
+
+`tools/prijsmodel/` schat 1 tot 4 dagen vooruit of stroom duurder of goedkoper wordt dan het recente gemiddelde (wind, bewolking, temperatuur, weekend, seizoen). Alleen rekenen en terugtesten; nog niet gekoppeld aan Home Assistant en niet in de kaart. Zie `tools/prijsmodel/README.md`.
+
 ## Energiehuis 3.8 — kosten praktijkruimte
 
 Geld › Praktijk toont de stroomkosten van de praktijkruimte per dag, week, maand of jaar, met ‹ › naar eerdere periodes, een tikbare grafiek en een tabel. Per uur: kWh van `praktijk_energie` × dynamische prijs (`prijs`) uit de Recorder-uurstatistiek; zonder statistiek valt de kaart terug op de toestandshistorie. Ontbrekende uren worden niet geschat (bedrag met `≥`). Indicatief, zonder zonnestroomtoerekening of vaste kosten. Alleen lezen.
