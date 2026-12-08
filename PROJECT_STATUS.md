@@ -11,6 +11,14 @@
 
 ---
 
+## Feature in ontwikkeling — 6 december 2026 · Prijsmodel v1 (alleen rekenen, geen release)
+
+- **Gebouwd:** `tools/prijsmodel/` (rekenmotor, terugtest, CLI) + `tests/prijsmodel.test.cjs`. Schat 1 tot 4 dagen vooruit het prijsniveau (duurder/goedkoper dan het recente gemiddelde). De kaart en de bundel zijn ongewijzigd.
+- **Automatisch getest (lokaal):** 567 Node-tests in `TZ=UTC` (1 overgeslagen, alleen Amsterdam) en `TZ=Europe/Amsterdam`; `node scripts/build.cjs --check` geslaagd; GitHub-checks op PR #96 groen. Eenheidstests met **nepdata**; de terugtest is daarnaast op echte openbare data gedraaid (6 december, lokaal): fout 16,4% tot 18,4% tegen 23,0% tot 24,4% voor het recente gemiddelde, een bovengrens omdat gemeten weer is gebruikt.
+- **Niet gedaan:** geen terugtest met gearchiveerde weersvoorspellingen, geen vergelijking met Zonneplan, geen Home Assistant-koppeling.
+- **Gepubliceerd:** nee.
+
+---
 ## Feature in ontwikkeling — 26 november 2026 · Energiehuis 3.1 navigatie (fase 1 en 2, geen release)
 
 - **Baseline:** main na v1.33.1. Branch `feature/energiehuis-3-1-navigatie-20261126`.
