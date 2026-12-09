@@ -63,3 +63,24 @@ Elke review of afsluitend verslag vermeldt:
 5. **Open punten**, inclusief controles die niet konden worden uitgevoerd en waarom.
 
 Een review is pas een review als die daadwerkelijk is uitgevoerd op de genoemde SHA. Een nieuwe push na de review vraagt om een nieuwe review.
+
+## 9. Samenwerkingskern (gedeeld over repo's)
+<!-- BEGIN GEDEELDE KERN: in alle repo's identiek houden. Repo-specifieke regels staan elders in dit bestand en in het blok hieronder. -->
+**Rollen.** GitHub is het enige gedeelde loket; agents synchroniseren niet onderling, alles loopt via issues, PR's, PR-commentaar en bestanden in de repo.
+1. **Eigenaar** beslist over scope, merges, tags, releases en alles wat niet terug te draaien is. Een GO van een reviewer is geen akkoord van de eigenaar.
+2. **Bouwer (Claude Code):** één taak = één branch = één draft-PR; branches beginnen met `claude/`. Stopt na elke PR en wacht op "ga door".
+3. **Onafhankelijke reviewer (Codex of ChatGPT):** reviewt op de exacte HEAD-SHA van de PR, volgens [`docs/REVIEW_TEMPLATE.md`](docs/REVIEW_TEMPLATE.md), als commentaar in de PR.
+4. **Testlaag (optioneel: Playwright; ego lite alleen na akkoord, zie [`HomeHub/docs/EGO_LITE_ONDERZOEK.md`](https://github.com/eelbrethouwer-jpg/HomeHub/blob/main/docs/EGO_LITE_ONDERZOEK.md)):** voert tests uit op basis van een testtaak-issue en levert een rapport.
+
+**Branch- en PR-regels.** Werk vanuit actuele `main` (`git ls-remote origin refs/heads/main` vergelijken met de checkout; afwijking melden). Geen directe pushes op `main`. Push niet op andermans branch. Merge/tag/release alleen met expliciet eigenaarsakkoord voor die actie. Een nieuwe push na een review vraagt een nieuwe review.
+
+**Reviewschaal.** Per bevinding: BLOCKER / HOOG / MIDDEL / LAAG, met bestand/regel, bewijs, risico en kleinste veilige correctie. Eindoordeel: GO / GO MET OPMERKINGEN / NO-GO, uitgesplitst naar eigen tests, geverifieerde CI en open (fysieke) testen.
+
+**Handoff-eisen.** Elke PR eindigt met de handoff uit het PR-sjabloon: branch, HEAD-SHA, gewijzigde bestanden, controles met resultaat, wat NIET getest is en waarom, blokkades, voorgestelde volgende stap. Niet uitgevoerd = "niet uitgevoerd", nooit "geslaagd". Feiten (met bron), schattingen en meningen worden gelabeld.
+
+**Taakkaart.** Een taak start als issue met het sjabloon "Taakkaart" (`.github/ISSUE_TEMPLATE/taakkaart.md`); testtaken met "Testtaak".
+<!-- EIND GEDEELDE KERN -->
+
+### Repo-specifiek (Energiehuis)
+- De verplichte controles staan in §4; branchvoorvoegsels uit §2 (`feature/`, `fix/`, `docs/`, `preview/`) blijven toegestaan naast `claude/`.
+- `preview/`-branches van ChatGPT blijven geïsoleerde demo's (§2); als reviewer werkt Codex/ChatGPT via PR-commentaar, niet op de branch van de bouwer.
