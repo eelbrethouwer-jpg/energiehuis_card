@@ -1,5 +1,15 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent — 12 december 2026 · eerste zelfstandige runtime (branch)
+
+- **Baseline:** `main` `f5cd2200319958dd6ae5481c37955c7cbaf0c3cd`; branch `feature/energy-agent-runtime`.
+- **Gebouwd:** lokale read-only Node-runtime in `agent/`, persistente status/observaties/beslissingen, 15-minutenscheduler, sensorwijzigingstrigger, fout/herstelpad, kwaliteitspoort voor ontbrekende en verouderde HA-sensoren, indicatieve maandraming en optionele laadscenariovergelijking. HACS-kaart en bundel zijn ongewijzigd.
+- **Automatisch getest:** zie PR of sessieverslag voor de exacte aantallen en commit-SHA.
+- **Praktisch getest:** nog niet op echte HA of TestLab. Geen productie-installatie.
+- **Beperking:** geen HA-add-on, geen kaartinterface, geen historische data-adapter, geen externe AI en geen apparaataansturing. Schijnbaar actieve status na een onverwachte processtop moet via heartbeatleeftijd worden geïnterpreteerd.
+
+---
+
 ## Release v1.42.0 — 8 december 2026 · prijsmodel v1
 
 - **Baseline:** main `d7c6679e6bd1bbffde9db6ad763eea77861bc177` (merge van PR #96, prijsmodel). Branch `claude/project-thread-agpk3o`.

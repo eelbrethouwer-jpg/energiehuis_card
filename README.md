@@ -1,5 +1,9 @@
 # Energiehuis — Home Assistant dashboardkaart
 
+## Energy Agent (ontwikkeling)
+
+De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md). De huidige HACS-release v1.42.0 bevat deze runtime nog niet als geïnstalleerde Home Assistant-app. Zie [`ROADMAP_ENERGY_AGENT.md`](ROADMAP_ENERGY_AGENT.md) voor de uitgangssituatie en volgende integratiestappen.
+
 ## Prijsmodel (v1.42.0)
 
 `tools/prijsmodel/` schat 1 tot 4 dagen vooruit of stroom duurder of goedkoper wordt dan het recente gemiddelde (wind, bewolking, temperatuur, weekend, seizoen). Alleen rekenen en terugtesten; nog niet gekoppeld aan Home Assistant en niet in de kaart. Zie `tools/prijsmodel/README.md`.

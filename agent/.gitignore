@@ -1,0 +1,4 @@
+config.json
+agent-state.json
+*.tmp
+*.lock

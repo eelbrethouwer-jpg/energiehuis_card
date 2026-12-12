@@ -1,0 +1,30 @@
+{
+  "homeAssistantUrl": "http://homeassistant.local:8123",
+  "stateFile": "./agent-state.json",
+  "intervalMinutes": 15,
+  "sensorMaxAgeMinutes": 30,
+  "monthlyTargetEur": 200,
+  "fixedMonthlyEur": 0,
+  "simulation": true,
+  "features": {
+    "analysis": true,
+    "chargingAdvice": false,
+    "ai": false,
+    "deviceControl": false
+  },
+  "chargingScenario": null,
+  "entities": {
+    "net": "sensor.p1_meter_vermogen",
+    "solar": "sensor.goodwe_pv_power",
+    "charger": "sensor.alfen_actief_vermogen_totaal",
+    "price": "sensor.zonneplan_current_hourly_electricity_tariff",
+    "house": "sensor.energiehuis_huisverbruik_exclusief_auto",
+    "practice": "",
+    "waterToday": "",
+    "gasToday": "sensor.gas_vandaag_2",
+    "electricityCostToday": "sensor.kosten_zonneplan_stroom_dag",
+    "electricityCostMonth": "sensor.kosten_zonneplan_stroom_maand",
+    "electricityCostYear": "sensor.kosten_zonneplan_stroom_jaar",
+    "gasCostMonth": ""
+  }
+}
