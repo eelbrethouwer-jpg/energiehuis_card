@@ -217,7 +217,7 @@ Deze status verwijst naar de geverifieerde **featuremerge** `main` `86c92ceb2ea6
 - Scroll op dashboard met meerdere kaarten; floating-nav verschijnt niet buiten de kaart en overlapt geen bediening.
 - Offline/online indicator zonder ongefundeerde liveclaims.
 - 5/10/15 kWh-capaciteitselectie blijft bruikbaar.
-- Nogmaals controleren: echte sensordata versus simulaties, Zonneplan-contractstart 1 nov 2026, budgetdoel <€200/maand.
+- Nogmaals controleren: echte sensordata versus simulaties, Zonneplan-contractstart 1 nov 2026 en het persoonlijke budgetdoel.
 
 ### Eerstvolgende stap
 PR #12 CI nakijken en eventuele regressies herstellen. Daarna praktijkacceptatie op mobiele apparaten. Pas bij groen resultaat en expliciete releasekeuze PR mergen en definitieve `v1.9.0` releasen.

@@ -158,7 +158,7 @@ Energiehuis is een eigen, mobielvriendelijke Home Assistant-interface voor energ
 
 - **Energiecoach:** advies over goedkope volledige stroomuren en actuele zonneopwek.
 - **Slim laden 2.0:** direct versus goedkoop laden versus zonneladen, met volledige uren, 1×40 A-limiet, huisverbruik, laadvermogen en rekenrendement. Zonneladen vereist een expliciete PV-uurprognose; de kaart stuurt niet.
-- **Financiële maandprognose:** stroomkosten en optionele gas-maandkosten met instelbaar budget van €200 en duidelijk onderscheid tussen volledige en gedeeltelijke totalen.
+- **Financiële maandprognose:** stroomkosten en optionele gas-maandkosten met een persoonlijk instelbaar budget en duidelijk onderscheid tussen volledige en gedeeltelijke totalen.
 - **Cupra laadgeschiedenis:** herkenning uit de laatste 14 dagen Alfen-energiehistorie en Zonneplan-tariefhistorie, inclusief aanduiding bij ontbrekende prijsmetingen.
 - **Virtuele batterij 2.0:** indicatieve capaciteitsvergelijking 5/10/15 kWh uit zeven volledige historische dagen import/export.
 - **Systeemcontrole:** actualiteit en gezondheid van de zes belangrijkste databronnen.
@@ -175,7 +175,6 @@ Optionele instellingen om aan de bestaande kaartconfiguratie toe te voegen:
 ```yaml
 reset_store: input_text.energiehuis_reset_baselines
 gas_cost_month: ""
-monthly_budget_eur: 200
 pv_forecast: ""
 pv_total_energy: ""
 billing_total_cost: ""

@@ -4,10 +4,10 @@ De zelfstandige, alleen lezende Energy Agent geeft nu advies over energiekosten 
 
 ## Nieuw
 
-- Advies bij een hoge gemeten stroomrekening ten opzichte van het maanddoel van €200.
+- Advies bij een hoge gemeten stroomrekening ten opzichte van een persoonlijk, instelbaar maanddoel.
 - Voorwaardelijk laadadvies bij een hoog dynamisch tarief en een simulatie van een volledige laadsessie wanneer prijs- en vermogensslots zijn ingesteld.
 - Aparte aanduiding voor **gesimuleerde besparingskans** en **aangetoonde besparing**. Zonder gemeten uitkomst wordt geen gerealiseerde besparing geclaimd.
-- Lokale alleen-lezen status-API op `127.0.0.1:8765/status`; de interface meldt dat de agent niet bereikbaar is wanneer de API ontbreekt.
+- Lokale alleen-lezen status-API op dezelfde computer; de interface meldt wanneer de agent niet bereikbaar is.
 - Persistente, gededupliceerde adviezen. De kaart hoeft niet open te blijven voor de achtergrondanalyses.
 
 ## Installatie
@@ -16,7 +16,7 @@ Werk de HACS-kaart bij en herlaad de frontend. Start of herstart de aparte Node-
 
 ## Grenzen
 
-- De statusserver is bewust alleen lokaal bereikbaar. Vanaf een iPhone of tablet op een ander apparaat toont de Agent-tab ‘Niet bereikbaar’. Een veilige server-side statusroute is vervolgwerk.
+- De statusserver is bewust alleen lokaal bereikbaar en heeft geen eigen authenticatie. Andere lokale processen kunnen de status lezen. Vanaf een iPhone of tablet op een ander apparaat toont de Agent-tab ‘Niet bereikbaar’. Een veilige server-side statusroute is vervolgwerk.
 - Een concrete laadplanning vergt expliciet geconfigureerde toekomstige kwartierprijzen en vermogensgrenzen. Er worden geen entiteiten verzonnen.
 - De gasmaandkosten en praktijkmeting zijn in de geteste echte configuratie niet aanwezig. Een volledige maandvoorspelling of aangetoonde besparing wordt daarom niet gegeven.
 - Geen Home Assistant-schrijfacties, laadbediening, betaalde AI of externe gegevensuitwisseling.
