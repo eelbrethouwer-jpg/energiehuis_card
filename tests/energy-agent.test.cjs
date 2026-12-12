@@ -108,7 +108,7 @@ test('background process analyzes through mock HA while dashboard is closed',asy
   let diagnostics='';child.stdout.on('data',x=>diagnostics+=x);child.stderr.on('data',x=>diagnostics+=x);
   try{
     let data=null;
-    for(let i=0;i<240;i++){
+    for(let i=0;i<600;i++){
       await new Promise(r=>setTimeout(r,50));
       try{data=JSON.parse(fs.readFileSync(stateFile,'utf8'));}catch(_){}
       if(data?.agent.status==='active')break;

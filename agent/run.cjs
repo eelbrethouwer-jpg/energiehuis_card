@@ -20,7 +20,7 @@ try{
     if(command==='once')agent.run('manual').then(result=>process.stdout.write(JSON.stringify(result,null,2)+'\n')).catch(()=>process.exitCode=1).finally(()=>{agent.stop();releaseLock();});
     else if(command==='start'){
       agent.start();
-      const server=createStatusServer(store,config.homeAssistantUrl,config.statusPort);
+      const server=createStatusServer(store,config.homeAssistantUrl,config.statusPort,{host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,ingressPage:config.ingressPage===true});
       server.on('error',error=>{console.error('Energy Agent status server:',error.message);agent.stop();releaseLock();process.exitCode=1;});
       for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{agent.stop();server.close();releaseLock();process.exit(0);});
       process.stdout.write('Energy Agent started (read-only); dashboard is not required.\n');
