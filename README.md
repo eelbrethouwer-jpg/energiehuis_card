@@ -1,8 +1,8 @@
 # Energiehuis — Home Assistant dashboardkaart
 
-## Energy Agent (v1.44.0)
+## Energy Agent (v1.45.0)
 
-De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md). De **Agent**-tab toont status, adviezen en de grondslag voor besparingsclaims wanneer de lokale runtime bereikbaar is. Een kans wordt als **simulatie** getoond; aangetoonde besparing blijft onbekend tot een resultaat is gemeten. HACS installeert of start de runtime niet. De statusserver luistert op `127.0.0.1`; de tab is daardoor vanaf dezelfde pc bereikbaar, maar nog niet vanaf een telefoon op het netwerk. Zie [`ROADMAP_ENERGY_AGENT.md`](ROADMAP_ENERGY_AGENT.md) voor de volgende integratiestappen.
+De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md). De **Agent**-tab toont status, adviezen en de grondslag voor besparingsclaims wanneer de lokale Windows-runtime bereikbaar is. Een kans wordt als **simulatie** getoond; aangetoonde besparing blijft onbekend tot een resultaat is gemeten. HACS installeert of start de runtime niet. Voor iPhone is er nu een aparte [Home Assistant-app](energy_agent_app/DOCS.md) met een afgeschermde statuspagina in de zijbalk. Die app moet afzonderlijk worden geïnstalleerd en praktisch getest; de kaart-tab zelf kan de lokale Windows-status vanaf een telefoon niet laden. Zie [`ROADMAP_ENERGY_AGENT.md`](ROADMAP_ENERGY_AGENT.md) voor verdere integratiestappen.
 
 ## Prijsmodel (v1.42.0)
 
