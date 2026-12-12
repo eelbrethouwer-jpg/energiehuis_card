@@ -13,7 +13,7 @@ Eerste stap: een kleine lokale Node-service onder `agent/` met alleen `GET /api/
 1. Verifieer in TestLab en daarna in de eigen HA welke entiteiten, eenheden, tijdstempels en recorder-statistieken beschikbaar zijn. Stel praktijk, water, gasbedrag en eventuele Daikin-data expliciet in.
 2. Voeg een historische bronadapter toe voor uurlijkse energie- en prijsdata; hergebruik de bestaande balans- en kwartiermotoren waar hun contract past. Kalibreer voorspellingen op werkelijke uitkomsten.
 3. Verpak de service als HA app/add-on of ondersteunde server-integratie. Test procesherstart, tokenrechten, lokale opslag en bereikbaarheid op een iPhone.
-4. Voeg een status-API en het segment **Energy Agent** in de HACS-kaart toe nadat de veilige toegang via HA is ontworpen. Toon “niet verbonden” als er geen backend-heartbeat is. Screenshots en mobiele regressie horen bij die stap.
+4. Status-API op loopback en het tabblad **Agent** zijn als eerste alleen-lezen interface gebouwd. De kaart toont “niet verbonden” zonder verse backend-heartbeat. Een veilige statusroute via HA voor iPhone/tablet en een praktijktest blijven nodig.
 5. Voeg een configureerbare read-only AI-providerinterface toe met lokale en mock-modus. Externe providers blijven uit totdat kosten en datadeling afzonderlijk zijn goedgekeurd.
 6. Ontwerp desgewenst een apart uitvoeringspad voor laadpaal, apparaten en HA-schrijfrechten. Vereis expliciete toestemming, verlopen goedkeuring, idempotentie, veiligheidscontrole en TestLab-validatie. Geen automatische activering vanuit een opgeslagen beslissing.
 

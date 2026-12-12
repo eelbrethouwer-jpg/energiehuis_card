@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,monthlyTargetEur:200,fixedMonthlyEur:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false}});
+const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false}});
 function finite(value){
   if(value===null||value===undefined||typeof value==='boolean'||String(value).trim()===''||['unknown','unavailable','none','null'].includes(String(value).toLowerCase()))return null;
   const n=Number(String(value).trim().replace(',','.'));
@@ -13,6 +13,7 @@ function validateConfig(raw){
   const c={...DEFAULTS,...raw,features:{...DEFAULTS.features,...raw.features}};
   if(!Number.isInteger(c.intervalMinutes)||c.intervalMinutes<1||c.intervalMinutes>1440)throw Error('intervalMinutes must be 1..1440');
   if(!Number.isFinite(c.sensorMaxAgeMinutes)||c.sensorMaxAgeMinutes<1||c.sensorMaxAgeMinutes>1440)throw Error('sensorMaxAgeMinutes must be 1..1440');
+  if(!Number.isInteger(c.statusPort)||c.statusPort<1||c.statusPort>65535)throw Error('statusPort must be 1..65535');
   if(!Number.isFinite(c.monthlyTargetEur)||c.monthlyTargetEur<=0||!Number.isFinite(c.fixedMonthlyEur)||c.fixedMonthlyEur<0)throw Error('Invalid financial settings');
   if(!c.entities||typeof c.entities!=='object')throw Error('entities required');
   for(const [key,id] of Object.entries(c.entities))if(typeof id!=='string'||(id&&!/^[a-z_]+\.[a-z0-9_]+$/.test(id)))throw Error(`Invalid entity: ${key}`);
@@ -59,6 +60,10 @@ class JsonStore{
     try{this.data=JSON.parse(fs.readFileSync(this.file,'utf8'));}
     catch(e){if(e.code!=='ENOENT')throw e;this.data={schema:1,agent:{status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null},observations:[],decisions:[],approvals:[]};}
     if(this.data.schema!==1)throw Error('Unsupported state schema');
+    this.data.decisions ||= [];
+    this.data.observations ||= [];
+    this.data.approvals ||= [];
+    this.data.outcomes ||= [];
     return this.data;
   }
   save(){
@@ -69,6 +74,7 @@ class JsonStore{
   }
   addObservation(item){this.data.observations.push(item);this.data.observations=this.data.observations.slice(-500);this.save();}
   addDecision(item){this.data.decisions.push(item);this.data.decisions=this.data.decisions.slice(-200);this.save();}
+  addDecisionOnce(item){if(this.data.decisions.some(x=>x.id===item.id))return false;this.addDecision(item);return true;}
   review(id,choice,at=Date.now()){
     if(!['approved','rejected','later'].includes(choice))throw Error('Invalid choice');
     const decision=this.data.decisions.find(x=>x.id===id);
@@ -130,6 +136,9 @@ class EnergyAgent{
         try{result.charging=compareCharging(this.config.chargingScenario);}
         catch(error){result.charging={kind:'unavailable',reason:error.message};}
       }
+      const {adviceFrom,savingsSummary}=require('./intelligence.cjs');
+      for(const proposal of adviceFrom(result,this.config))this.store.addDecisionOnce(proposal);
+      result.savings=savingsSummary(this.store.data.decisions,this.store.data.outcomes);
       const signature=JSON.stringify(result.observations);
       if(signature!==this.lastSignature){for(const observation of result.observations)this.store.addObservation({at:result.at,trigger,...observation});this.lastSignature=signature;}
       agent.status=this.stopped?'stopped':'active';agent.lastAnalysis=result.at;agent.heartbeat=result.at;agent.nextAnalysis=this.stopped?null:new Date(this.clock()+this.config.intervalMinutes*60000).toISOString();agent.error=null;

@@ -25,7 +25,7 @@ function fixture(fn){
 }
 test('PR1: source concatenation exactly reproduces deployed HACS JavaScript bytes',()=>{
  const sourceFiles=fs.readdirSync(src).filter(x=>x.endsWith('.js')).sort();
- assert.equal(sourceFiles.length,25); // v1.27: + 16-live-cockpit.js · v1.28-voorstel: + 17-live-immersive.js · v3.0: + 18-balance-page.js · v3.1: + 19-navigation-31.js · v3.8: + 22-practice-costs.js
+ assert.equal(sourceFiles.length,26); // inclusief het read-only Energy Agent-fragment 23-energy-agent.js
  const current=fs.readFileSync(original);
  const r=run('--check');
  assert.equal(r.status,0,'Build parity: '+r.stdout+r.stderr);
