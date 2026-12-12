@@ -105,18 +105,28 @@ function acquireLock(stateFile){
   }
 }
 class HomeAssistantReader{
-  constructor(url,token,fetcher=fetch){this.url=url.replace(/\/$/,'');this.token=token;this.fetcher=fetcher;}
+  constructor(url,token,fetcher=fetch,{timeoutMs=20000,retryDelayMs=1000}={}){this.url=url.replace(/\/$/,'');this.token=token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
   async states(){
     if(!this.token)throw Error('HA_TOKEN is required');
-    const response=await this.fetcher(`${this.url}/api/states`,{method:'GET',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(10000)});
-    if(!response.ok)throw Error(`Home Assistant HTTP ${response.status}`);
-    const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid HA states response');
-    return Object.fromEntries(rows.filter(x=>x&&typeof x.entity_id==='string').map(x=>[x.entity_id,x]));
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const response=await this.fetcher(`${this.url}/api/states`,{method:'GET',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(this.timeoutMs)});
+        if(!response.ok){
+          if(attempt===0&&[502,503,504].includes(response.status)){await new Promise(resolve=>setTimeout(resolve,this.retryDelayMs));continue;}
+          throw Error(`Home Assistant HTTP ${response.status}`);
+        }
+        const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid HA states response');
+        return Object.fromEntries(rows.filter(x=>x&&typeof x.entity_id==='string').map(x=>[x.entity_id,x]));
+      }catch(error){
+        if(attempt===1||!(error.name==='AbortError'||error.name==='TimeoutError'||error instanceof TypeError))throw error;
+        await new Promise(resolve=>setTimeout(resolve,this.retryDelayMs));
+      }
+    }
   }
 }
 class EnergyAgent{
   constructor({config,reader,store,clock=()=>Date.now(),logger=console}){
-    this.config=config;this.reader=reader;this.store=store;this.clock=clock;this.logger=logger;this.timer=null;this.eventTimer=null;this.inflight=null;this.eventInflight=null;this.lastSignature=null;this.lastEventSignature=null;this.stopped=false;
+    this.config=config;this.reader=reader;this.store=store;this.clock=clock;this.logger=logger;this.timer=null;this.eventTimer=null;this.inflight=null;this.eventInflight=null;this.lastSignature=null;this.lastEventSignature=null;this.lastEventErrorAt=0;this.stopped=false;
     if(!store.data)store.load();
   }
   async run(trigger='scheduled',snapshot=null){
@@ -150,13 +160,18 @@ class EnergyAgent{
     if(this.eventInflight||this.inflight)return null;
     this.eventInflight=(async()=>{
       const states=await this.reader.states();
+      this.lastEventErrorAt=0;
       const keys=['net','solar','charger','price'];
       const signature=JSON.stringify(keys.map(k=>[k,this.config.entities[k]&&states[this.config.entities[k]]?.state]));
       if(this.lastEventSignature===null){this.lastEventSignature=signature;return null;}
       if(signature===this.lastEventSignature){this.store.data.agent.heartbeat=new Date(this.clock()).toISOString();this.store.save();return null;}
       this.lastEventSignature=signature;
       return this.run('sensor_change',states);
-    })().catch(error=>{this.logger.error('Energy Agent event check:',error.message);return null;}).finally(()=>{this.eventInflight=null;});
+    })().catch(error=>{
+      const now=this.clock();
+      if(!this.lastEventErrorAt||now-this.lastEventErrorAt>=300000){this.logger.error('Energy Agent event check:',error.message);this.lastEventErrorAt=now;}
+      return null;
+    }).finally(()=>{this.eventInflight=null;});
     return this.eventInflight;
   }
   start(){

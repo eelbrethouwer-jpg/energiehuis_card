@@ -1,10 +1,18 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent op iPhone — 12 december 2026 · in ontwikkeling
+## Home Assistant-verbindingsherstel — 12 december 2026 · in ontwikkeling
 
-- **Basis:** remote `main` `c212cd8fdf2ac290c702a42db0d2dc7b56b20092`; branch `feature/energy-agent-iphone-ingress`.
+- **Basis:** remote `main` `2e0f80c369bd7b35436fe061efe84c83fbc10f0f`; branch `fix/energy-agent-ha-retries`.
+- **Gebouwd:** bij een korte time-out, netwerkfout of HTTP 502/503/504 probeert de alleen-lezende HA-aanvraag één keer opnieuw. HTTP 401 wordt direct gemeld. De wachttijd per poging is 20 seconden; herhaalde waarschuwingen bij dezelfde storing verschijnen hoogstens eens per vijf minuten.
+- **Praktisch getest:** de draaiende Windows-agent had na gemelde time-outs weer een recente heartbeat en status `active`. De verbeterde code is nog niet op die Windows-agent geïnstalleerd.
+
+---
+
+## Energy Agent op iPhone — 12 december 2026 · gemerged, installatie nog nodig
+
+- **Basis:** PR #106 gemerged naar `main` `2e0f80c369bd7b35436fe061efe84c83fbc10f0f` na groene repositorychecks.
 - **Gebouwd:** een afzonderlijke Home Assistant-app met Ingress-statuspagina, lokaal geheugen en dezelfde alleen-lezende analyseruntime. De bestaande kaart vermeldt hoe de iPhone-pagina te openen is. Er wordt geen thuisnetwerkpoort gepubliceerd; de statusserver accepteert uitsluitend de Ingress-gateway. Laden bedienen en Home Assistant-schrijfacties blijven afwezig.
-- **Automatisch getest:** mock-HA, verpakking en gatewaybeperking; volledige Node-suites in UTC en Europe/Amsterdam; lokale Edge-weergave op telefoon-, tablet- en desktopbreedte. Exacte aantallen en commit volgen na de laatste controles.
+- **Automatisch getest:** mock-HA, verpakking en gatewaybeperking; UTC 599 geslaagd, 2 overgeslagen; Amsterdam 601 geslaagd; Edge op telefoon-, tablet- en desktopbreedte. Vijf repositorychecks op PR-HEAD `2fd9b206329cf8cbcf7b8041bbb49e8c030ba4bb` groen.
 - **Praktisch getest:** nog niet op de echte Home Assistant-installatie of fysieke iPhone. Docker/TestLab is in deze werkomgeving niet beschikbaar.
 - **Grenzen:** dit is een aparte Home Assistant-zijbalkpagina; de Agent-tab in de HACS-kaart kan het Windows-loopbackadres op iPhone nog steeds niet rechtstreeks laden. De app vereist een privé ingesteld HA-token en Supervisor (HA OS of Supervised). De app is experimenteel tot praktische installatie bevestigd is.
 
