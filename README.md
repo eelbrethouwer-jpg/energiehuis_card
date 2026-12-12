@@ -2,7 +2,7 @@
 
 ## Energy Agent (ontwikkeling)
 
-De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md). De huidige HACS-release v1.42.0 bevat deze runtime nog niet als geïnstalleerde Home Assistant-app. Zie [`ROADMAP_ENERGY_AGENT.md`](ROADMAP_ENERGY_AGENT.md) voor de uitgangssituatie en volgende integratiestappen.
+De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md). Release v1.43.0 bevat de runtime als broncode, maar HACS installeert hem niet als Home Assistant-app. Zie [`ROADMAP_ENERGY_AGENT.md`](ROADMAP_ENERGY_AGENT.md) voor de uitgangssituatie en volgende integratiestappen.
 
 ## Prijsmodel (v1.42.0)
 

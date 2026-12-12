@@ -1,5 +1,15 @@
 # PROJECT_STATUS — Energiehuis
 
+## Releasevoorbereiding v1.43.0 — 12 december 2026
+
+- **Basis:** gemergede Energy Agent PR #100, `main` `47070d5764032d1030de1be68b47ef4482240917`.
+- **Inhoud:** alleen versielabel in de HACS-kaart en release notes; zelfstandige runtime uit PR #100 blijft een apart te starten Node-proces.
+- **Lokaal getest:** buildcontrole en JavaScript-syntax groen; Node 590/592 in UTC (2 overgeslagen) en 592/592 in Europe/Amsterdam.
+- **Praktisch getest:** niet op echte HA of TestLab. Geen geclaimde gemeten besparing.
+- **Publicatie:** na merge/tag/GitHub-release afzonderlijk controleren. Een GitHub-release installeert de runtime niet in Home Assistant.
+
+---
+
 ## Energy Agent — 12 december 2026 · eerste zelfstandige runtime (branch)
 
 - **Baseline:** `main` `f5cd2200319958dd6ae5481c37955c7cbaf0c3cd`; branch `feature/energy-agent-runtime`.
