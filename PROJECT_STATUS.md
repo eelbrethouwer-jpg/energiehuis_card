@@ -1,5 +1,15 @@
 # PROJECT_STATUS — Energiehuis
 
+## Release v1.44.0 — 12 december 2026 · gepubliceerd
+
+- **Bron van waarheid:** `main` `7a08dfc54523c1369f3f574393ccbfd6c8a39ea3`; PR #102 en #103 gemerged. GitHub-tag `v1.44.0` wijst naar deze commit en de stabiele release is gepubliceerd.
+- **Gebouwd:** zelfstandige alleen-lezen Energy Agent met periodieke analyses, bewaard advies en lokaal statusendpoint; Agent-tab met status, meetgegevens, laadadvies en expliciet gelabelde gesimuleerde besparingskans.
+- **Automatisch getest:** Node 595/597 in UTC (2 overgeslagen) en 597/597 in Europe/Amsterdam; lokale Edge immersive-browsercontrole 51/51; verplichte repositorycontroles op release-PR-HEAD `64f7ad0913080d74b411aad740d2510c0ffd2d6e` groen, inclusief Chromium en WebKit.
+- **Praktisch getest:** de eerdere runtime las echte Home Assistant-sensoren zonder dashboard. De nieuwe interface en status-API zijn nog niet in de echte HA-frontend geïnstalleerd of op TestLab getest.
+- **Grenzen:** HACS installeert de aparte Node-runtime niet. De status-API is alleen bereikbaar op dezelfde pc. Er is geen aangetoonde besparing; zonder praktijk- en gasmaanddata is de kostenraming onvolledig. De agent kan geen laden starten/stoppen en schrijft niet naar Home Assistant.
+
+---
+
 ## Energy Agent-interface en advies — 12 december 2026 · branch
 
 - **Basis:** `main` `79bf99e43fda3c2f150048b6fdaec71ca4f31946`; branch `feature/energy-agent-intelligence` in een aparte worktree. De draaiende lokale agent is niet onderbroken.
