@@ -148,9 +148,14 @@ const STATE=()=>{
 };
 
 const results=[];let failed=0;
-async function check(name,fn){
- try{const info=await fn();results.push(name);console.log('PASS',name,info?JSON.stringify(info).slice(0,280):'');}
- catch(e){failed++;console.log('FAIL',name,'-',process.env.EH_VERBOSE?e.stack:e.message.split('\n')[0]);}
+async function check(name,fn,{retryPageClose=false}={}){
+ for(let attempt=0;attempt<(retryPageClose?2:1);attempt++){
+  try{const info=await fn();results.push(name);console.log('PASS',name,info?JSON.stringify(info).slice(0,280):'');return;}
+  catch(e){
+   if(attempt===0&&retryPageClose&&/Target page, context or browser has been closed/.test(String(e.message))){console.log('RETRY closed test page',name);continue;}
+   failed++;console.log('FAIL',name,'-',process.env.EH_VERBOSE?e.stack:e.message.split('\n')[0]);return;
+  }
+ }
 }
 
 const IMM={...LIVE,live_cockpit_immersive:true};
@@ -485,7 +490,7 @@ const PAGE=()=>{
     if(w>=390)assert.ok(!out.some(x=>x.includes('scroll')),'≥390 px: geen scroll nodig '+out.join(' '));
     assert.deepEqual(errors,[]);
     return {input,targets:out.length,scrolled:out.filter(x=>x.includes('scroll'))};
-   });
+   },{retryPageClose:input==='touch'});
   }
  }
 
