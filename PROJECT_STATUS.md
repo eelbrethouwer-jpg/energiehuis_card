@@ -1,8 +1,16 @@
 # PROJECT_STATUS — Energiehuis
 
-## Home Assistant-verbindingsherstel — 12 december 2026 · in ontwikkeling
+## Releasevoorbereiding v1.45.0 — 12 december 2026
 
-- **Basis:** remote `main` `2e0f80c369bd7b35436fe061efe84c83fbc10f0f`; branch `fix/energy-agent-ha-retries`.
+- **Basis:** `main` `78cee7294512a93baf488f8e85ba820752215647`; PR #106 en #107 gemerged na groene controles.
+- **Inhoud:** nieuw versielabel voor de HACS-kaart, uitleg over de aparte Home Assistant-app en release notes zonder privébedrag of ruwe lokale status-URL.
+- **Praktisch getest:** de app is nog niet op Home Assistant of een fysieke iPhone geïnstalleerd; daarom blijft hij als experimenteel aangeduid. De Windows-agent is na eerdere netwerkwaarschuwingen weer actief; de retry-fix draait daar nog niet.
+
+---
+
+## Home Assistant-verbindingsherstel — 12 december 2026 · gemerged
+
+- **Basis:** PR #107 gemerged naar `main` `78cee7294512a93baf488f8e85ba820752215647` na groene repositorychecks.
 - **Gebouwd:** bij een korte time-out, netwerkfout of HTTP 502/503/504 probeert de alleen-lezende HA-aanvraag één keer opnieuw. HTTP 401 wordt direct gemeld. De wachttijd per poging is 20 seconden; herhaalde waarschuwingen bij dezelfde storing verschijnen hoogstens eens per vijf minuten.
 - **Praktisch getest:** de draaiende Windows-agent had na gemelde time-outs weer een recente heartbeat en status `active`. De verbeterde code is nog niet op die Windows-agent geïnstalleerd.
 
