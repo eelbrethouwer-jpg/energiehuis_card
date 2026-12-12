@@ -1,5 +1,15 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent op iPhone — 12 december 2026 · in ontwikkeling
+
+- **Basis:** remote `main` `c212cd8fdf2ac290c702a42db0d2dc7b56b20092`; branch `feature/energy-agent-iphone-ingress`.
+- **Gebouwd:** een afzonderlijke Home Assistant-app met Ingress-statuspagina, lokaal geheugen en dezelfde alleen-lezende analyseruntime. De bestaande kaart vermeldt hoe de iPhone-pagina te openen is. Er wordt geen thuisnetwerkpoort gepubliceerd; de statusserver accepteert uitsluitend de Ingress-gateway. Laden bedienen en Home Assistant-schrijfacties blijven afwezig.
+- **Automatisch getest:** mock-HA, verpakking en gatewaybeperking; volledige Node-suites in UTC en Europe/Amsterdam; lokale Edge-weergave op telefoon-, tablet- en desktopbreedte. Exacte aantallen en commit volgen na de laatste controles.
+- **Praktisch getest:** nog niet op de echte Home Assistant-installatie of fysieke iPhone. Docker/TestLab is in deze werkomgeving niet beschikbaar.
+- **Grenzen:** dit is een aparte Home Assistant-zijbalkpagina; de Agent-tab in de HACS-kaart kan het Windows-loopbackadres op iPhone nog steeds niet rechtstreeks laden. De app vereist een privé ingesteld HA-token en Supervisor (HA OS of Supervised). De app is experimenteel tot praktische installatie bevestigd is.
+
+---
+
 ## Release v1.44.0 — 12 december 2026 · gepubliceerd
 
 - **Bron van waarheid:** `main` `7a08dfc54523c1369f3f574393ccbfd6c8a39ea3`; PR #102 en #103 gemerged. GitHub-tag `v1.44.0` wijst naar deze commit en de stabiele release is gepubliceerd.

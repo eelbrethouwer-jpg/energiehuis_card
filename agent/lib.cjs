@@ -14,6 +14,7 @@ function validateConfig(raw){
   if(!Number.isInteger(c.intervalMinutes)||c.intervalMinutes<1||c.intervalMinutes>1440)throw Error('intervalMinutes must be 1..1440');
   if(!Number.isFinite(c.sensorMaxAgeMinutes)||c.sensorMaxAgeMinutes<1||c.sensorMaxAgeMinutes>1440)throw Error('sensorMaxAgeMinutes must be 1..1440');
   if(!Number.isInteger(c.statusPort)||c.statusPort<1||c.statusPort>65535)throw Error('statusPort must be 1..65535');
+  if(c.statusHost&&c.statusHost!=='127.0.0.1'&&!(c.statusHost==='0.0.0.0'&&c.statusAllowedPeer==='172.30.32.2'&&c.ingressPage===true))throw Error('Non-loopback status requires Home Assistant ingress peer restriction');
   if(!Number.isFinite(c.monthlyTargetEur)||c.monthlyTargetEur<=0||!Number.isFinite(c.fixedMonthlyEur)||c.fixedMonthlyEur<0)throw Error('Invalid financial settings');
   if(!c.entities||typeof c.entities!=='object')throw Error('entities required');
   for(const [key,id] of Object.entries(c.entities))if(typeof id!=='string'||(id&&!/^[a-z_]+\.[a-z0-9_]+$/.test(id)))throw Error(`Invalid entity: ${key}`);
@@ -33,7 +34,7 @@ function reading(states,id,now,maxAgeMs){
   return {quality:'measured',value,entityId:id,unit:s.attributes?.unit_of_measurement||null};
 }
 function powerWatts(r){
-  if(r.value===null)return null;
+  if(r?.value===null||r?.value===undefined)return null;
   const unit=String(r.unit||'W').toLowerCase();
   return unit==='kw'?r.value*1000:unit==='w'?r.value:null;
 }
@@ -47,12 +48,12 @@ function analyze(states,config,now=Date.now()){
   const observations=[];
   for(const [key,value] of Object.entries(r))if(config.entities[key]&&value.quality!=='measured')observations.push({kind:'data_quality',severity:'warning',source:key,reason:value.quality});
   if(separatedHouse!==null&&separatedHouse< -150)observations.push({kind:'balance_mismatch',severity:'warning',watts:separatedHouse});
-  if(imports!==null&&r.price?.value!==null&&r.price?.value>=0.35&&imports>=2000)observations.push({kind:'expensive_import',severity:'info',watts:imports,priceEurKwh:r.price.value});
+  if(imports!==null&&Number.isFinite(r.price?.value)&&r.price.value>=0.35&&imports>=2000)observations.push({kind:'expensive_import',severity:'info',watts:imports,priceEurKwh:r.price.value});
   if(exports!==null&&exports>=1000&&solar!==null&&solar>0&&charger!==null&&charger<100)observations.push({kind:'unused_solar',severity:'info',watts:exports});
-  const costMonth=r.electricityCostMonth?.value;
-  const gasMonth=r.gasCostMonth?.value;
+  const costMonth=r.electricityCostMonth?.value??null;
+  const gasMonth=r.gasCostMonth?.value??null;
   const knownMonthly=costMonth===null?null:costMonth+(gasMonth===null?0:gasMonth)+config.fixedMonthlyEur;
-  return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth??null,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth??null,fixedMonth:config.fixedMonthlyEur,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
+  return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth,fixedMonth:config.fixedMonthlyEur,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
 }
 class JsonStore{
   constructor(file){this.file=path.resolve(file);this.data=null;}

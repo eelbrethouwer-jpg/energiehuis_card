@@ -1,0 +1,27 @@
+name: Energiehuis Energy Agent
+version: 0.1.0
+slug: energy_agent
+description: Alleen-lezen energieanalyse en advies via Home Assistant
+stage: experimental
+url: https://github.com/eelbrethouwer-jpg/energiehuis_card
+arch:
+  - amd64
+  - aarch64
+ingress: true
+ingress_port: 8099
+panel_admin: true
+panel_icon: mdi:lightning-bolt
+panel_title: Energy Agent
+startup: application
+boot: auto
+init: false
+options:
+  home_assistant_url: http://homeassistant:8123
+  ha_token: ""
+  entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag_2","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'
+  monthly_target_eur: 250
+schema:
+  home_assistant_url: url
+  ha_token: password
+  entities_json: str
+  monthly_target_eur: float
