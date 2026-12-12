@@ -44,6 +44,24 @@ test('read-only HTTP adapter issues only GET and rejects failure',async()=>{
   await assert.rejects(new HomeAssistantReader('http://ha','',async()=>{}).states(),/HA_TOKEN/);
   await assert.rejects(new HomeAssistantReader('http://ha','x',async()=>({ok:false,status:503})).states(),/503/);
 });
+test('brief Home Assistant timeout retries GET once; unauthorized does not retry',async()=>{
+  let calls=0;
+  const reader=new HomeAssistantReader('http://ha','token',async()=>{calls++;if(calls===1)throw Object.assign(Error('timeout'),{name:'TimeoutError'});return {ok:true,json:async()=>[{entity_id:'sensor.net',state:'5'}]};},{retryDelayMs:0});
+  assert.equal((await reader.states())['sensor.net'].state,'5');
+  assert.equal(calls,2);
+  calls=0;
+  await assert.rejects(new HomeAssistantReader('http://ha','token',async()=>{calls++;return {ok:false,status:401};},{retryDelayMs:0}).states(),/401/);
+  assert.equal(calls,1);
+});
+test('repeated event polling failures are logged at most once per five minutes',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'energy-agent-'));
+  try{
+    let now=time;const errors=[];const store=new JsonStore(path.join(dir,'state.json'));store.load();
+    const agent=new EnergyAgent({config,reader:{states:async()=>{throw Error('offline');}},store,clock:()=>now,logger:{error(...parts){errors.push(parts.join(' '));}}});
+    await agent.checkEvents();now+=60000;await agent.checkEvents();assert.equal(errors.length,1);
+    now+=300000;await agent.checkEvents();assert.equal(errors.length,2);
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
 test('store persists, rejects expired and double approvals',()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'energy-agent-'));
   try{
