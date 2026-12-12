@@ -2,7 +2,7 @@
 
 ## Energy Agent (ontwikkeling)
 
-De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md). Release v1.43.0 bevat de runtime als broncode, maar HACS installeert hem niet als Home Assistant-app. Zie [`ROADMAP_ENERGY_AGENT.md`](ROADMAP_ENERGY_AGENT.md) voor de uitgangssituatie en volgende integratiestappen.
+De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md). De **Agent**-tab (in ontwikkeling) toont status, adviezen en de grondslag voor besparingsclaims wanneer de lokale runtime bereikbaar is. HACS installeert de runtime niet als Home Assistant-app. Zie [`ROADMAP_ENERGY_AGENT.md`](ROADMAP_ENERGY_AGENT.md) voor de uitgangssituatie en volgende integratiestappen.
 
 ## Prijsmodel (v1.42.0)
 
@@ -38,7 +38,7 @@ Nieuw segment in Geld: bekende prijzen per kwartier voor vandaag en morgen (graf
 
 ## Energiehuis 3.1 — vijf tabs met segmenten
 
-De onderste balk heeft vijf tabs: **Home**, **Energie** (Balans · Zon · Batterij · Gas & water), **Auto** (Status · Laadbediening · Planning), **Geld** (Kosten · Contracten) en **Meer** (Bronnen & data · Meetcontrole · Home-details). Binnen een tab wissel je met de segmentbalk; het laatst gekozen segment blijft staan. Lange onderdelen staan in uitklappers. Oude paginanamen blijven werken en landen op de juiste tab. Alles is alleen-lezen.
+De onderste balk heeft zes tabs: **Home**, **Energie** (Balans · Zon · Batterij · Gas & water), **Auto** (Status · Laadbediening · Planning), **Geld** (Kosten · Contracten), **Agent** (adviezen en besparing) en **Meer** (Bronnen & data · Meetcontrole · Home-details). Binnen een tab wissel je met de segmentbalk; het laatst gekozen segment blijft staan. Lange onderdelen staan in uitklappers. Oude paginanamen blijven werken en landen op de juiste tab. Alles is alleen-lezen.
 
 ## In ontwikkeling: Energiehuis 3.0 — pagina Balans (alleen lezen)
 

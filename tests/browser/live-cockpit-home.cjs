@@ -89,7 +89,7 @@ async function check(name,fn){
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port;
- const browser=await browserType.launch({headless:true});
+ const browser=await browserType.launch({headless:true,...(process.env.EH_BROWSER_CHANNEL?{channel:process.env.EH_BROWSER_CHANNEL}:{})});
  console.log(browserType.name(),browser.version());
  async function open(config,{width=1300,height=900,mode='ok',dpr=1,wait=true}={}){
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,locale:'nl-NL',timezoneId:'Europe/Amsterdam'});
@@ -105,7 +105,7 @@ async function check(name,fn){
   const {ctx,page,errors}=await open({mobile_fixed_navigation:false});
   const s=await page.evaluate(STATE),calls=await page.evaluate(()=>window.__calls);await ctx.close();
   assert.equal(s.live,false);assert.equal(s.eh40,true);assert.ok(!calls.includes('media_source/resolve_media'));
-  assert.deepEqual(s.nav,['Home','Energie','Auto','Geld','Meer']);assert.deepEqual(errors,[]);
+  assert.deepEqual(s.nav,['Home','Energie','Auto','Geld','Agent','Meer']);assert.deepEqual(errors,[]);
   return {eh40:s.eh40,live:s.live};
  });
 
@@ -114,7 +114,7 @@ async function check(name,fn){
   const s=await page.evaluate(STATE);await ctx.close();
   assert.equal(s.live,true);assert.equal(s.eh40,false,'geen dubbele cockpit');
   assert.equal(s.legacy,true);assert.equal(s.legacyOpen,false,'aanvullende metingen ingeklapt');
-  assert.deepEqual(s.nav,['Home','Energie','Auto','Geld','Meer']);
+  assert.deepEqual(s.nav,['Home','Energie','Auto','Geld','Agent','Meer']);
   assert.equal(s.scene,'ok');assert.match(s.img,/\/media\/local\/energiehuis\/master\.webp\?authSig=/);
   assert.match(s.badge,/LIVE · alleen-lezen/);assert.doesNotMatch(s.text,/DEMO|fictiev|Schommeling/);
   assert.deepEqual(s.particles,['home-ev','home-grid','sun-home']);assert.match(s.status,/5\/5 meetwaarden actueel/);

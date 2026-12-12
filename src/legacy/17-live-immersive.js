@@ -110,7 +110,7 @@ function ehImmCss(){
   ' .shell>.eh19-appbar{padding:2px 12px;gap:8px;min-height:0;border-radius:0 20px 0 0}',
   ' .shell>.eh19-appbar button{min-height:32px;position:relative}',
   ' .shell>.eh19-appbar button::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}',
-  ' .shell>.nav{grid-column:1;grid-row:1 / span 8;position:sticky;top:0;bottom:auto;align-self:start;height:min(100svh,100%);flex-direction:column;justify-content:center;align-items:stretch;gap:6px;padding:6px 6px calc(6px + var(--eh-sb)) calc(6px + var(--eh-sl));border-radius:20px 0 0 20px;box-sizing:border-box;overflow:visible}',
+  ' .shell>.nav{grid-column:1;grid-row:1 / span 8;position:sticky;top:0;bottom:auto;align-self:start;height:min(calc(100svh - 1px),100%);flex-direction:column;justify-content:center;align-items:stretch;gap:6px;padding:6px 6px calc(6px + var(--eh-sb)) calc(6px + var(--eh-sl));border-radius:20px 0 0 20px;box-sizing:border-box;overflow:visible}',
   ' .shell>.nav .eh26-navitem{flex:none;flex-direction:column;min-height:52px;width:100%;gap:3px;padding:5px 2px;justify-content:center}',
   ' .shell>.nav .eh26-navitem>span{font-size:10px!important}',
   ' .shell>.nav .eh26-insight-menu{grid-template-columns:repeat(2,minmax(0,1fr));left:calc(100% + 10px);right:auto;bottom:calc(10px + var(--eh-sb));width:min(560px,calc(100vw - 76px - var(--eh-sl) - var(--eh-sr) - 28px));max-height:calc(100svh - 20px - var(--eh-sb));overflow:auto;overscroll-behavior:contain}',

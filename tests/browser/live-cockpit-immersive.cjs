@@ -148,9 +148,14 @@ const STATE=()=>{
 };
 
 const results=[];let failed=0;
-async function check(name,fn){
- try{const info=await fn();results.push(name);console.log('PASS',name,info?JSON.stringify(info).slice(0,280):'');}
- catch(e){failed++;console.log('FAIL',name,'-',process.env.EH_VERBOSE?e.stack:e.message.split('\n')[0]);}
+async function check(name,fn,{retryPageClose=false}={}){
+ for(let attempt=0;attempt<(retryPageClose?2:1);attempt++){
+  try{const info=await fn();results.push(name);console.log('PASS',name,info?JSON.stringify(info).slice(0,280):'');return;}
+  catch(e){
+   if(attempt===0&&retryPageClose&&/Target page, context or browser has been closed/.test(String(e.message))){console.log('RETRY closed test page',name);continue;}
+   failed++;console.log('FAIL',name,'-',process.env.EH_VERBOSE?e.stack:e.message.split('\n')[0]);return;
+  }
+ }
 }
 
 const IMM={...LIVE,live_cockpit_immersive:true};
@@ -194,7 +199,7 @@ const PAGE=()=>{
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port;
- const browser=await browserType.launch({headless:true});
+ const browser=await browserType.launch({headless:true,...(process.env.EH_BROWSER_CHANNEL?{channel:process.env.EH_BROWSER_CHANNEL}:{})});
  if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});
  // Screenshot met een duidelijke vermelding onderaan dat de data fictief is (de render zelf blijft pixel-exact).
  const SHA=process.env.EH_SHA||(()=>{try{return require('node:child_process').execSync('git rev-parse HEAD',{cwd:path.join(__dirname,'..','..')}).toString().trim();}catch(_){return 'onbekend';}})();
@@ -485,7 +490,7 @@ const PAGE=()=>{
     if(w>=390)assert.ok(!out.some(x=>x.includes('scroll')),'≥390 px: geen scroll nodig '+out.join(' '));
     assert.deepEqual(errors,[]);
     return {input,targets:out.length,scrolled:out.filter(x=>x.includes('scroll'))};
-   });
+   },{retryPageClose:input==='touch'});
   }
  }
 
@@ -520,7 +525,7 @@ const PAGE=()=>{
    assert.equal(m.rail,true,'navigatie als rail');
    assert.ok(m.stage.l>=m.nav.r-1&&m.stage.t>=m.appbar.b-1&&m.stage.b<=h,'scène rechts van de rail, onder de appbalk, binnen het scherm '+JSON.stringify([m.appbar,m.stage,m.nav]));
    assert.ok(m.appbar.h<=52,'slanke appbalk '+m.appbar.h);
-   assert.ok(m.nav.b<=h+0.5&&m.navItems.length===5&&m.navItems.every(r=>r.t>=0&&r.b<=h&&r.h>=44&&r.r<=m.stage.l),'vijf navigatieknoppen ≥44 px in de rail '+JSON.stringify(m.navItems));
+   assert.ok(m.nav.b<=h+0.5&&m.navItems.length===6&&m.navItems.every(r=>r.t>=0&&r.b<=h&&r.h>=44&&r.r<=m.stage.l),'zes navigatieknoppen ≥44 px in de rail '+JSON.stringify({nav:m.nav,stage:m.stage,items:m.navItems}));
    assert.ok(m.side.every(r=>r.w<=1&&r.h<=1),'geen paneel naast of onder de scène: status, samenvatting en legenda alleen voor schermlezers '+JSON.stringify(m.side));
    assert.equal(m.tiles.length,6);
    assert.ok(m.tiles.every(t=>t.vis&&t.l>=m.stage.l-1&&t.r<=m.stage.r+1&&t.t>=m.stage.t-1&&t.b<=m.stage.b+1),'zes kaarten binnen de scène');

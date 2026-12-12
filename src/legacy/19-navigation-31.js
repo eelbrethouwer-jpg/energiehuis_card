@@ -1,6 +1,6 @@
-// Energiehuis 3.1 — vijf tabs met segmenten (alleen presentatie, geen nieuwe HA-aanroepen).
+// Energiehuis 3.1 — tabs met segmenten (alleen presentatie, geen nieuwe HA-aanroepen).
 // De bestaande pagina's blijven ongewijzigd renderen; dit fragment groepeert ze per tab, toont per segment alleen de
-// bijbehorende onderdelen en vervangt het Inzicht-uitklapmenu door een vaste onderbalk met vijf tabs.
+// bijbehorende onderdelen en vervangt het Inzicht-uitklapmenu door een vaste onderbalk.
 // Home (overview en de detailpagina's vanuit Home) wordt hier niet aangeraakt.
 const EHNV_HOME_VIEWS=Object.freeze(['overview','sun','home','grid','practice']);
 const EHNV_TABS=Object.freeze([
@@ -8,6 +8,7 @@ const EHNV_TABS=Object.freeze([
  {id:'energy',label:'Energie',icon:'bolt'},
  {id:'auto',label:'Auto',icon:'car'},
  {id:'money',label:'Geld',icon:'euro'},
+ {id:'agent',label:'Agent',icon:'chart'},
  {id:'more',label:'Meer',icon:'dots'}
 ]);
 // show(el,heading,isHead): welke kinderen van <main> zichtbaar zijn in dit segment.
@@ -33,6 +34,9 @@ const EHNV_SEGMENTS=Object.freeze({
   {id:'quarters',label:'Kwartieren',view:'costs',title:['Kwartierprijzen','Bekende prijzen per kwartier voor vandaag en morgen'],inject:card=>ehQtHtml(card),show:el=>ehNvIsHead(el)},
   {id:'contracts',label:'Contracten',view:'costs',show:(el,h)=>!!el.matches?.('.ehcmp')||ehNvIsHead(el)},
   {id:'practice',label:'Praktijk',view:'costs',title:['Praktijkruimte','Kosten per dag, week, maand en jaar'],inject:card=>ehPcHtml(card),show:el=>ehNvIsHead(el)}
+ ]),
+ agent:Object.freeze([
+  {id:'insights',label:'Inzichten',view:'more',title:['Energy Agent','Adviezen en besparing uit de zelfstandige achtergrondagent'],inject:card=>ehAgHtml(card),show:el=>ehNvIsHead(el)}
  ]),
  more:Object.freeze([
   {id:'sources',label:'Bronnen & data',view:'more',folds:[[(el,h)=>/Datakwaliteit/.test(h),'Datakwaliteit en extra controles']],title:['Bronnen & data','Welke sensoren gekoppeld zijn en hoe actueel ze zijn'],show:(el,h)=>ehNvIsHead(el)||(!ehNvIsGas(el,h)&&!ehNvIsSun(el,h))},
@@ -107,6 +111,7 @@ function ehNvCss(){
   if(s.view==='costs'){this._ehcmpInit?.();this._ehcmpLoad?.();}
   if(s.view==='balance')this._loadBalance?.();
   if(s.view==='cupra')this._loadCupraInsights?.();
+  if(tab==='agent')this._ehAgLoad?.();
   this._schedule();
   requestAnimationFrame(()=>{if(this.isConnected)this.scrollIntoView({behavior:'smooth',block:'start'});});
  };

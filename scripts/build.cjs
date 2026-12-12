@@ -43,7 +43,8 @@ const buildSteps=Object.freeze([
   {kind:'legacy',name:'21-battery-live.js'},
   // v3.8: Geld › Praktijkruimte (kosten per dag, week, maand, jaar). Zuivere motor vóór het fragment.
   {kind:'engine',name:'practice-cost-engine.cjs'},
-  {kind:'legacy',name:'22-practice-costs.js'}
+  {kind:'legacy',name:'22-practice-costs.js'},
+  {kind:'legacy',name:'23-energy-agent.js'}
 ]);
 if(buildSteps.some(s=>!['legacy','engine'].includes(s.kind))){
  console.error('Build aborted: unknown build step kind.');

@@ -1,5 +1,15 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent-interface en advies — 12 december 2026 · branch
+
+- **Basis:** `main` `79bf99e43fda3c2f150048b6fdaec71ca4f31946`; branch `feature/energy-agent-intelligence` in een aparte worktree. De draaiende lokale agent is niet onderbroken.
+- **Gebouwd:** Agent-tab met status, heartbeat, actuele stroomkosten, budget, adviezen, activiteiten en expliciet onderscheid tussen gesimuleerde kans en aangetoonde besparing. De runtime geeft budget- en voorwaardelijk laadadvies, bewaart voorstellen en biedt een alleen-lezen status-API op `127.0.0.1`. Laden starten/stoppen of HA-schrijfacties blijven onmogelijk.
+- **Automatisch getest:** volledige Node-suites in UTC en Europe/Amsterdam, buildpariteit, syntax, mock-HA en Chromium/Edge op 320, 390, 768 en 1280 px; aantallen en commit-SHA staan in de PR.
+- **Praktisch getest:** bestaande v1.43.0-runtime leest echte HA-sensoren en loopt zonder dashboard; nieuwe interface en status-API zijn nog niet in de echte HA-installatie gezet.
+- **Grenzen:** status-API luistert alleen op loopback; de Agent-tab werkt op dezelfde Windows-pc, maar iPhone/tablet op andere apparaten hebben later een veilige, goedgekeurde statusroute nodig. Werkelijke besparing is nog onbekend. Kwartierprijsinvoer voor een concreet laadscenario moet expliciet geconfigureerd worden.
+
+---
+
 ## Releasevoorbereiding v1.43.0 — 12 december 2026
 
 - **Basis:** gemergede Energy Agent PR #100, `main` `47070d5764032d1030de1be68b47ef4482240917`.
