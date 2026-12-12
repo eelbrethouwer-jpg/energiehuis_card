@@ -729,7 +729,15 @@ const PAGE=()=>{
    calls:window.__calls.slice()};
  };
  const fmtK=n=>Math.abs(n)>=100?n.toFixed(0).replace('.',','):Math.abs(n)>=10?n.toFixed(1).replace('.',','):n.toFixed(2).replace('.',',');
- const settle=async page=>{await page.waitForFunction(()=>window.__calls.includes('recorder/statistics_during_period'),null,{timeout:10000});await frames(page,8);};
+ const settle=async (page,requirePv=false)=>{
+  await page.waitForFunction(()=>window.__calls.includes('recorder/statistics_during_period'),null,{timeout:15000});
+  if(requirePv)await page.waitForFunction(()=>{
+   const card=document.querySelector('energiehuis-card'),host=card?.shadowRoot?.querySelector('.eh-live-home');
+   const day=host?.shadowRoot?.querySelector('.ehm-tiles .tile[data-key="pv"] .t-day');
+   return !!day&&!day.hidden&&day.textContent.includes('kWh');
+  },null,{timeout:15000});
+  await frames(page,requirePv?2:8);
+ };
  /** Verwachte dagregels per vorm (3 = breed/lijst, 2 = iPhone liggend, 1 = klein, 0 = zeer klein), uit de gesimuleerde bronnen. */
  const WANT=(e,form,sess)=>{
   const day=['','Dag ','Vandaag: ','Vandaag: '][form],K=n=>fmtK(n)+' kWh',cost='€ 0,31';
@@ -741,7 +749,7 @@ const PAGE=()=>{
  const VPS2=[[844,390,2],[932,430,2],[667,375,1],[568,320,1],[420,300,0],[390,844,3],[768,1024,2],[1280,800,3]];
  for(const [w,h,form] of VPS2){
   await check(`definitieve Home ${w}×${h}: alleen scène + vakjes + kwartierprijs-knop; dagtotalen uit gevalideerde bronnen in de vorm voor deze breedte; ≥ 9 px, niets afgekapt, geen overlap, geen horizontale scroll`,async()=>{
-   const {ctx,page,errors}=await open(IMM,{width:w,height:h,hasTouch:true});await settle(page);
+   const {ctx,page,errors}=await open(IMM,{width:w,height:h,hasTouch:true});await settle(page,true);
    const x=await page.evaluate(EXTRA),home=await page.evaluate(HOME);
    if(SHOTS)await shot(page,`home-final-${w}x${h}-${browserType.name()}.png`);
    await ctx.close();
