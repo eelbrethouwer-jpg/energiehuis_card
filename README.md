@@ -175,7 +175,6 @@ Optionele instellingen om aan de bestaande kaartconfiguratie toe te voegen:
 ```yaml
 reset_store: input_text.energiehuis_reset_baselines
 gas_cost_month: ""
-monthly_budget_eur: 200
 pv_forecast: ""
 pv_total_energy: ""
 billing_total_cost: ""
