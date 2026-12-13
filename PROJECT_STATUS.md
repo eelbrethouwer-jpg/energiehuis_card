@@ -1,5 +1,15 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent 0.2.0 — 13 december 2026 · branch, wacht op goedkeuring
+
+- **Basis:** `main` `6e300b8`; branch `feature/agent-core-energy-v2`.
+- **Gebouwd:** gedeelde agentkern, historie, patronen, 30/40 kWh-laadplanning, maandprognose, evaluatie, nieuwe Ingress-pagina; Home Assistant blijft alleen-lezen. HACS-kaart ongewijzigd.
+- **Automatisch getest:** zie `docs/agents/evidence/`.
+- **Praktisch getest:** niet op echte Home Assistant, iPhone of TestLab.
+- **Gepubliceerd:** nee. Details: `docs/agents/HANDOVER.md`.
+
+---
+
 ## Releasevoorbereiding v1.45.0 — 12 december 2026
 
 - **Basis:** `main` `78cee7294512a93baf488f8e85ba820752215647`; PR #106 en #107 gemerged na groene controles.
