@@ -1,8 +1,16 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const {writeJsonAtomic,readJson}=require('./core/store.cjs');
+const {AuditLog}=require('./core/audit.cjs');
+const approvalEngine=require('./core/approvals.cjs');
+const {Scheduler}=require('./core/scheduler.cjs');
+const {PROVIDERS,summarize}=require('./core/ai-provider.cjs');
+const {ToolRegistry}=require('./core/policy.cjs');
 
-const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false}});
+const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
+  charging:{enabled:false,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:null,efficiency:0.9,exportValueEurKwh:null},
+  historyRetentionDays:90,historyBackfillDays:0,approvalsUi:false,aiProvider:'none'});
 function finite(value){
   if(value===null||value===undefined||typeof value==='boolean'||String(value).trim()===''||['unknown','unavailable','none','null'].includes(String(value).toLowerCase()))return null;
   const n=Number(String(value).trim().replace(',','.'));
@@ -10,7 +18,7 @@ function finite(value){
 }
 function validateConfig(raw){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Configuration object required');
-  const c={...DEFAULTS,...raw,features:{...DEFAULTS.features,...raw.features}};
+  const c={...DEFAULTS,...raw,features:{...DEFAULTS.features,...raw.features},charging:{...DEFAULTS.charging,...raw.charging}};
   if(!Number.isInteger(c.intervalMinutes)||c.intervalMinutes<1||c.intervalMinutes>1440)throw Error('intervalMinutes must be 1..1440');
   if(!Number.isFinite(c.sensorMaxAgeMinutes)||c.sensorMaxAgeMinutes<1||c.sensorMaxAgeMinutes>1440)throw Error('sensorMaxAgeMinutes must be 1..1440');
   if(!Number.isInteger(c.statusPort)||c.statusPort<1||c.statusPort>65535)throw Error('statusPort must be 1..65535');
@@ -20,6 +28,15 @@ function validateConfig(raw){
   for(const [key,id] of Object.entries(c.entities))if(typeof id!=='string'||(id&&!/^[a-z_]+\.[a-z0-9_]+$/.test(id)))throw Error(`Invalid entity: ${key}`);
   if(c.features.deviceControl)throw Error('Device control is unavailable in this read-only runtime');
   if(c.features.ai)throw Error('AI providers are unavailable in this runtime');
+  const ch=c.charging;
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(ch.departureTime))throw Error('charging.departureTime must be HH:MM');
+  if(!Array.isArray(ch.sessionKwh)||!ch.sessionKwh.length||ch.sessionKwh.length>4||ch.sessionKwh.some(x=>!Number.isFinite(x)||x<=0||x>100))throw Error('charging.sessionKwh must be 1..4 values up to 100');
+  if(ch.maxChargeKw!==null&&(!Number.isFinite(ch.maxChargeKw)||ch.maxChargeKw<=0||ch.maxChargeKw>22))throw Error('charging.maxChargeKw must be 0..22 or null');
+  if(!Number.isFinite(ch.efficiency)||ch.efficiency<=0||ch.efficiency>1)throw Error('charging.efficiency must be 0..1');
+  if(ch.exportValueEurKwh!==null&&!Number.isFinite(ch.exportValueEurKwh))throw Error('charging.exportValueEurKwh must be a number or null');
+  if(!Number.isInteger(c.historyRetentionDays)||c.historyRetentionDays<7||c.historyRetentionDays>400)throw Error('historyRetentionDays must be 7..400');
+  if(!Number.isInteger(c.historyBackfillDays)||c.historyBackfillDays<0||c.historyBackfillDays>30)throw Error('historyBackfillDays must be 0..30');
+  if(!Object.prototype.hasOwnProperty.call(PROVIDERS,c.aiProvider))throw Error('Only the local AI providers none and mock exist');
   if(!c.homeAssistantUrl||!/^https?:\/\//.test(c.homeAssistantUrl))throw Error('homeAssistantUrl required');
   return c;
 }
@@ -58,31 +75,47 @@ function analyze(states,config,now=Date.now()){
 class JsonStore{
   constructor(file){this.file=path.resolve(file);this.data=null;}
   load(){
-    try{this.data=JSON.parse(fs.readFileSync(this.file,'utf8'));}
-    catch(e){if(e.code!=='ENOENT')throw e;this.data={schema:1,agent:{status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null},observations:[],decisions:[],approvals:[]};}
+    this.data=readJson(this.file,null);
+    if(this.data===null)this.data={schema:1,agent:{status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null},observations:[],decisions:[],approvals:[]};
     if(this.data.schema!==1)throw Error('Unsupported state schema');
     this.data.decisions ||= [];
     this.data.observations ||= [];
     this.data.approvals ||= [];
     this.data.outcomes ||= [];
+    this.data.memory ||= {};
     return this.data;
   }
-  save(){
-    fs.mkdirSync(path.dirname(this.file),{recursive:true});
-    const tmp=`${this.file}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp,JSON.stringify(this.data,null,2)+'\n',{mode:0o600});
-    fs.renameSync(tmp,this.file);
+  // Alleen de achtergrondservice gebruikt dit: een beschadigd bestand wordt apart gezet in plaats van eindeloos te falen.
+  loadOrRecover(clock=()=>Date.now()){
+    try{return this.load();}
+    catch(error){
+      if(!(error instanceof SyntaxError))throw error;
+      fs.renameSync(this.file,`${this.file}.corrupt-${clock()}`);
+      this.load();this.data.agent.recoveredFromCorruptStateAt=new Date(clock()).toISOString();return this.data;
+    }
   }
+  // Een beoordeling uit een ander proces (run.cjs review) mag niet door een latere save verdwijnen.
+  mergeApprovals(){
+    let disk;try{disk=readJson(this.file,null);}catch{return;}
+    for(const record of disk?.approvals||[])if(!this.data.approvals.some(x=>x.id===record.id&&x.choice===record.choice&&x.at===record.at))this.data.approvals.push(record);
+  }
+  save(){this.mergeApprovals();writeJsonAtomic(this.file,this.data);}
   addObservation(item){this.data.observations.push(item);this.data.observations=this.data.observations.slice(-500);this.save();}
   addDecision(item){this.data.decisions.push(item);this.data.decisions=this.data.decisions.slice(-200);this.save();}
-  addDecisionOnce(item){if(this.data.decisions.some(x=>x.id===item.id))return false;this.addDecision(item);return true;}
+  addDecisionOnce(item){
+    if(this.data.decisions.some(x=>x.id===item.id))return false;
+    if(item.slotKey){
+      const current=this.data.decisions.filter(x=>x.slotKey===item.slotKey&&!x.supersededBy).at(-1);
+      // Kleine prijsverschillen leveren geen nieuwe versie van hetzelfde voorstel op.
+      if(current&&Math.abs(current.expectedCostEur-item.expectedCostEur)<0.1)return false;
+      if(current)current.supersededBy=item.id;
+    }
+    this.addDecision(item);return true;
+  }
+  addOutcome(item){if(this.data.outcomes.some(x=>x.id===item.id))return false;this.data.outcomes.push(item);this.data.outcomes=this.data.outcomes.slice(-200);this.save();return true;}
   review(id,choice,at=Date.now()){
-    if(!['approved','rejected','later'].includes(choice))throw Error('Invalid choice');
-    const decision=this.data.decisions.find(x=>x.id===id);
-    if(!decision)throw Error('Decision not found');
-    if(decision.expiresAt&&Date.parse(decision.expiresAt)<=at)throw Error('Decision expired');
-    if(this.data.approvals.some(x=>x.id===id&&x.choice!=='later'))throw Error('Already reviewed');
-    const record={id,choice,at:new Date(at).toISOString()};this.data.approvals.push(record);this.save();return record;
+    this.mergeApprovals();
+    const record=approvalEngine.review(this.data,id,choice,at);this.save();return record;
   }
 }
 function acquireLock(stateFile){
@@ -106,6 +139,15 @@ function acquireLock(stateFile){
 }
 class HomeAssistantReader{
   constructor(url,token,fetcher=fetch,{timeoutMs=20000,retryDelayMs=1000}={}){this.url=url.replace(/\/$/,'');this.token=token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
+  // Recorderhistorie, uitsluitend GET. Eén dag per aanvraag.
+  async history(entityIds,start,end){
+    if(!this.token)throw Error('HA_TOKEN is required');
+    const query=new URLSearchParams({filter_entity_id:entityIds.join(','),end_time:new Date(end).toISOString()});
+    const response=await this.fetcher(`${this.url}/api/history/period/${encodeURIComponent(new Date(start).toISOString())}?${query}&minimal_response&no_attributes`,{method:'GET',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(this.timeoutMs*3)});
+    if(!response.ok)throw Error(`Home Assistant HTTP ${response.status}`);
+    const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid HA history response');
+    return rows.filter(Array.isArray);
+  }
   async states(){
     if(!this.token)throw Error('HA_TOKEN is required');
     for(let attempt=0;attempt<2;attempt++){
@@ -125,9 +167,19 @@ class HomeAssistantReader{
   }
 }
 class EnergyAgent{
-  constructor({config,reader,store,clock=()=>Date.now(),logger=console}){
-    this.config=config;this.reader=reader;this.store=store;this.clock=clock;this.logger=logger;this.timer=null;this.eventTimer=null;this.inflight=null;this.eventInflight=null;this.lastSignature=null;this.lastEventSignature=null;this.lastEventErrorAt=0;this.stopped=false;
+  constructor({config,reader,store,clock=()=>Date.now(),logger=console,history=null,audit=null}){
+    const {History,historyFile}=require('./energy/history.cjs');
+    this.config=config;this.reader=reader;this.store=store;this.clock=clock;this.logger=logger;this.scheduler=null;this.inflight=null;this.eventInflight=null;this.backfillInflight=null;this.lastSignature=null;this.lastEventSignature=null;this.signatureOf=list=>JSON.stringify((list||[]).map(o=>[o.kind,o.source||null,o.reason||null]));this.lastEventErrorAt=0;this.stopped=false;
     if(!store.data)store.load();
+    this.lastSignature=this.signatureOf(store.data.latest?.observations);
+    this.history=history||new History(store.file?historyFile(store.file):null,{retentionDays:config.historyRetentionDays||90,clock});
+    this.audit=audit||(store.file?new AuditLog(store.file.replace(/\.json$/i,'')+'.audit.jsonl',{clock}):null);
+    this.tools=new ToolRegistry({agentId:'energy',audit:this.audit});
+    this.tools.register('ha.states',{effect:'read',description:'Home Assistant-toestanden lezen (GET)',run:()=>this.reader.states()});
+    this.tools.register('ha.history',{effect:'read',description:'Recorderhistorie lezen (GET)',run:(...args)=>this.reader.history(...args)});
+    this.tools.register('memory.save',{effect:'local_write',description:'Eigen geheugen opslaan',run:()=>{this.history.save({minIntervalMs:600000});this.store.save();}});
+    this.tools.register('advice.propose',{effect:'propose',description:'Voorstel ter beoordeling vastleggen',run:item=>{const added=this.store.addDecisionOnce(item);if(added)this.audit?.append({type:'proposal',agent:'energy',id:item.id,kind:item.kind});return added;}});
+    this.tools.register('charger.control',{effect:'physical',description:'Niet beschikbaar: laden bedienen',run:()=>{}});
   }
   async run(trigger='scheduled',snapshot=null){
     if(this.inflight)return this.inflight;
@@ -136,10 +188,10 @@ class EnergyAgent{
   }
   async _run(trigger,snapshot){
     const now=this.clock(),agent=this.store.data.agent;
-    agent.status='running';agent.heartbeat=new Date(now).toISOString();agent.error=null;this.store.save();
     try{
+      agent.status='running';agent.heartbeat=new Date(now).toISOString();agent.error=null;this.store.save();
       if(!this.config.features.analysis)throw Error('Analysis disabled');
-      const states=snapshot||await this.reader.states();
+      const states=snapshot||await this.tools.invoke('ha.states');
       const result=analyze(states,this.config,this.clock());
       const {estimateCosts,compareCharging}=require('./planning.cjs');
       result.forecast=estimateCosts({electricityMonth:result.costs.electricityMonth,gasMonth:result.costs.gasMonth,fixedMonthly:this.config.fixedMonthlyEur,target:this.config.monthlyTargetEur,asOf:this.clock()});
@@ -147,19 +199,57 @@ class EnergyAgent{
         try{result.charging=compareCharging(this.config.chargingScenario);}
         catch(error){result.charging={kind:'unavailable',reason:error.message};}
       }
+      this.enrich(result,states);
       const {adviceFrom,savingsSummary}=require('./intelligence.cjs');
-      for(const proposal of adviceFrom(result,this.config))this.store.addDecisionOnce(proposal);
+      for(const proposal of adviceFrom(result,this.config))this.tools.invoke('advice.propose',proposal);
       result.savings=savingsSummary(this.store.data.decisions,this.store.data.outcomes);
-      const signature=JSON.stringify(result.observations);
+      result.summary=await summarize(this.config.aiProvider||'none',result.observations.map(o=>o.kind),{month:result.at.slice(0,7)});
+      const signature=this.signatureOf(result.observations);
       if(signature!==this.lastSignature){for(const observation of result.observations)this.store.addObservation({at:result.at,trigger,...observation});this.lastSignature=signature;}
-      agent.status=this.stopped?'stopped':'active';agent.lastAnalysis=result.at;agent.heartbeat=result.at;agent.nextAnalysis=this.stopped?null:new Date(this.clock()+this.config.intervalMinutes*60000).toISOString();agent.error=null;
-      this.store.data.latest=result;this.store.save();return result;
-    }catch(error){agent.status='error';agent.error=String(error.message||error);agent.heartbeat=new Date(this.clock()).toISOString();agent.nextAnalysis=new Date(this.clock()+this.config.intervalMinutes*60000).toISOString();this.store.save();this.logger.error('Energy Agent:',agent.error);throw error;}
+      agent.status=this.stopped?'stopped':'active';agent.lastAnalysis=result.at;agent.heartbeat=result.at;agent.nextAnalysis=this.stopped?null:new Date(this.clock()+this.config.intervalMinutes*60000).toISOString();agent.error=null;agent.consecutiveFailures=0;
+      this.store.data.latest=result;this.tools.invoke('memory.save');return result;
+    }catch(error){
+      agent.status='error';agent.error=String(error.message||error);agent.heartbeat=new Date(this.clock()).toISOString();
+      agent.consecutiveFailures=(agent.consecutiveFailures||0)+1;
+      agent.nextAnalysis=new Date(this.clock()+Math.min(this.config.intervalMinutes,2**Math.min(agent.consecutiveFailures-1,10))*60000).toISOString();
+      try{if(agent.consecutiveFailures===1)this.audit?.append({type:'analysis_failed',agent:'energy',trigger,error:agent.error});this.store.save();}catch(saveError){this.logger.error('Energy Agent state:',saveError.message);}
+      this.logger.error('Energy Agent:',agent.error);throw error;
+    }
+  }
+  // Deterministische verrijking. Een fout in een onderdeel stopt de basisanalyse niet, maar blijft zichtbaar.
+  enrich(result,states){
+    const now=Date.parse(result.at),part=(name,fn)=>{try{result[name]=fn();}catch(error){result[name]={status:'failed',quality:'failed',reason:error.message};this.logger.error(`Energy Agent ${name}:`,error.message);}};
+    part('historyStatus',()=>{this.history.record(result);this.history.prune(now);return {status:'ok',hours:Object.keys(this.history.data.hours).length,backfilledAt:this.history.data.backfilledAt};});
+    part('patterns',()=>require('./energy/patterns.cjs').analyzePatterns(this.history,{...result.powerW,house:require('./energy/history.cjs').houseValue(result)},now));
+    part('chargingPlan',()=>require('./energy/charging.cjs').planSessions({priceEntity:states[this.config.entities.price],settings:this.config.charging,solar:result.patterns?.solar,now}));
+    part('monthForecast',()=>{
+      const {historyForecast,trackAccuracy}=require('./energy/forecast.cjs'),{dateKey}=require('./energy/time.cjs');
+      const forecast=historyForecast({history:this.history,costs:result.costs,now,target:this.config.monthlyTargetEur,fixedMonthly:this.config.fixedMonthlyEur});
+      forecast.accuracy=trackAccuracy(this.store.data.memory,forecast,this.history,now,dateKey(now).slice(0,7));
+      return forecast;
+    });
+    part('evaluation',()=>{
+      const {evaluateDue}=require('./energy/evaluation.cjs');
+      for(const outcome of evaluateDue(this.store.data.decisions,this.store.data.outcomes,this.history,now,this.store.data.approvals))this.store.addOutcome(outcome);
+      return {outcomes:this.store.data.outcomes.length};
+    });
+  }
+  backfill(){
+    if(this.backfillInflight)return this.backfillInflight;
+    if(!this.config.historyBackfillDays||this.history.data.backfilledAt||!['net','solar','charger','practice','house','price'].some(key=>this.config.entities[key]))return Promise.resolve({status:'skipped'});
+    this.backfillInflight=(async()=>{
+      const {backfill}=require('./energy/backfill.cjs');
+      const states=await this.tools.invoke('ha.states');
+      const result=await backfill({reader:{history:(...args)=>this.tools.invoke('ha.history',...args)},history:this.history,config:this.config,states,finite,now:this.clock(),days:this.config.historyBackfillDays});
+      if(result.status==='done'){this.history.data.backfilledAt=new Date(this.clock()).toISOString();this.history.dirty=true;this.history.save();this.audit?.append({type:'history_backfill',agent:'energy',samples:result.samples,days:result.days});}
+      return result;
+    })().catch(error=>{this.logger.error('Energy Agent history:',error.message);return {status:'failed',reason:error.message};}).finally(()=>{this.backfillInflight=null;});
+    return this.backfillInflight;
   }
   async checkEvents(){
     if(this.eventInflight||this.inflight)return null;
     this.eventInflight=(async()=>{
-      const states=await this.reader.states();
+      const states=await this.tools.invoke('ha.states');
       this.lastEventErrorAt=0;
       const keys=['net','solar','charger','price'];
       const signature=JSON.stringify(keys.map(k=>[k,this.config.entities[k]&&states[this.config.entities[k]]?.state]));
@@ -175,14 +265,23 @@ class EnergyAgent{
     return this.eventInflight;
   }
   start(){
-    if(this.timer)return;
+    if(this.scheduler)return;
     this.stopped=false;
     if(!this.config.features.analysis){this.store.data.agent.status='paused';this.store.data.agent.nextAnalysis=null;this.store.save();return;}
     this.store.data.agent.status='starting';this.store.save();
-    this.run('startup').catch(()=>{});
-    this.timer=setInterval(()=>this.run('scheduled').catch(()=>{}),this.config.intervalMinutes*60000);
-    this.eventTimer=setInterval(()=>this.checkEvents(),60000);
+    this.audit?.append({type:'agent_started',agent:'energy'});
+    this.scheduler=new Scheduler({logger:{error(){}}});
+    const interval=this.config.intervalMinutes*60000;
+    const job=this.scheduler.every('analysis',interval,()=>this.run('scheduled'),{retryMs:Math.min(60000,interval)});
+    this.scheduler.every('events',60000,()=>this.checkEvents());
+    this.run('startup').then(()=>this.backfill()).catch(()=>{job.failures=1;});
   }
-  stop(){this.stopped=true;if(this.timer)clearInterval(this.timer);if(this.eventTimer)clearInterval(this.eventTimer);this.timer=null;this.eventTimer=null;this.store.data.agent.status='stopped';this.store.data.agent.nextAnalysis=null;this.store.save();}
+  stop(){
+    this.stopped=true;this.scheduler?.stop();
+    if(this.scheduler)this.audit?.append({type:'agent_stopped',agent:'energy'});
+    this.scheduler=null;
+    try{this.history.save();}catch(error){this.logger.error('Energy Agent history:',error.message);}
+    this.store.data.agent.status='stopped';this.store.data.agent.nextAnalysis=null;this.store.save();
+  }
 }
 module.exports={finite,validateConfig,reading,analyze,JsonStore,acquireLock,HomeAssistantReader,EnergyAgent};

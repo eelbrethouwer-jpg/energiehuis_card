@@ -3,3 +3,5 @@ src/legacy/*.js text eol=lf
 scripts/build.cjs text eol=lf
 tests/v2-build-parity.test.cjs text eol=lf
 src/engines/*.cjs text eol=lf
+agent/**/*.cjs text eol=lf
+energy_agent_app/** text eol=lf
