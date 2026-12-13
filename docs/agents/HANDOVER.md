@@ -40,7 +40,7 @@ Gemerged met PR #112. `agent/quality/`, `tests/quality-agent.test.cjs`. Niet ing
 Let op: vanuit Git Bash op Windows bereikt alleen `TZ=UTC` Node. Eerdere lokale Amsterdam-runs draaiden in de tijdzone van de pc, met één overgeslagen zomertijdtest.
 
 ## Pitmaster Agent 0.1
-In `bbq_planner_card`, branch `claude/pitmaster-agent-v01` (`d7e66d8`, vanaf `831466a`). Alleen `agent/pitmaster/` en een test. Die repository vraagt een draft-PR, review en mergeakkoord, en de bouwer stopt na elke PR.
+In `bbq_planner_card`, gemerged met PR #74 (`c895eed`). Alleen `agent/pitmaster/` en een test. Die repository vraagt per PR een opdracht; de bouwer stopt na elke PR.
 
 ## Eerstvolgende opdracht
 Praktijktest: installeer Energy Agent 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna de Innovation Agent volgens `ROADMAP.md`.
