@@ -1,0 +1,261 @@
+✖ ENERGY-05 the rest of today counts: 00:01 and 23:59 differ by about one day (5.5304ms)
+✖ ENERGY-05 gas is extrapolated over elapsed time and not from the first hours of a month (0.7501ms)
+✖ ENERGY-05 month lengths, leap February, negative costs, missing gas and fixed costs are explicit (0.9222ms)
+✖ ENERGY-05 fixed costs are not counted twice and the linear indication uses elapsed time (3.6023ms)
+✖ ENERGY-06 forecast and realisation are compared on the same components (2.7492ms)
+✖ ENERGY-06 incomplete realisations give no accuracy figure, also after a restart (1.502ms)
+✖ ENERGY-07 spring and autumn: nonexistent and doubled clock times (1.0747ms)
+✖ ENERGY-07 a gap inside the window means coverage is not complete (5.9527ms)
+✖ ENERGY-07 quarter, half-hour and hour prices keep their length despite odd or duplicate records (1.1395ms)
+✖ ENERGY-08 the default monthly goal is 200 everywhere and an explicit choice is kept (2.217ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 0
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 278.9683
+
+✖ failing tests:
+
+test at tests\remediation-finance.test.cjs:21:1
+✖ ENERGY-05 the rest of today counts: 00:01 and 23:59 differ by about one day (5.5304ms)
+  AssertionError [ERR_ASSERTION]: 120 != 123.99722222222222
+      at close (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:17:36)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:24:3)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:27:1
+✖ ENERGY-05 gas is extrapolated over elapsed time and not from the first hours of a month (0.7501ms)
+  AssertionError [ERR_ASSERTION]: 172.25 != 180
+      at close (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:17:36)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:29:3)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:34:1
+✖ ENERGY-05 month lengths, leap February, negative costs, missing gas and fixed costs are explicit (0.9222ms)
+  AssertionError [ERR_ASSERTION]: 132 != 136
+      at close (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:17:36)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:37:5)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:48:1
+✖ ENERGY-05 fixed costs are not counted twice and the linear indication uses elapsed time (3.6023ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  75 !== 50
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:52:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 75,
+    expected: 50,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:65:1
+✖ ENERGY-06 forecast and realisation are compared on the same components (2.7492ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  150 !== 180
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:68:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 150,
+    expected: 180,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:70:1
+✖ ENERGY-06 incomplete realisations give no accuracy figure, also after a restart (1.502ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'partial'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:74:76)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'partial',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:80:1
+✖ ENERGY-07 spring and autumn: nonexistent and doubled clock times (1.0747ms)
+  AssertionError [ERR_ASSERTION]: between the first and second 02:30
+  + actual - expected
+  
+  + '2026-10-26T01:30:00.000Z'
+  - '2026-10-25T01:30:00.000Z'
+              ^
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:83:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '2026-10-26T01:30:00.000Z',
+    expected: '2026-10-25T01:30:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:90:1
+✖ ENERGY-07 a gap inside the window means coverage is not complete (5.9527ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  
+  undefined !== []
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:92:50)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:97:1
+✖ ENERGY-07 quarter, half-hour and hour prices keep their length despite odd or duplicate records (1.1395ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  7 !== 6
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:104:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 7,
+    expected: 6,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-finance.test.cjs:111:1
+✖ ENERGY-08 the default monthly goal is 200 everywhere and an explicit choice is kept (2.217ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^  monthly_target_eur: 200$/m. Input:
+  
+  'name: Energiehuis Energy Agent\n' +
+    'version: 0.2.0\n' +
+    'slug: energy_agent\n' +
+    'description: Alleen-lezen energieanalyse en advies via Home Assistant\n' +
+    'stage: experimental\n' +
+    'url: https://github.com/eelbrethouwer-jpg/energiehuis_card\n' +
+    'arch:\n' +
+    '  - amd64\n' +
+    '  - aarch64\n' +
+    'ingress: true\n' +
+    'ingress_port: 8099\n' +
+    'panel_admin: true\n' +
+    'panel_icon: mdi:lightning-bolt\n' +
+    'panel_title: Energy Agent\n' +
+    'startup: application\n' +
+    'boot: auto\n' +
+    'init: false\n' +
+    'options:\n' +
+    '  home_assistant_url: http://homeassistant:8123\n' +
+    '  ha_token: ""\n' +
+    `  entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag_2","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'\n` +
+    '  monthly_target_eur: 250\n' +
+    '  departure_time: "07:00"\n' +
+    '  history_backfill_days: 10\n' +
+    '  approvals_ui: false\n' +
+    'schema:\n' +
+    '  home_assistant_url: url\n' +
+    '  ha_token: password\n' +
+    '  entities_json: str\n' +
+    '  monthly_target_eur: float\n' +
+    '  charging_max_kw: float(0,22)?\n' +
+    '  departure_time: str?\n' +
+    '  export_value_eur_kwh: float?\n' +
+    '  history_backfill_days: int(0,30)?\n' +
+    '  approvals_ui: bool?\n'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-finance.test.cjs:113:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `name: Energiehuis Energy Agent\nversion: 0.2.0\nslug: energy_agent\ndescription: Alleen-lezen energieanalyse en advies via Home Assistant\nstage: experimental\nurl: https://github.com/eelbrethouwer-jpg/energiehuis_card\narch:\n  - amd64\n  - aarch64\ningress: true\ningress_port: 8099\npanel_admin: true\npanel_icon: mdi:lightning-bolt\npanel_title: Energy Agent\nstartup: application\nboot: auto\ninit: false\noptions:\n  home_assistant_url: http://homeassistant:8123\n  ha_token: ""\n  entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag_2","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'\n  monthly_target_eur: 250\n  departure_time: "07:00"\n  history_backfill_days: 10\n  approvals_ui: false\nschema:\n  home_assistant_url: url\n  ha_token: password\n  entities_json: str\n  monthly_target_eur: float\n  charging_max_kw: float(0,22)?\n  departure_time: str?\n  export_value_eur_kwh: float?\n  history_backfill_days: int(0,30)?\n  approvals_ui: bool?\n`,
+    expected: /^  monthly_target_eur: 200$/m,
+    operator: 'match',
+    diff: 'simple'
+  }

@@ -132,7 +132,8 @@ function costHistory(value){
 test('month forecast adds typical days to the measured month and is honest about gas',()=>{
   const base={history:costHistory(4),now,target:200};
   const full=historyForecast({...base,costs:{electricityMonth:48,gasMonth:12}});
-  assert.ok(Math.abs(full.monthlyForecast-(48+19*4+12*31/12))<1e-9);
+  // ENERGY-05: de rest van vandaag telt mee en gas schaalt met de verstreken tijd (13:00 lokaal op de 12e).
+  assert.ok(Math.abs(full.monthlyForecast-(48+(19+11/24)*4+12*31/(11+13/24)))<1e-9);
   assert.equal(full.status,'on_track');
   const noGas=historyForecast({...base,costs:{electricityMonth:48,gasMonth:null}});
   assert.equal(noGas.quality,'lower_bound');assert.equal(noGas.status,'unknown');
@@ -142,9 +143,11 @@ test('month forecast adds typical days to the measured month and is honest about
 });
 test('forecast accuracy is recorded once and compared after the month',()=>{
   const state={},history=memory();
-  trackAccuracy(state,{monthlyForecast:150,quality:'indicative'},history,now,'2026-12');
+  // ENERGY-06: een voorspelling legt haar kostendelen vast; de realisatie moet tot het einde van de maand lopen.
+  trackAccuracy(state,{monthlyForecast:150,quality:'indicative',components:['electricity','gas'],fixedEur:0},history,now,'2026-12');
   trackAccuracy(state,{monthlyForecast:999,quality:'indicative'},history,now+DAY,'2026-12');
-  history.data.months['2026-12']={electricityMonth:120,gasMonth:40};
+  const monthEnd='2026-12-31T22:45:00Z';
+  history.data.months['2026-12']={electricityMonth:120,gasMonth:40,electricityMonthAt:monthEnd,gasMonthAt:monthEnd};
   const [entry]=trackAccuracy(state,{},history,now+31*DAY,'2027-01');
   assert.equal(entry.forecastEur,150);assert.equal(entry.actualEur,160);
 });

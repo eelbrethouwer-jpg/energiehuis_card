@@ -9,7 +9,7 @@ const {Scheduler}=require('./core/scheduler.cjs');
 const {PROVIDERS,summarize}=require('./core/ai-provider.cjs');
 const {ToolRegistry}=require('./core/policy.cjs');
 
-const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
+const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,fixedCostsIncludedInSensors:false,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
   charging:{enabled:false,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:null,efficiency:0.9,exportValueEurKwh:null},
   historyRetentionDays:90,historyBackfillDays:0,approvalsUi:false,aiProvider:'none'});
 function finite(value){
@@ -83,8 +83,9 @@ function analyze(states,config,now=Date.now()){
   if(exports!==null&&exports>=1000&&solar!==null&&solar>0&&charger!==null&&charger<100)observations.push({kind:'unused_solar',severity:'info',watts:exports});
   const costMonth=r.electricityCostMonth?.value??null;
   const gasMonth=r.gasCostMonth?.value??null;
-  const knownMonthly=costMonth===null?null:costMonth+(gasMonth===null?0:gasMonth)+config.fixedMonthlyEur;
-  return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth,fixedMonth:config.fixedMonthlyEur,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
+  const fixed=config.fixedCostsIncludedInSensors?0:config.fixedMonthlyEur;
+  const knownMonthly=costMonth===null?null:costMonth+(gasMonth===null?0:gasMonth)+fixed;
+  return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth,fixedMonth:config.fixedMonthlyEur,fixedIncludedInSensors:config.fixedCostsIncludedInSensors===true,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
 }
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const entry=v=>object(v)&&typeof v.id==='string';
@@ -260,7 +261,7 @@ class EnergyAgent{
       const states=snapshot||await this.tools.invoke('ha.states');
       const result=analyze(states,this.config,this.clock());
       const {estimateCosts,compareCharging}=require('./planning.cjs');
-      result.forecast=estimateCosts({electricityMonth:result.costs.electricityMonth,gasMonth:result.costs.gasMonth,fixedMonthly:this.config.fixedMonthlyEur,target:this.config.monthlyTargetEur,asOf:this.clock()});
+      result.forecast=estimateCosts({electricityMonth:result.costs.electricityMonth,gasMonth:result.costs.gasMonth,fixedMonthly:this.config.fixedCostsIncludedInSensors?0:this.config.fixedMonthlyEur,target:this.config.monthlyTargetEur,asOf:this.clock()});
       if(this.config.features.chargingAdvice&&this.config.chargingScenario){
         try{result.charging=compareCharging(this.config.chargingScenario);}
         catch(error){result.charging={kind:'unavailable',reason:error.message};}
@@ -290,7 +291,7 @@ class EnergyAgent{
     part('chargingPlan',()=>require('./energy/charging.cjs').planSessions({priceEntity:states[this.config.entities.price],settings:this.config.charging,solar:result.patterns?.solar,now}));
     part('monthForecast',()=>{
       const {historyForecast,trackAccuracy}=require('./energy/forecast.cjs'),{dateKey}=require('./energy/time.cjs');
-      const forecast=historyForecast({history:this.history,costs:result.costs,now,target:this.config.monthlyTargetEur,fixedMonthly:this.config.fixedMonthlyEur});
+      const forecast=historyForecast({history:this.history,costs:result.costs,now,target:this.config.monthlyTargetEur,fixedMonthly:this.config.fixedMonthlyEur,fixedIncluded:this.config.fixedCostsIncludedInSensors===true});
       forecast.accuracy=trackAccuracy(this.store.data.memory,forecast,this.history,now,dateKey(now).slice(0,7));
       return forecast;
     });

@@ -5,12 +5,14 @@ function estimateCosts({electricityMonth,gasMonth,fixedMonthly=0,target=200,asOf
   if([electricityMonth,gasMonth,fixedMonthly,target].some(x=>finite(x)===null)||target<=0||fixedMonthly<0)return {quality:'insufficient_data',monthlyForecast:null};
   const date=new Date(asOf);
   if(!Number.isFinite(date.getTime()))return {quality:'insufficient_data',monthlyForecast:null};
-  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(date).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(date).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
   const daysInMonth=new Date(Date.UTC(parts.year,parts.month,0)).getUTCDate();
   // Never extrapolate a single early partial day as if it were a stable trend.
   if(parts.day<4)return {quality:'insufficient_history',monthlyForecast:null,daysObserved:parts.day};
   const variable=Number(electricityMonth)+Number(gasMonth);
-  const monthlyForecast=variable*daysInMonth/parts.day+Number(fixedMonthly);
+  // Verstreken tijd, niet het aantal begonnen dagen.
+  const elapsed=parts.day-1+(parts.hour*60+parts.minute)/1440;
+  const monthlyForecast=variable*daysInMonth/elapsed+Number(fixedMonthly);
   const uncertainty=Math.max(monthlyForecast*0.2,variable/daysInMonth*3);
   return {quality:'indicative',basis:'measured_month_to_date_extrapolation',daysObserved:parts.day,monthlyForecast,rangeEur:[Math.max(0,monthlyForecast-uncertainty),monthlyForecast+uncertainty],targetEur:target,onTrack:monthlyForecast+uncertainty<target?true:monthlyForecast-uncertainty>target?false:null};
 }

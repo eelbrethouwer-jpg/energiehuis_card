@@ -30,6 +30,10 @@ function planSessions({priceEntity,settings,solar,now}){
   const window=all.filter(s=>s.start+s.durationMinutes*60000<=departAt);
   if(!window.length)return {status:'no_prices',reason:'Geen bekende prijzen vóór de vertrektijd.'};
   const covered=window.at(-1).start+window.at(-1).durationMinutes*60000;
+  // Ook gaten midden in de periode tellen: alleen aaneengesloten prijzen van nu tot vertrek is volledig.
+  const gaps=[];
+  let reached=now;
+  for(const s of window){if(s.start-reached>60000)gaps.push({from:new Date(reached).toISOString(),to:new Date(s.start).toISOString()});reached=s.start+s.durationMinutes*60000;}
   const exportValue=Number.isFinite(settings.exportValueEurKwh)?settings.exportValueEurKwh:null;
   const solarAt=ms=>{
     if(exportValue===null)return 0;
@@ -43,7 +47,7 @@ function planSessions({priceEntity,settings,solar,now}){
     const chosen=result.strategies[result.chosen];
     return {kwh,feasible:true,strategy:result.chosen,costEur:chosen.costEur,directCostEur:result.strategies.direct.costEur,savingEur:result.expectedSavingEur,gridKwh:chosen.gridKwh,solarKwh:chosen.solarKwh,chargeHours:chosen.schedule.reduce((sum,x)=>sum+x.chargeMinutes,0)/60,blocks:blocks(chosen.schedule)};
   });
-  return {status:'ready',priceSource:{lastSeen:health.lastSeen,kind:'forecast_attributes'},departAt:new Date(departAt).toISOString(),departDate:dateKey(departAt),pricesKnownUntil:new Date(covered).toISOString(),completeHorizon:covered>=departAt,sessions,
+  return {status:'ready',priceSource:{lastSeen:health.lastSeen,kind:'forecast_attributes'},departAt:new Date(departAt).toISOString(),departDate:dateKey(departAt),pricesKnownUntil:new Date(covered).toISOString(),completeHorizon:covered>=departAt&&!gaps.length,gaps,sessions,
     assumptions:[`Maximaal ${settings.maxChargeKw} kW, rendement ${Math.round(settings.efficiency*100)}%.`,exportValue===null?'Zonnestroom niet meegerekend: geen terugleverwaarde ingesteld.':'Zonverwachting = gebruikelijk overschot per uur uit de eigen historie, geen weersverwachting.','Alleen bekende prijzen; load balancing blijft leidend.']};
 }
 module.exports={planSessions,blocks};

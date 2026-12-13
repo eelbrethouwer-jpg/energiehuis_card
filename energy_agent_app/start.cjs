@@ -11,7 +11,8 @@ try{entities=JSON.parse(options.entities_json||'{}');}catch{throw Error('entitie
 if(!entities||typeof entities!=='object'||Array.isArray(entities))throw Error('entities_json moet een object zijn');
 // Leeg of 0 betekent "niet ingesteld"; er wordt geen waarde bedacht.
 function optional(value){const n=Number(value);return value===undefined||value===null||value===''||!Number.isFinite(n)||n===0?null:n;}
-const config=validateConfig({homeAssistantUrl:options.home_assistant_url||'http://homeassistant:8123',stateFile:path.join(dataDir,'agent-state.json'),statusPort:8099,statusHost:'0.0.0.0',statusAllowedPeer:'172.30.32.2',ingressPage:true,monthlyTargetEur:Number(options.monthly_target_eur||250),simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},entities,
+const config=validateConfig({homeAssistantUrl:options.home_assistant_url||'http://homeassistant:8123',stateFile:path.join(dataDir,'agent-state.json'),statusPort:8099,statusHost:'0.0.0.0',statusAllowedPeer:'172.30.32.2',ingressPage:true,monthlyTargetEur:Number(options.monthly_target_eur||200),fixedMonthlyEur:Number(options.fixed_monthly_eur||0),fixedCostsIncludedInSensors:options.fixed_costs_included===true,
+  simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},entities,
   charging:{enabled:optional(options.charging_max_kw)!==null,maxChargeKw:optional(options.charging_max_kw),departureTime:options.departure_time||'07:00',exportValueEurKwh:optional(options.export_value_eur_kwh)},
   historyBackfillDays:options.history_backfill_days??10,approvalsUi:options.approvals_ui===true});
 const file=path.join(dataDir,'runtime-config.json');
