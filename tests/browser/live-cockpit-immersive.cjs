@@ -845,6 +845,10 @@ const PAGE=()=>{
   const {ctx,page,errors}=await open({...IMM,live_cockpit_planning:true},{width:932,height:430});await settle(page);
   await page.evaluate(()=>{
    const card=document.querySelector('energiehuis-card'),s={...window.__hass.states},now=new Date(),departure=new Date(+now+6*3600000);
+   // Laat op de avond zijn de prijzen van morgen bekend; zonder die kwartieren is er na 23:15 te weinig vóór vertrek.
+   const [priceId,price]=Object.entries(s).find(([,v])=>v?.attributes?.forecast),forecast=price.attributes.forecast.slice();
+   for(let t=Date.parse(forecast.at(-1).start_date)+900000;t<+departure;t+=900000)forecast.push({start_date:new Date(t).toISOString(),price_tax_included:0.3});
+   s[priceId]={...price,attributes:{...price.attributes,forecast}};
    for(const [id,v] of Object.entries({'input_select.cupra_prijsstrategie':'Goedkoopste kwartieren','input_number.cupra_gewenste_soc':'80','sensor.cupra_actuele_laadgrens':'.25','sensor.cupra_slim_effectieve_vertrektijd':departure.toISOString(),'sensor.cupra_slim_minimaal_bekende_kwartieren_nodig':'3'}))s[id]={state:v};
    window.__hass={...window.__hass,states:s};card.hass=window.__hass;
   });await frames(page,6);
