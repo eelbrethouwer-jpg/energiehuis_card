@@ -1,6 +1,6 @@
 # Overdracht
 
-**Gecontroleerde basis:** `main` `6e300b8ab430e0bef0269da43bd7fda8455fe1f6` (13-12-2026). **Actieve branch:** `feature/agent-core-energy-v2`; HEAD = laatste commit op die branch. Geteste codecommit: zie `evidence/`.
+**Gecontroleerde basis:** `main` `71cc09e` (13-12-2026, na PR #111). **Actieve branch:** `feature/quality-agent-v01`; HEAD = laatste commit op die branch.
 
 ## Overname van Codex
 - Alle lokale Codex-branches in de werkmap van 12-12 hebben dezelfde inhoud als hun remote; alleen ongevolgde screenshots. Niets aangepast in die mappen.
@@ -31,13 +31,16 @@ Punt 1 en 2: **akkoord** (eigenaar, 13-12-2026). Punt 3 en 4 staan open.
 3. Na installatie eventueel `approvals_ui` aanzetten.
 4. Later: meldingen of laadsturing vragen HA-schrijfrechten.
 
+## Product Agent 0.1
+Gemerged met PR #111. `agent/product/` (GET-only, geen schrijfpad), `tests/product-agent.test.cjs`; zit niet in de Energy-app. Niet ingepland op een host: draait alleen als iemand hem start. Een token voor privérepositories is niet aangemaakt.
+
 ## Quality Agent 0.1
-Branch `feature/quality-agent-v01` vanaf `main` `7524b86`, los van de Product-branch (beide wijzigen `scripts/build-agent-app.cjs` en de docs: de tweede merge kan een conflict geven). `agent/quality/`, `tests/quality-agent.test.cjs`. Niet ingepland. Browsersuites zitten niet in de standaardconfiguratie.
+Branch `feature/quality-agent-v01`, bijgewerkt op `main` met de Product Agent: eigen PR. `agent/quality/`, `tests/quality-agent.test.cjs`. Niet ingepland. Browsersuites zitten niet in de standaardconfiguratie.
 
 Let op: vanuit Git Bash op Windows bereikt alleen `TZ=UTC` Node. Eerdere lokale Amsterdam-runs draaiden in de tijdzone van de pc, met één overgeslagen zomertijdtest.
 
 ## Eerstvolgende opdracht
-Na merge: installeer 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna Product Agent 0.1 (alleen-lezen weekrapport) op `agent/core`.
+Na merge: installeer 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna Pitmaster Agent volgens `ROADMAP.md`.
 
-## PR
-Nog niet geopend: de sessie had geen GitHub-API-toegang (connector mislukt, browser niet ingelogd). Openen via https://github.com/eelbrethouwer-jpg/energiehuis_card/pull/new/feature/agent-core-energy-v2
+## Eerstvolgende opdracht
+Installeer 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna Quality Agent 0.1 op `agent/core`.

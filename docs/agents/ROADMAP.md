@@ -28,8 +28,7 @@ Voor alle agents: privacy = gegevens blijven lokaal/in de eigen repository, geen
 - **Privacy:** privé-repositorygegevens niet in publieke rapporten. **Token:** alleen-lezen, apart.
 - **Acceptatie:** rapport noemt per repository HEAD, open PR's en eerstvolgende stap, zonder fouten in steekproef.
 - **Tests:** vaste API-fixtures; offline; dubbele run. **KPI's:** leeftijd oudste open PR; % actuele statusblokken.
-- **Releases:** 0.1 alleen-lezen weekrapport · 0.2 scoring · 0.3 concept-issues.
-- **Eerste stap:** `agent/core` hergebruiken; bron-adapter GitHub (GET) met fixtures.
+- **Releases:** 0.1 alleen-lezen weekrapport (gebouwd, `agent/product/`) · 0.2 scoring en privérepositories met alleen-lezen token · 0.3 concept-issues.
 
 ## 3. Quality Agent (niveau 4)
 - **Architectuur/databronnen:** testcommando's per repository, testuitslagen, commit-SHA's. TestLab-werk staat op `feature/testlab-*` in HomeHub en is van Codex: niet aanraken.
