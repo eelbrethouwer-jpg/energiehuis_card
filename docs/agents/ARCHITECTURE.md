@@ -32,6 +32,9 @@ Grens van de policy: dit beschermt tegen fouten en ongewenste paden in deze code
 
 Regels: onbekend of verouderd is nooit nul; zonder ingesteld laadvermogen geen plan; zonder terugleverwaarde geen zon in de planning; schattingen en simulaties zijn gelabeld; "aangetoonde besparing" blijft leeg.
 
+## Product (`agent/product/`)
+`github` (alleen GET) · `report` (deterministisch, onvertrouwde tekst onschadelijk) · `agent` (niveau 4: eigen bestanden schrijven) · `run`. Gebruikt opslag, policy, audit en scheduler uit `core/`.
+
 ## Hergebruik door een volgende agent
 
 `core/` kopiëren of importeren, een eigen `AGENTS`-niveau staat al in `policy.cjs`. Een apart pakket komt pas als twee agents dezelfde code in twee repositories gebruiken.
