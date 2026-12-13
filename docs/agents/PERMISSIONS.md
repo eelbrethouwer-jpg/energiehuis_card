@@ -17,6 +17,22 @@ Niveau 3: zelfstandig analyseren en acties voorbereiden ter goedkeuring. Niveau 
 | Apparaten bedienen, HA schrijven | niet gebouwd | `physical`/`external_write` geblokkeerd |
 | Betaalde AI, data naar buiten | niet gebouwd | `paid`/`data_export` geblokkeerd, geen netwerkcode |
 
+## Hercontrole herstelronde (13-12-2026, eigen controle)
+
+Niveaus ongewijzigd; `core/policy.cjs` is niet aangepast. Er is geen agent die eigen rechten, beleid of productiecode kan wijzigen.
+
+| Punt | Bevinding |
+| --- | --- |
+| Tool registry | `external_write`, `physical`, `paid`, `data_export` geblokkeerd; `charger.control` geweigerd. |
+| Buiten de registry | Opslag, audit en statusserver schrijven alleen eigen bestanden. Pitmaster (andere repository) gebruikt de registry niet; alleen-lezen door een vaste lijst WebSocket-commando's. |
+| Subprocessen | Alleen Quality (testcommando's, git, container) en de app-starter. Zonder bewezen isolatie draait niets onbeheerd. `tests.run` staat als `local_write` geregistreerd hoewel het code uitvoert; de isolatiepoort is de echte grens. |
+| Netwerk | HA: GET, geen redirects, HTTP alleen lokaal. Product: GET naar api.github.com. Quality-container: geen netwerk. Pitmaster: lezen via WebSocket. |
+| Bestanden | Eigen uitvoermappen; Quality in een wegwerpmap. Op de host (handmatig) is er geen bestandsafscherming. |
+| Goedkeuren | Voert niets uit; browser vraagt de getoonde versie; standaard uit. |
+| Configuratie | Komt van de eigenaar, nooit uit de geteste of gelezen repository. |
+| Onvertrouwde tekst | Gemarkeerd en opgeschoond; verleent geen bevoegdheid. Geen AI-provider actief (`none`/`mock`). |
+| Fail-closed | Isolatie, prijzen, eenheden, testtotalen, zichtbaarheid. |
+
 ## Ontwikkelagents (Claude Code, Codex, ChatGPT)
 
 Zelfstandig: analyse, ontwikkeling, refactoring, lokale tests, bugfixes, documentatie, roadmap, simulaties, niet-kritieke merges en stabiele niet-kritieke releases (zie `AGENTS.md` §9).

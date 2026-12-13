@@ -16,7 +16,7 @@ Home Assistant ──GET──► agent/ (lib.cjs: EnergyAgent)
 | --- | --- | --- |
 | Runtime | `../lib.cjs` (`EnergyAgent`) | Eén analyse tegelijk; fout in een verrijking stopt de basisanalyse niet. Nog niet los van Energy; pas generiek maken bij de tweede agent. |
 | Scheduler/triggers | `scheduler.cjs` | Interval, sensorwijziging elke minuut, geen overlap, oplopende wachttijd na fouten. |
-| Geheugen | `store.cjs` | Atomisch, herhaalt bij Windows-bestandsblokkade, bewaart beschadigde bestanden. |
+| Geheugen | `store.cjs`, `lock.cjs` | Atomisch, schema- en typecontrole, bewaart beschadigde bestanden; wijzigingen in een transactie onder een bestandslock. |
 | Tool registry en policy | `policy.cjs` | Effecten per tool; `external_write`, `physical`, `paid`, `data_export` zijn voor alle agents geblokkeerd in code. |
 | Approval engine | `approvals.cjs` | open/later/goedgekeurd/afgewezen/verlopen. Registreert alleen. |
 | Auditlog | `audit.cjs` | JSONL met hashketen en rotatie. |
@@ -36,7 +36,7 @@ Regels: onbekend of verouderd is nooit nul; zonder ingesteld laadvermogen geen p
 `github` (alleen GET) · `report` (deterministisch, onvertrouwde tekst onschadelijk) · `agent` (niveau 4: eigen bestanden schrijven) · `run`. Gebruikt opslag, policy, audit en scheduler uit `core/`.
 
 ## Quality (`agent/quality/`)
-`process` (zonder shell, geschoonde omgeving, tijdslimiet) · `verdict` (GO/NO_GO/INCOMPLETE) · `agent` (niveau 4: exacte commit in wegwerpmap, lokaal bewijs) · `run`. Geen sandbox en geen schrijfpad naar GitHub. Onbeheerd draaien staat uit (`allowUnattended`).
+`process` (zonder shell, geschoonde omgeving, tijdslimiet) · `verdict` (GO/NO_GO/INCOMPLETE) · `agent` (niveau 4: exacte commit in wegwerpmap, lokaal bewijs) · `isolation` (container met proeven; zonder bewijs geen uitvoering) · `run`. Geen schrijfpad naar GitHub. Onbeheerd draaien staat uit tot de isolatie op een echte runtime is bewezen.
 
 ## Hergebruik door een volgende agent
 

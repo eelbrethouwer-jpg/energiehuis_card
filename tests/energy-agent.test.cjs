@@ -69,7 +69,9 @@ test('store persists, rejects expired and double approvals',()=>{
     store.addDecision({id:'one',expiresAt:new Date(time+1000).toISOString()});
     assert.throws(()=>store.review('one','approved',time+1001),/expired/);
     assert.equal(store.review('one','approved',time).choice,'approved');
-    assert.throws(()=>store.review('one','approved',time),/Already/);
+    // CORE-01: dezelfde keuze nogmaals is idempotent; de tegenovergestelde keuze wordt geweigerd.
+    assert.equal(store.review('one','approved',time+1).at,new Date(time).toISOString());
+    assert.throws(()=>store.review('one','rejected',time),/Already/);
     assert.equal(new JsonStore(file).load().approvals.length,1);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

@@ -2,11 +2,12 @@
 // Product Agent (niveau 4): leest GitHub, schrijft uitsluitend eigen bestanden.
 const fs=require('node:fs');
 const path=require('node:path');
-const {writeJsonAtomic,readJson}=require('../core/store.cjs');
+const {writeJsonAtomic,loadState,isObject}=require('../core/store.cjs');
 const {ToolRegistry}=require('../core/policy.cjs');
 const {AuditLog}=require('../core/audit.cjs');
 const {buildReport,snapshot}=require('./report.cjs');
 
+const BACKOFF_HOURS=[1,2,4,8,24],RETRIES=2;
 const REPO=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 function validateConfig(raw){
   const c={statusFiles:['PROJECT_STATUS.md','ROADMAP.md'],intervalHours:168,includePrivate:false,stateDir:'./output',stalePullDays:14,staleStatusDays:14,...raw};
@@ -17,37 +18,76 @@ function validateConfig(raw){
   return c;
 }
 class ProductAgent{
-  constructor({config,reader,clock=()=>Date.now(),logger=console}){
-    this.config=config;this.clock=clock;this.logger=logger;this.inflight=null;
+  constructor({config,reader,clock=()=>Date.now(),logger=console,sleep=ms=>new Promise(r=>setTimeout(r,ms))}){
+    this.config=config;this.sleep=sleep;this.clock=clock;this.logger=logger;this.inflight=null;
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'product-state.json');
-    this.state=readJson(this.stateFile,{schema:1,snapshot:null,lastReportAt:null,previous:null,status:'idle'},{recoverCorrupt:true,clock});
-    if(this.state.schema!==1)throw Error('Unsupported state schema');
+    const optional=valid=>({empty:()=>null,valid:v=>v===null||valid(v)});
+    this.state=loadState(this.stateFile,{clock,shape:{snapshot:optional(isObject),previous:optional(isObject),lastReportAt:optional(v=>typeof v==='string'),status:{empty:()=>'idle',valid:v=>typeof v==='string'},repos:{empty:()=>({}),valid:isObject},limitedUntil:optional(v=>typeof v==='string')}}).data;
     this.audit=new AuditLog(path.join(this.dir,'product-audit.jsonl'),{clock});
     this.tools=new ToolRegistry({agentId:'product',audit:this.audit});
-    this.tools.register('github.repository',{effect:'read',description:'Repository lezen (GET)',run:(name,files)=>reader.repository(name,files)});
+    this.tools.register('github.repository',{effect:'read',description:'Repository lezen (GET)',run:(name,files)=>reader.repository(name,files,{includePrivate:config.includePrivate})});
     this.tools.register('report.write',{effect:'local_write',description:'Rapport lokaal opslaan',run:(file,text)=>{fs.mkdirSync(this.dir,{recursive:true});fs.writeFileSync(file+'.tmp',text,{mode:0o600});fs.renameSync(file+'.tmp',file);}});
   }
-  due(){return !this.state.lastReportAt||this.clock()-Date.parse(this.state.lastReportAt)>=this.config.intervalHours*3600000;}
+  due(){
+    const now=this.clock();
+    if(this.state.limitedUntil&&now<Date.parse(this.state.limitedUntil))return false;
+    if(!this.state.lastReportAt||now-Date.parse(this.state.lastReportAt)>=this.config.intervalHours*3600000)return true;
+    return Object.values(this.state.repos).some(r=>r.nextAttempt&&now>=Date.parse(r.nextAttempt));
+  }
   run(){
     if(this.inflight)return this.inflight;
     this.inflight=this._run().finally(()=>{this.inflight=null;});
     return this.inflight;
   }
+  // Voorbijgaande storingen twee keer opnieuw proberen; een limiet of toegangsfout niet.
+  async #fetch(name){
+    for(let attempt=0;;attempt++){
+      try{return await this.tools.invoke('github.repository',name,this.config.statusFiles);}
+      catch(error){
+        const transient=error.transient===true||error.name==='TypeError'||error.name==='TimeoutError';
+        if(!transient||attempt>=RETRIES)throw error;
+        await this.sleep(2000*2**attempt);
+      }
+    }
+  }
   async _run(){
-    const now=this.clock(),entries=[];
-    let limited=false;
+    const now=this.clock(),stamp=new Date(now).toISOString(),entries=[];
+    if(this.state.limitedUntil&&now<Date.parse(this.state.limitedUntil))throw Error('GitHub-limiet: wachten tot '+this.state.limitedUntil);
+    const repos={...this.state.repos};
+    let limitedUntil=null,limited=false;
     for(const name of this.config.repositories){
-      if(limited){entries.push({name,error:'overgeslagen wegens GitHub-limiet'});continue;}
-      try{entries.push({name,data:await this.tools.invoke('github.repository',name,this.config.statusFiles)});}
-      catch(error){if(error.name==='PolicyError')throw error;limited=error.limited===true;entries.push({name,error:error.message});}
+      const before=repos[name]||{failures:0};
+      let failure=null;
+      if(limited)failure='overgeslagen wegens GitHub-limiet';
+      else{
+        try{
+          const data=await this.#fetch(name);
+          entries.push({name,data,private:data.private});
+          repos[name]={failures:0,lastSuccess:stamp,lastFailure:before.lastFailure||null,error:null,nextAttempt:null,private:data.private,data:data.excluded?before.data||null:data};
+          if(data.limitedUntil){limited=true;limitedUntil=data.limitedUntil;}
+          continue;
+        }catch(error){
+          if(error.name==='PolicyError')throw error;
+          failure=error.message;
+          if(error.limited===true){limited=true;limitedUntil=error.reset||now+3600000;}
+        }
+      }
+      const failures=(before.failures||0)+1;
+      const wait=BACKOFF_HOURS[Math.min(failures,BACKOFF_HOURS.length)-1]*3600000;
+      repos[name]={...before,failures,lastFailure:stamp,error:failure,nextAttempt:new Date(Math.max(now+wait,limitedUntil||0)).toISOString()};
+      // Laatst geslaagde gegevens tonen, met hun leeftijd. Privégegevens alleen met toestemming (rapportfilter).
+      entries.push({name,error:failure,private:before.private,...(before.data?{data:before.data,stale:before.lastSuccess}:{})});
     }
+    const fresh=entries.filter(e=>e.data&&!e.stale);
+    const waiting=limitedUntil?new Date(limitedUntil).toISOString():null;
     // Bij totale uitval blijft het vorige rapport staan.
-    if(!entries.some(e=>e.data)){
-      this.state.status='error';this.state.error=entries[0]?.error||'onbekend';writeJsonAtomic(this.stateFile,this.state);
-      this.audit.append({type:'report_failed',agent:'product',error:this.state.error});
-      throw Error('Geen enkele repository opgehaald: '+this.state.error);
+    if(!fresh.length){
+      const error=entries[0]?.error||'onbekend';
+      Object.assign(this.state,{status:'error',error,repos,limitedUntil:waiting});writeJsonAtomic(this.stateFile,this.state);
+      this.audit.append({type:'report_failed',agent:'product',error});
+      throw Error('Geen enkele repository opgehaald: '+error);
     }
-    const day=new Date(now).toISOString().slice(0,10);
+    const day=stamp.slice(0,10);
     // Een tweede run op dezelfde dag vergelijkt met hetzelfde vorige rapport, niet met zichzelf.
     const sameDay=this.state.lastReportAt?.slice(0,10)===day;
     const base=sameDay?this.state.previous:this.state.snapshot&&{snapshot:this.state.snapshot,at:this.state.lastReportAt};
@@ -55,10 +95,25 @@ class ProductAgent{
     const file=path.join(this.dir,`product-report-${day}.md`);
     this.tools.invoke('report.write',file,text);
     // Een niet-opgehaalde repository houdt haar vorige momentopname.
-    this.state={schema:1,previous:base||null,snapshot:{...this.state.snapshot,...snapshot(entries)},lastReportAt:new Date(now).toISOString(),status:entries.some(e=>!e.data)?'degraded':'ok'};
+    this.state={schema:1,previous:base||null,snapshot:{...this.state.snapshot,...snapshot(entries)},lastReportAt:stamp,status:entries.some(e=>e.error)?'degraded':'ok',repos,limitedUntil:waiting};
     writeJsonAtomic(this.stateFile,this.state);
-    this.audit.append({type:'report_written',agent:'product',status:this.state.status,repositories:entries.filter(e=>e.data).length});
+    this.audit.append({type:'report_written',agent:'product',status:this.state.status,repositories:fresh.length});
     return {file,text,status:this.state.status};
+  }
+  /* Migratie op verzoek: verwijder eerder opgeslagen gegevens van repositories die nu privé zijn.
+     Eerder geschreven rapportbestanden blijven staan; die ruimt de eigenaar zelf op. */
+  purgePrivate(){
+    const names=Object.entries(this.state.repos).filter(([,r])=>r.private!==false).map(([name])=>name);
+    let removed=0;
+    for(const name of names){
+      const had=this.state.repos[name].data||this.state.snapshot?.[name]||this.state.previous?.snapshot?.[name];
+      this.state.repos[name].data=null;
+      delete this.state.snapshot?.[name];delete this.state.previous?.snapshot?.[name];
+      if(had)removed++;
+    }
+    writeJsonAtomic(this.stateFile,this.state);
+    this.audit.append({type:'private_data_purged',agent:'product',repositories:removed});
+    return removed;
   }
 }
 module.exports={ProductAgent,validateConfig};

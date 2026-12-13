@@ -2,7 +2,7 @@
 const http=require('node:http');
 const {savingsSummary}=require('./intelligence.cjs');
 const {health}=require('./core/health.cjs');
-const {reviewState}=require('./core/approvals.cjs');
+const {reviewState,versionOf}=require('./core/approvals.cjs');
 const {page}=require('./ui.cjs');
 
 function statusPayload(store,now=Date.now(),{approvals=false,agent=null}={}){
@@ -10,7 +10,7 @@ function statusPayload(store,now=Date.now(),{approvals=false,agent=null}={}){
   const heartbeatMs=Date.parse(a.heartbeat||'');
   const live=a.status==='active'&&Number.isFinite(heartbeatMs)&&now-heartbeatMs>=0&&now-heartbeatMs<180000;
   const reviews=store.data.approvals||[];
-  const advice=(store.data.decisions||[]).filter(x=>!x.supersededBy&&(!x.expiresAt||Date.parse(x.expiresAt)>now)).slice(-20).map(x=>({...x,review:reviewState(x,reviews,now)}));
+  const advice=(store.data.decisions||[]).filter(x=>!x.supersededBy&&(!x.expiresAt||Date.parse(x.expiresAt)>now)).slice(-20).map(x=>({...x,version:versionOf(x),review:reviewState(x,reviews,now)}));
   return {agent:{...a,live},health:health(a,{now}),latest:store.data.latest||null,advice,activities:(store.data.observations||[]).slice(-20),
     savings:savingsSummary(store.data.decisions,store.data.outcomes||[]),outcomes:(store.data.outcomes||[]).slice(-10),
     approvalsEnabled:approvals,permissions:agent?agent.tools.list():[]};
@@ -27,13 +27,16 @@ function createStatusServer(store,haUrl,port=8765,options={}){
   function handleReview(req,res){
     const origin=req.headers.origin;
     if(!options.ingressPage&&((origin&&!LOCAL_HOST.test(origin.replace(/^https?:\/\//i,'')))))return reply(res,403,{error:'forbidden'});
+    if(req.headers['sec-fetch-site']==='cross-site')return reply(res,403,{error:'forbidden'});
     if(req.headers['x-energy-agent']!=='review'||!String(req.headers['content-type']||'').startsWith('application/json'))return reply(res,403,{error:'forbidden'});
     let body='';
     req.on('data',chunk=>{body+=chunk;if(body.length>1024)req.destroy();});
     req.on('end',()=>{
       try{
-        const {id,choice}=JSON.parse(body);
-        const record=store.review(String(id),String(choice));
+        const {id,choice,version}=JSON.parse(body);
+        // De browser beslist altijd over de getoonde versie.
+        if(typeof version!=='string')throw Error('Proposal version required');
+        const record=store.review(String(id),String(choice),Date.now(),{version});
         options.agent?.audit?.append({type:'review',agent:'energy',id:record.id,choice:record.choice,via:options.ingressPage?'ingress':'loopback'});
         reply(res,200,record);
       }catch(error){reply(res,409,{error:error.message});}

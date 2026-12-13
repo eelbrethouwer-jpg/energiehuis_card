@@ -11,6 +11,7 @@ const {testCounts,commandVerdict,overall}=require('../agent/quality/verdict.cjs'
 
 const temp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'quality-test-'));
 const clean=dir=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+// QUALITY-01: deze tests voeren alleen eigen fixtures uit en staan de host daarom expliciet toe.
 const git=(cwd,...args)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid','-c','core.autocrlf=false','-c','commit.gpgsign=false',...args],{cwd,stdio:['ignore','pipe','pipe']}).toString().trim();
 function fixture(dir,files){
   const repo=path.join(dir,'repo');fs.mkdirSync(repo,{recursive:true});
@@ -21,10 +22,10 @@ function fixture(dir,files){
 }
 const passing="require('node:test')('ok',()=>{});\n";
 const failing="require('node:test')('stuk',()=>{throw Error('kapot')});\n";
-const agentFor=(dir,repo,commands)=>new QualityAgent({config:validateConfig({stateDir:path.join(dir,'out'),repositories:[{name:'app',path:repo,commands}]}),logger:{error(){}}});
+const agentFor=(dir,repo,commands)=>new QualityAgent({config:validateConfig({stateDir:path.join(dir,'out'),repositories:[{name:'app',path:repo,commands}]}),logger:{error(){}},hostExecution:true});
 const nodeTest={id:'tests',kind:'node-test',argv:['node','--test','a.test.cjs']};
 
-test('passing commit gets GO with evidence; same commit keeps its verdict',async()=>{
+test('passing commit gets GO with evidence; on the host it is tested again (QUALITY-03)',async()=>{
   const dir=temp();
   try{
     const repo=fixture(dir,{'a.test.cjs':passing});
@@ -33,7 +34,7 @@ test('passing commit gets GO with evidence; same commit keeps its verdict',async
     assert.equal(first.status,'GO');assert.equal(first.results[0].counts.pass,1);
     assert.equal(first.sha,git(repo,'rev-parse','HEAD'));
     assert.match(fs.readFileSync(first.file,'utf8'),new RegExp(first.sha));
-    assert.equal((await agentFor(dir,repo,[nodeTest]).assess('app')).reused,true);
+    assert.equal((await agentFor(dir,repo,[nodeTest]).assess('app')).reused,undefined);
     assert.equal((await agent.assess('app',{force:true})).reused,undefined);
     assert.equal(agent.audit.verify().ok,true);
   }finally{clean(dir);}

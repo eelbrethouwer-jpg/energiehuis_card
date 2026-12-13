@@ -1,20 +1,34 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const {writeJsonAtomic,readJson}=require('./core/store.cjs');
+const {writeJsonAtomic,readJson,checkState,preserve,list,StateError}=require('./core/store.cjs');
+const {acquire,withLock}=require('./core/lock.cjs');
 const {AuditLog}=require('./core/audit.cjs');
 const approvalEngine=require('./core/approvals.cjs');
 const {Scheduler}=require('./core/scheduler.cjs');
 const {PROVIDERS,summarize}=require('./core/ai-provider.cjs');
 const {ToolRegistry}=require('./core/policy.cjs');
 
-const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
+const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,fixedCostsIncludedInSensors:false,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
   charging:{enabled:false,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:null,efficiency:0.9,exportValueEurKwh:null},
   historyRetentionDays:90,historyBackfillDays:0,approvalsUi:false,aiProvider:'none'});
 function finite(value){
   if(value===null||value===undefined||typeof value==='boolean'||String(value).trim()===''||['unknown','unavailable','none','null'].includes(String(value).toLowerCase()))return null;
   const n=Number(String(value).trim().replace(',','.'));
   return Number.isFinite(n)?n:null;
+}
+// Onversleuteld HTTP alleen naar het eigen netwerk, anders reist het token leesbaar over internet.
+function trustedLocalHost(host){
+  if(host.startsWith('['))return /^\[(::1|f[cd][0-9a-f]{2}:|fe80:)/.test(host);
+  const ip=/^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
+  if(ip){const [a,b]=[Number(ip[1]),Number(ip[2])];return a===10||a===127||(a===192&&b===168)||(a===172&&b>=16&&b<=31)||(a===169&&b===254)||(a===100&&b>=64&&b<=127);}
+  return !host.includes('.')||/\.(local|lan|localhost|home\.arpa)$/.test(host);
+}
+function checkHomeAssistantUrl(value,allowInsecureHosts=[]){
+  let url;try{url=new URL(value);}catch{throw Error('homeAssistantUrl required');}
+  if(!['http:','https:'].includes(url.protocol))throw Error('homeAssistantUrl required');
+  if(url.username||url.password||url.search||url.hash)throw Error('homeAssistantUrl may not contain credentials, query or fragment');
+  if(url.protocol==='http:'&&!trustedLocalHost(url.hostname)&&!(Array.isArray(allowInsecureHosts)&&allowInsecureHosts.includes(url.hostname)))throw Error('homeAssistantUrl: use https outside the local network');
 }
 function validateConfig(raw){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Configuration object required');
@@ -37,7 +51,7 @@ function validateConfig(raw){
   if(!Number.isInteger(c.historyRetentionDays)||c.historyRetentionDays<7||c.historyRetentionDays>400)throw Error('historyRetentionDays must be 7..400');
   if(!Number.isInteger(c.historyBackfillDays)||c.historyBackfillDays<0||c.historyBackfillDays>30)throw Error('historyBackfillDays must be 0..30');
   if(!Object.prototype.hasOwnProperty.call(PROVIDERS,c.aiProvider))throw Error('Only the local AI providers none and mock exist');
-  if(!c.homeAssistantUrl||!/^https?:\/\//.test(c.homeAssistantUrl))throw Error('homeAssistantUrl required');
+  checkHomeAssistantUrl(c.homeAssistantUrl,c.allowInsecureHosts);
   return c;
 }
 function reading(states,id,now,maxAgeMs){
@@ -48,7 +62,7 @@ function reading(states,id,now,maxAgeMs){
   const stamp=Date.parse(s.last_reported||s.last_updated||s.last_changed||'');
   if(value===null)return {quality:'unavailable',value:null,entityId:id};
   if(!Number.isFinite(stamp)||stamp>now+60000||now-stamp>maxAgeMs)return {quality:'stale',value:null,entityId:id,lastSeen:Number.isFinite(stamp)?new Date(stamp).toISOString():null};
-  return {quality:'measured',value,entityId:id,unit:s.attributes?.unit_of_measurement||null};
+  return {quality:'measured',value,entityId:id,unit:s.attributes?.unit_of_measurement||null,measuredAt:new Date(stamp).toISOString()};
 }
 function powerWatts(r){
   if(r?.value===null||r?.value===undefined)return null;
@@ -69,98 +83,151 @@ function analyze(states,config,now=Date.now()){
   if(exports!==null&&exports>=1000&&solar!==null&&solar>0&&charger!==null&&charger<100)observations.push({kind:'unused_solar',severity:'info',watts:exports});
   const costMonth=r.electricityCostMonth?.value??null;
   const gasMonth=r.gasCostMonth?.value??null;
-  const knownMonthly=costMonth===null?null:costMonth+(gasMonth===null?0:gasMonth)+config.fixedMonthlyEur;
-  return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth,fixedMonth:config.fixedMonthlyEur,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
+  const fixed=config.fixedCostsIncludedInSensors?0:config.fixedMonthlyEur;
+  const knownMonthly=costMonth===null?null:costMonth+(gasMonth===null?0:gasMonth)+fixed;
+  return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth,fixedMonth:config.fixedMonthlyEur,fixedIncludedInSensors:config.fixedCostsIncludedInSensors===true,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
 }
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const entry=v=>object(v)&&typeof v.id==='string';
+const agentState=()=>({status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null});
+const SHAPE={agent:{empty:agentState,valid:object},observations:list(),decisions:list(entry),approvals:list(entry),outcomes:list(entry),memory:{empty:()=>({}),valid:object}};
+// Velden die oudere versies niet schreven; hun ontbreken is geen beschadiging.
+const OPTIONAL=new Set(['approvals','outcomes','memory']);
+const union=(disk,mine,key)=>{const seen=new Map(disk.map(x=>[key(x),x]));for(const item of mine){const known=seen.get(key(item));if(!known)seen.set(key(item),item);else if(item.supersededBy&&!known.supersededBy)known.supersededBy=item.supersededBy;}return [...seen.values()];};
+const approvalKey=x=>`${x.id}|${x.choice}|${x.at}`;
+// Alle schrijfacties lopen via één transactie onder een bestandslock: lezen, samenvoegen, schrijven.
+// Lijsten op schijf zijn leidend, zodat de service en een apart reviewproces elkaar niet overschrijven.
 class JsonStore{
   constructor(file){this.file=path.resolve(file);this.data=null;}
+  #read(){
+    const none={};
+    const raw=readJson(this.file,none);
+    if(raw===none)return null;
+    const checked=checkState(raw,{schema:1,shape:SHAPE,label:'state'});
+    if(checked.invalid.length)throw new StateError('Invalid state: '+checked.invalid.join(', '),'invalid');
+    return checked;
+  }
   load(){
-    this.data=readJson(this.file,null);
-    if(this.data===null)this.data={schema:1,agent:{status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null},observations:[],decisions:[],approvals:[]};
-    if(this.data.schema!==1)throw Error('Unsupported state schema');
-    this.data.decisions ||= [];
-    this.data.observations ||= [];
-    this.data.approvals ||= [];
-    this.data.outcomes ||= [];
-    this.data.memory ||= {};
+    const checked=this.#read();
+    this.data=checked?checked.data:checkState({schema:1},{schema:1,shape:SHAPE,label:'state'}).data;
     return this.data;
   }
-  // Alleen de achtergrondservice gebruikt dit: een beschadigd bestand wordt apart gezet in plaats van eindeloos te falen.
+  // Alleen de achtergrondservice gebruikt dit: beschadigde of onvolledige opslag wordt bewaard en hersteld.
+  // Een onbekend (toekomstig) schema wordt nooit aangeraakt.
   loadOrRecover(clock=()=>Date.now()){
-    try{return this.load();}
-    catch(error){
-      if(!(error instanceof SyntaxError))throw error;
-      fs.renameSync(this.file,`${this.file}.corrupt-${clock()}`);
-      this.load();this.data.agent.recoveredFromCorruptStateAt=new Date(clock()).toISOString();return this.data;
-    }
+    return withLock(this.file+'.txn',()=>{
+      let recovered=null,checked=null;
+      const none={};let raw=none;
+      try{raw=readJson(this.file,none);}
+      catch(error){
+        if(!(error instanceof SyntaxError))throw error;
+        fs.renameSync(this.file,`${this.file}.corrupt-${clock()}`);recovered='recoveredFromCorruptStateAt';
+      }
+      if(raw!==none){
+        checked=checkState(raw,{schema:1,shape:SHAPE,label:'state'});
+        if(checked.invalid.length||checked.missing.some(key=>!OPTIONAL.has(key))){preserve(this.file,'invalid',clock);recovered='recoveredFromInvalidStateAt';}
+      }
+      this.data=checked?checked.data:checkState({schema:1},{schema:1,shape:SHAPE,label:'state'}).data;
+      if(recovered){this.data.agent={...agentState(),...this.data.agent,[recovered]:new Date(clock()).toISOString()};writeJsonAtomic(this.file,this.data);}
+      return this.data;
+    });
   }
-  // Een beoordeling uit een ander proces (run.cjs review) mag niet door een latere save verdwijnen.
-  mergeApprovals(){
-    let disk;try{disk=readJson(this.file,null);}catch{return;}
-    for(const record of disk?.approvals||[])if(!this.data.approvals.some(x=>x.id===record.id&&x.choice===record.choice&&x.at===record.at))this.data.approvals.push(record);
+  // change(data) past de actuele toestand aan. Scalaire velden van dit proces blijven van dit proces.
+  #commit(change){
+    return withLock(this.file+'.txn',assertOwned=>{
+      const disk=this.#read()?.data;
+      if(disk){
+        const mine=this.data;
+        const approvals=[...disk.approvals];
+        for(const record of mine.approvals)if(!approvals.some(x=>approvalKey(x)===approvalKey(record))&&!approvals.some(x=>x.id===record.id&&x.choice!=='later'))approvals.push(record);
+        mine.approvals=approvals;
+        mine.decisions=union(disk.decisions,mine.decisions,x=>x.id).slice(-200);
+        mine.outcomes=union(disk.outcomes,mine.outcomes,x=>x.id).slice(-200);
+        mine.observations=union(disk.observations,mine.observations,x=>JSON.stringify(x)).slice(-500);
+      }
+      const result=change?change(this.data):undefined;
+      assertOwned();
+      writeJsonAtomic(this.file,this.data);
+      return result;
+    });
   }
-  save(){this.mergeApprovals();writeJsonAtomic(this.file,this.data);}
-  addObservation(item){this.data.observations.push(item);this.data.observations=this.data.observations.slice(-500);this.save();}
-  addDecision(item){this.data.decisions.push(item);this.data.decisions=this.data.decisions.slice(-200);this.save();}
+  save(){this.#commit();}
+  addObservation(item){this.#commit(data=>{data.observations=[...data.observations,item].slice(-500);});}
+  addDecision(item){this.#commit(data=>{data.decisions=[...data.decisions,item].slice(-200);});}
   addDecisionOnce(item){
-    if(this.data.decisions.some(x=>x.id===item.id))return false;
-    if(item.slotKey){
-      const current=this.data.decisions.filter(x=>x.slotKey===item.slotKey&&!x.supersededBy).at(-1);
-      // Kleine prijsverschillen leveren geen nieuwe versie van hetzelfde voorstel op.
-      if(current&&Math.abs(current.expectedCostEur-item.expectedCostEur)<0.1)return false;
-      if(current)current.supersededBy=item.id;
-    }
-    this.addDecision(item);return true;
+    return this.#commit(data=>{
+      if(data.decisions.some(x=>x.id===item.id))return false;
+      if(item.slotKey){
+        const current=data.decisions.filter(x=>x.slotKey===item.slotKey&&!x.supersededBy).at(-1);
+        // Kleine prijsverschillen leveren geen nieuwe versie van hetzelfde voorstel op.
+        if(current&&Math.abs(current.expectedCostEur-item.expectedCostEur)<0.1)return false;
+        if(current)current.supersededBy=item.id;
+      }
+      data.decisions=[...data.decisions,item].slice(-200);
+      return true;
+    });
   }
-  addOutcome(item){if(this.data.outcomes.some(x=>x.id===item.id))return false;this.data.outcomes.push(item);this.data.outcomes=this.data.outcomes.slice(-200);this.save();return true;}
-  review(id,choice,at=Date.now()){
-    this.mergeApprovals();
-    const record=approvalEngine.review(this.data,id,choice,at);this.save();return record;
+  addOutcome(item){
+    return this.#commit(data=>{
+      if(data.outcomes.some(x=>x.id===item.id))return false;
+      data.outcomes=[...data.outcomes,item].slice(-200);return true;
+    });
   }
-}
-function acquireLock(stateFile){
-  const file=path.resolve(stateFile)+'.lock';
-  fs.mkdirSync(path.dirname(file),{recursive:true});
-  for(let attempt=0;attempt<2;attempt++){
-    try{
-      const handle=fs.openSync(file,'wx',0o600);
-      fs.writeFileSync(handle,String(process.pid));fs.closeSync(handle);
-      let released=false;
-      return ()=>{if(released)return;released=true;try{if(fs.readFileSync(file,'utf8')===String(process.pid))fs.unlinkSync(file);}catch(error){if(error.code!=='ENOENT')throw error;}};
-    }catch(error){
-      if(error.code!=='EEXIST')throw error;
-      let pid=null;try{pid=Number(fs.readFileSync(file,'utf8'));}catch(_){}
-      if(!Number.isInteger(pid)||pid<=0)throw Error('Agent lock is held');
-      if(Number.isInteger(pid)&&pid>0){try{process.kill(pid,0);throw Error(`Agent already running (PID ${pid})`);}catch(e){if(e.code!=='ESRCH')throw e;}}
-      if(attempt===1)throw Error('Agent lock is held');
-      try{fs.unlinkSync(file);}catch(e){if(e.code!=='ENOENT')throw e;}
-    }
+  // Een beoordeling schrijft uitsluitend de beoordeling: de rest van het bestand blijft zoals op schijf.
+  review(id,choice,at=Date.now(),options={}){
+    return withLock(this.file+'.txn',assertOwned=>{
+      const data=this.#read()?.data??this.data;
+      const before=data.approvals.length;
+      const record=approvalEngine.review(data,id,choice,at,options);
+      if(data.approvals.length!==before){assertOwned();writeJsonAtomic(this.file,data);}
+      if(this.data&&this.data!==data){this.data.approvals=data.approvals;this.data.decisions=data.decisions;}
+      return record;
+    });
   }
 }
+// Eén service per statebestand; een levende eigenaar wordt nooit verdrongen.
+function acquireLock(stateFile){return acquire(path.resolve(stateFile)+'.lock').release;}
 class HomeAssistantReader{
-  constructor(url,token,fetcher=fetch,{timeoutMs=20000,retryDelayMs=1000}={}){this.url=url.replace(/\/$/,'');this.token=token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
-  // Recorderhistorie, uitsluitend GET. Eén dag per aanvraag.
-  async history(entityIds,start,end){
+  constructor(url,token,fetcher=fetch,{timeoutMs=20000,retryDelayMs=1000}={}){this.url=url.replace(/\/$/,'');this.token=typeof token==='string'?token.trim():token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
+  #check(){
     if(!this.token)throw Error('HA_TOKEN is required');
-    const query=new URLSearchParams({filter_entity_id:entityIds.join(','),end_time:new Date(end).toISOString()});
-    const response=await this.fetcher(`${this.url}/api/history/period/${encodeURIComponent(new Date(start).toISOString())}?${query}&minimal_response&no_attributes`,{method:'GET',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(this.timeoutMs*3)});
-    if(!response.ok)throw Error(`Home Assistant HTTP ${response.status}`);
-    const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid HA history response');
-    return rows.filter(Array.isArray);
+    // Een token met spaties of regeleinden zou letterlijk in de foutmelding van de HTTP-laag belanden.
+    if(!/^[\x21-\x7e]+$/.test(this.token))throw Error('HA_TOKEN contains invalid characters');
+  }
+  // Uitsluitend GET, en nooit een doorverwijzing volgen: het token gaat alleen naar het ingestelde adres.
+  #get(url,timeoutMs){return this.fetcher(url,{method:'GET',redirect:'manual',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(timeoutMs)});}
+  #clean(error){
+    const message=String(error?.message||error).split(this.token).join('[token]').replace(/Bearer\s+\S+/g,'Bearer [token]');
+    return Object.assign(Error(message),{name:error?.name||'Error'});
+  }
+  async #rows(response,label){
+    let rows;try{rows=await response.json();}catch{throw Error(`Invalid HA ${label} response`);}
+    if(!Array.isArray(rows))throw Error(`Invalid HA ${label} response`);
+    return rows;
+  }
+  // Recorderhistorie. Eén dag per aanvraag.
+  async history(entityIds,start,end){
+    this.#check();
+    try{
+      const query=new URLSearchParams({filter_entity_id:entityIds.join(','),end_time:new Date(end).toISOString()});
+      const response=await this.#get(`${this.url}/api/history/period/${encodeURIComponent(new Date(start).toISOString())}?${query}&minimal_response&no_attributes`,this.timeoutMs*3);
+      if(!response.ok)throw Error(`Home Assistant HTTP ${response.status}`);
+      return (await this.#rows(response,'history')).filter(Array.isArray);
+    }catch(error){throw this.#clean(error);}
   }
   async states(){
-    if(!this.token)throw Error('HA_TOKEN is required');
+    this.#check();
     for(let attempt=0;attempt<2;attempt++){
       try{
-        const response=await this.fetcher(`${this.url}/api/states`,{method:'GET',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(this.timeoutMs)});
+        const response=await this.#get(`${this.url}/api/states`,this.timeoutMs);
         if(!response.ok){
           if(attempt===0&&[502,503,504].includes(response.status)){await new Promise(resolve=>setTimeout(resolve,this.retryDelayMs));continue;}
           throw Error(`Home Assistant HTTP ${response.status}`);
         }
-        const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid HA states response');
+        const rows=await this.#rows(response,'states');
         return Object.fromEntries(rows.filter(x=>x&&typeof x.entity_id==='string').map(x=>[x.entity_id,x]));
       }catch(error){
-        if(attempt===1||!(error.name==='AbortError'||error.name==='TimeoutError'||error instanceof TypeError))throw error;
+        if(attempt===1||!(error.name==='AbortError'||error.name==='TimeoutError'||error instanceof TypeError))throw this.#clean(error);
         await new Promise(resolve=>setTimeout(resolve,this.retryDelayMs));
       }
     }
@@ -194,7 +261,7 @@ class EnergyAgent{
       const states=snapshot||await this.tools.invoke('ha.states');
       const result=analyze(states,this.config,this.clock());
       const {estimateCosts,compareCharging}=require('./planning.cjs');
-      result.forecast=estimateCosts({electricityMonth:result.costs.electricityMonth,gasMonth:result.costs.gasMonth,fixedMonthly:this.config.fixedMonthlyEur,target:this.config.monthlyTargetEur,asOf:this.clock()});
+      result.forecast=estimateCosts({electricityMonth:result.costs.electricityMonth,gasMonth:result.costs.gasMonth,fixedMonthly:this.config.fixedCostsIncludedInSensors?0:this.config.fixedMonthlyEur,target:this.config.monthlyTargetEur,asOf:this.clock()});
       if(this.config.features.chargingAdvice&&this.config.chargingScenario){
         try{result.charging=compareCharging(this.config.chargingScenario);}
         catch(error){result.charging={kind:'unavailable',reason:error.message};}
@@ -224,7 +291,7 @@ class EnergyAgent{
     part('chargingPlan',()=>require('./energy/charging.cjs').planSessions({priceEntity:states[this.config.entities.price],settings:this.config.charging,solar:result.patterns?.solar,now}));
     part('monthForecast',()=>{
       const {historyForecast,trackAccuracy}=require('./energy/forecast.cjs'),{dateKey}=require('./energy/time.cjs');
-      const forecast=historyForecast({history:this.history,costs:result.costs,now,target:this.config.monthlyTargetEur,fixedMonthly:this.config.fixedMonthlyEur});
+      const forecast=historyForecast({history:this.history,costs:result.costs,now,target:this.config.monthlyTargetEur,fixedMonthly:this.config.fixedMonthlyEur,fixedIncluded:this.config.fixedCostsIncludedInSensors===true});
       forecast.accuracy=trackAccuracy(this.store.data.memory,forecast,this.history,now,dateKey(now).slice(0,7));
       return forecast;
     });

@@ -45,7 +45,7 @@ test('price attribute parsing matches the card exactly',()=>{
     {attributes:{unit_of_measurement:'ct/kWh',prices:[{from:'2026-12-12T12:00:00Z',amount:25},{from:'bad',amount:3},{from:'2026-12-12T13:00:00Z',amount:99999}]}}
   ])assert.deepEqual(entries(entity),JSON.parse(JSON.stringify(ctx.x({states:{p:entity}},'p'))));
 });
-const priceEntity=(start,prices,step=HOUR)=>({attributes:{unit_of_measurement:'€/kWh',forecast:prices.map((p,i)=>({start:iso(start+i*step),price:p}))}});
+const priceEntity=(start,prices,step=HOUR)=>({state:String(prices[0]),last_updated:iso(start),attributes:{unit_of_measurement:'€/kWh',forecast:prices.map((p,i)=>({start:iso(start+i*step),price:p}))}});
 test('price slots keep gaps, clip the running slot and need at least two points',()=>{
   const slots=priceSlots(priceEntity(now-1800000,[0.2,0.3,0.1]),now);
   assert.equal(slots[0].durationMinutes,30);assert.equal(slots.length,3);
@@ -132,7 +132,8 @@ function costHistory(value){
 test('month forecast adds typical days to the measured month and is honest about gas',()=>{
   const base={history:costHistory(4),now,target:200};
   const full=historyForecast({...base,costs:{electricityMonth:48,gasMonth:12}});
-  assert.ok(Math.abs(full.monthlyForecast-(48+19*4+12*31/12))<1e-9);
+  // ENERGY-05: de rest van vandaag telt mee en gas schaalt met de verstreken tijd (13:00 lokaal op de 12e).
+  assert.ok(Math.abs(full.monthlyForecast-(48+(19+11/24)*4+12*31/(11+13/24)))<1e-9);
   assert.equal(full.status,'on_track');
   const noGas=historyForecast({...base,costs:{electricityMonth:48,gasMonth:null}});
   assert.equal(noGas.quality,'lower_bound');assert.equal(noGas.status,'unknown');
@@ -142,9 +143,11 @@ test('month forecast adds typical days to the measured month and is honest about
 });
 test('forecast accuracy is recorded once and compared after the month',()=>{
   const state={},history=memory();
-  trackAccuracy(state,{monthlyForecast:150,quality:'indicative'},history,now,'2026-12');
+  // ENERGY-06: een voorspelling legt haar kostendelen vast; de realisatie moet tot het einde van de maand lopen.
+  trackAccuracy(state,{monthlyForecast:150,quality:'indicative',components:['electricity','gas'],fixedEur:0},history,now,'2026-12');
   trackAccuracy(state,{monthlyForecast:999,quality:'indicative'},history,now+DAY,'2026-12');
-  history.data.months['2026-12']={electricityMonth:120,gasMonth:40};
+  const monthEnd='2026-12-31T22:45:00Z';
+  history.data.months['2026-12']={electricityMonth:120,gasMonth:40,electricityMonthAt:monthEnd,gasMonthAt:monthEnd};
   const [entry]=trackAccuracy(state,{},history,now+31*DAY,'2027-01');
   assert.equal(entry.forecastEur,150);assert.equal(entry.actualEur,160);
 });
@@ -203,7 +206,8 @@ test('agent builds history, plan and proposals end to end and survives restart a
     const entities={net:'sensor.net',charger:'sensor.charger',price:'sensor.price',electricityCostMonth:'sensor.month'};
     const config=validateConfig({homeAssistantUrl:'http://ha',entities,charging:{enabled:true,maxChargeKw:8},historyBackfillDays:2});
     const states=()=>Object.fromEntries(Object.entries({'sensor.net':['1200','W'],'sensor.charger':['0','W'],'sensor.price':['0.31','€/kWh'],'sensor.month':['90','€']}).map(([id,[state,unit]])=>[id,{state,last_updated:iso(clock),attributes:{unit_of_measurement:unit,...(id==='sensor.price'?priceEntity(clock,Array.from({length:30},(_,i)=>i%5?0.3:0.1)).attributes:{})}}]));
-    const reader={states:async()=>{if(fail)throw Error('offline');return states();},history:async(ids,start)=>{historyCalls++;return [[{entity_id:'sensor.net',state:'800',last_changed:iso(start)}]];}};
+    const reader={states:async()=>{if(fail)throw Error('offline');return states();},// ENERGY-03: een P1-meter meldt voortdurend; één meting per dag zou een gat zijn.
+      history:async(ids,start,end)=>{historyCalls++;return [Array.from({length:Math.floor((end-start)/900000)},(_,i)=>({entity_id:'sensor.net',state:String(800+i%3),last_changed:iso(start+i*900000+1000)}))];}};
     const make=()=>{const store=new JsonStore(path.join(dir,'state.json'));store.load();return new EnergyAgent({config,reader,store,clock:()=>clock,logger:{error(){}}});};
     let agent=make();
     const result=await agent.run();

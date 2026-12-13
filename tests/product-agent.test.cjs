@@ -44,7 +44,7 @@ test('report lists head, pulls, release, status and actions',async()=>{
   try{
     const {text}=await new ProductAgent({config:config(dir),reader:fixtures().reader,clock:()=>now}).run();
     assert.match(text,/HEAD `aaaaaaa` op `main`/);
-    assert.match(text,/#5 Een fix — 20 d/);
+    assert.match(text,/#5 «Een fix» — 20 d/);
     assert.match(text,/beoordelen, oudste eerst: #5/);
     assert.match(text,/niet bijgewerkt/);
     assert.match(text,/loopt ≥ 14 dagen achter/);

@@ -27,7 +27,7 @@ function client(){
   const fill=(id,...nodes)=>$(id).replaceChildren(...nodes.filter(Boolean));
   const list=(id,rows,render,empty)=>fill(id,...(rows.length?rows.map(row=>{const li=el('li');li.append(...render(row).filter(Boolean));return li;}):[el('li',empty,'muted')]));
   const stat=(label,value)=>{const d=el('div',null,'stat');d.append(el('small',label),el('b',value));return d;};
-  const reviews={open:'Wacht op beoordeling',approved:'Goedgekeurd (alleen vastgelegd)',rejected:'Afgewezen',later:'Later bekijken',expired:'Verlopen'};
+  const reviews={open:'Wacht op beoordeling',approved:'Goedgekeurd (alleen vastgelegd)',rejected:'Afgewezen',later:'Later bekijken',expired:'Verlopen',superseded:'Vervangen'};
 
   function bars(id,values,label){
     const ns='http://www.w3.org/2000/svg',known=(values||[]).filter(ok);
@@ -37,11 +37,16 @@ function client(){
     values.forEach((v,i)=>{const r=document.createElementNS(ns,'rect'),h=ok(v)?Math.max(1,v/max*92):1;r.setAttribute('x',i*10+1);r.setAttribute('width',8);r.setAttribute('y',96-h);r.setAttribute('height',h);r.setAttribute('rx',2);r.setAttribute('fill',ok(v)?'#5fe0ad':'#1f4b58');svg.append(r);});
     fill(id,svg,el('small','0 – 23 uur · hoogste '+num(max,'W')));
   }
-  async function review(id,choice){
+  async function review(id,choice,version){
     try{
-      const r=await fetch('approvals',{method:'POST',headers:{'content-type':'application/json','x-energy-agent':'review'},body:JSON.stringify({id,choice})});
+      const r=await fetch('approvals',{method:'POST',headers:{'content-type':'application/json','x-energy-agent':'review'},body:JSON.stringify({id,choice,version})});
       if(!r.ok)throw Error((await r.json()).error||r.status);
-    }catch(error){$('notice').textContent='Beoordelen mislukt: '+error.message;}
+    }catch(error){
+      const changed=/superseded|changed|expired|version/i.test(error.message);
+      await refresh();
+      $('notice').textContent=changed?'Dit voorstel is ondertussen gewijzigd of verlopen. Bekijk het actuele voorstel.':'Beoordelen mislukt: '+error.message;
+      return;
+    }
     refresh();
   }
   function render(d){
@@ -73,7 +78,7 @@ function client(){
     list('advice',(d.advice||[]).slice().reverse(),a=>{
       const parts=[el('b',a.title||'Advies'),el('span',a.reason||''),el('div',a.action||'','muted'),el('small',reviews[a.review]||'')];
       if(d.approvalsEnabled&&(a.review==='open'||a.review==='later')){const box=el('div',null,'actions');
-        for(const [choice,label] of [['approved','Goedkeuren'],['rejected','Afwijzen'],['later','Later']]){const b=el('button',label);b.type='button';b.onclick=()=>review(a.id,choice);box.append(b);}
+        for(const [choice,label] of [['approved','Goedkeuren'],['rejected','Afwijzen'],['later','Later']]){const b=el('button',label);b.type='button';b.onclick=()=>review(a.id,choice,a.version);box.append(b);}
         parts.push(box);}
       return parts;},'Geen openstaande voorstellen.');
     bars('profile',patterns.houseProfile,'Gebruikelijk huisverbruik per uur');

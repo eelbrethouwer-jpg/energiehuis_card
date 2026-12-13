@@ -1,0 +1,366 @@
+✖ ENERGY-01 an unavailable or unknown price sensor gives no charging advice despite old forecast attributes (10.0086ms)
+✖ ENERGY-01 missing, old or future price timestamps give no advice; an hourly tariff stays valid longer (1.345ms)
+✖ ENERGY-02 the last valid cost wins: falling and negative day costs are kept (2.5478ms)
+✖ ENERGY-02 an older measurement never overwrites a newer one and belongs to its own day (1.0376ms)
+✖ ENERGY-02 physical counters reject negative values and mid-day drops, but accept a late midnight reset (0.7678ms)
+✔ ENERGY-02 existing day values are not rewritten on load (8.7898ms)
+✖ ENERGY-03 one power measurement followed by twelve silent hours is not twelve hours of consumption (1.6618ms)
+✖ ENERGY-03 a constant value is kept while the recorder is demonstrably alive, and unknown ends it (1.3684ms)
+✖ ENERGY-03 a gap in all series stays unknown and live measurements are never overwritten (1.0634ms)
+✖ ENERGY-03 a value is not carried across day chunks without data (1.0643ms)
+✖ ENERGY-04 a partial slot reports its real charging time and only the solar of that time (0.7095ms)
+✖ ENERGY-04 energy is conserved across grid, solar, losses and battery for 30 and 40 kWh (0.7123ms)
+✖ ENERGY-04 quarter slots and a block ending in a partial slot give consistent times (0.7122ms)
+✔ ENERGY-04 the greedy choice matches an exhaustive search for small cases (20.0801ms)
+✖ ENERGY-09 a replaced, expired or changed proposal cannot be approved (47.5998ms)
+✖ ENERGY-09 a stale browser screen gets a clear refusal and the current version is accepted (189.5669ms)
+✖ ENERGY-10 only safe Home Assistant addresses are accepted (1.4485ms)
+✖ ENERGY-10 the token is never sent to a redirect target and only GET is used (32.3806ms)
+✖ ENERGY-10 a malformed token or a chatty server error never puts the token in a message (1.6871ms)
+✖ ENERGY-10 cross-site browser requests are refused and approvals stay off by default (14.0373ms)
+✔ ENERGY-10 the packaged app writes no token to disk (1.871ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 3
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 612.6425
+
+✖ failing tests:
+
+test at tests\remediation-energy.test.cjs:27:1
+✖ ENERGY-01 an unavailable or unknown price sensor gives no charging advice despite old forecast attributes (10.0086ms)
+  AssertionError [ERR_ASSERTION]: unavailable
+  + actual - expected
+  
+  + 'ready'
+  - 'uncertain_prices'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:30:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'ready',
+    expected: 'uncertain_prices',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:33:1
+✖ ENERGY-01 missing, old or future price timestamps give no advice; an hourly tariff stays valid longer (1.345ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'ready'
+  - 'uncertain_prices'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:34:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ready',
+    expected: 'uncertain_prices',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:44:1
+✖ ENERGY-02 the last valid cost wins: falling and negative day costs are kept (2.5478ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  4 !== 1.5
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:47:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 1.5,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:53:1
+✖ ENERGY-02 an older measurement never overwrites a newer one and belongs to its own day (1.0376ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  9 !== 2
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:57:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:65:1
+✖ ENERGY-02 physical counters reject negative values and mid-day drops, but accept a late midnight reset (0.7678ms)
+  AssertionError [ERR_ASSERTION]: late reset after midnight
+  
+  12 !== 0
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:69:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 12,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:94:1
+✖ ENERGY-03 one power measurement followed by twelve silent hours is not twelve hours of consumption (1.6618ms)
+  AssertionError [ERR_ASSERTION]: quarters filled: 48
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:96:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:98:1
+✖ ENERGY-03 a constant value is kept while the recorder is demonstrably alive, and unknown ends it (1.3684ms)
+  AssertionError [ERR_ASSERTION]: origin not recorded
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:103:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:105:1
+✖ ENERGY-03 a gap in all series stays unknown and live measurements are never overwritten (1.0634ms)
+  AssertionError [ERR_ASSERTION]: gap was filled
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:110:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:112:1
+✖ ENERGY-03 a value is not carried across day chunks without data (1.0643ms)
+  AssertionError [ERR_ASSERTION]: 92
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:114:10)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:119:1
+✖ ENERGY-04 a partial slot reports its real charging time and only the solar of that time (0.7095ms)
+  AssertionError [ERR_ASSERTION]: minutes undefined != 16.666666666666668
+      at close (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:21:31)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:122:3)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:127:1
+✖ ENERGY-04 energy is conserved across grid, solar, losses and battery for 30 and 40 kWh (0.7123ms)
+  AssertionError [ERR_ASSERTION]: time NaN != 33.333333333333336
+      at close (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:21:31)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:134:5)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:138:1
+✖ ENERGY-04 quarter slots and a block ending in a partial slot give consistent times (0.7122ms)
+  AssertionError [ERR_ASSERTION]:  NaN != 27.777777777777775
+      at close (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:21:31)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:141:3)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:169:1
+✖ ENERGY-09 a replaced, expired or changed proposal cannot be approved (47.5998ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:173:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /superseded/i,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:181:1
+✖ ENERGY-09 a stale browser screen gets a clear refusal and the current version is accepted (189.5669ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 409
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:196:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:206:1
+✖ ENERGY-10 only safe Home Assistant addresses are accepted (1.4485ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception: http://ha.example.com
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:208:193)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:211:1
+✖ ENERGY-10 the token is never sent to a redirect target and only GET is used (32.3806ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:219:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:224:1
+✖ ENERGY-10 a malformed token or a chatty server error never puts the token in a message (1.6871ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: request with Bearer fictief-geheim-456 failed
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:227:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: request with Bearer fictief-geheim-456 failed
+        at HomeAssistantReader.failing [as fetcher] (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:226:33)
+        at HomeAssistantReader.states (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\lib.cjs:191:35)
+        at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:227:101)
+        at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+        at Test.run (node:internal/test_runner/test:1447:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+        at Test.postRun (node:internal/test_runner/test:1587:19)
+        at Test.run (node:internal/test_runner/test:1512:12)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\remediation-energy.test.cjs:234:1
+✖ ENERGY-10 cross-site browser requests are refused and approvals stay off by default (14.0373ms)
+  AssertionError [ERR_ASSERTION]: ingress=false
+  
+  200 !== 403
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-energy.test.cjs:241:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 403,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

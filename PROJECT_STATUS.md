@@ -1,5 +1,15 @@
 # PROJECT_STATUS — Energiehuis
 
+## Herstel agentprogramma — 13 december 2026 · REVIEW_READY, niet gemerged
+
+- **Basis:** `main` `3fd4d3f`; kandidaat `fix/agents-r7-integration`.
+- **Gebouwd:** herstel van 27 reviewbevindingen (Energy 0.2.1, Product 0.1.1, Quality 0.2.0; Pitmaster 0.1.1 in `bbq_planner_card`). HACS-kaart ongewijzigd.
+- **Automatisch getest:** 718 tests, 0 mislukt (UTC: 2 zomertijdtests overgeslagen; Amsterdam: geen).
+- **Niet getest:** echte Home Assistant, iPhone, MEATER, Docker, browsersuites, TestLab.
+- **Gepubliceerd:** niets. Details: `docs/agents/HANDOVER.md`.
+
+---
+
 ## Energy Agent 0.2.0 — 13 december 2026 · gemerged (PR #110)
 
 - **Basis:** `main` `7524b86`.

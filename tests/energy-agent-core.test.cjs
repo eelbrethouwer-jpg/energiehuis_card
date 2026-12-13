@@ -141,7 +141,10 @@ async function serve(options){
   await new Promise(resolve=>server.once('listening',resolve));
   return {store,base:`http://127.0.0.1:${server.address().port}`,close:async()=>{await new Promise(resolve=>server.close(resolve));clean(dir);}};
 }
-const post=(base,headers,body={id:'p1',choice:'approved'})=>fetch(base+'/approvals',{method:'POST',headers,body:typeof body==='string'?body:JSON.stringify(body)});
+const post=async(base,headers,body={id:'p1',choice:'approved'})=>{
+  if(typeof body!=='string'){const current=(await (await fetch(base+'/status')).json()).advice.find(x=>x.id===body.id);body={...body,version:current?.version??'onbekend'};}
+  return fetch(base+'/approvals',{method:'POST',headers,body:typeof body==='string'?body:JSON.stringify(body)});
+};
 const good={'content-type':'application/json','x-energy-agent':'review'};
 
 test('loopback status refuses a foreign Host header',async()=>{
@@ -167,7 +170,10 @@ test('enabled approval endpoint rejects cross-site shapes and duplicates, and on
     assert.equal((await post(s.base,good,'{oops')).status,409);
     assert.equal(s.store.data.approvals.length,0);
     assert.equal((await post(s.base,good)).status,200);
-    assert.equal((await post(s.base,good)).status,409);
+    // CORE-01: herhalen is idempotent (geen tweede record); omkeren wordt geweigerd.
+    assert.equal((await post(s.base,good)).status,200);
+    assert.equal(s.store.data.approvals.length,1);
+    assert.equal((await post(s.base,good,{id:'p1',choice:'rejected'})).status,409);
     const status=await (await fetch(s.base+'/status')).json();
     assert.equal(status.advice[0].review,'approved');assert.equal(status.approvalsEnabled,true);
   }finally{await s.close();}

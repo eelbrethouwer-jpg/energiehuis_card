@@ -4,15 +4,25 @@ const path=require('node:path');
 const {QualityAgent,validateConfig}=require('./agent.cjs');
 const {Scheduler}=require('../core/scheduler.cjs');
 const {acquireLock}=require('../lib.cjs');
-const args=process.argv.slice(2),force=args.includes('--force');
-const [command='once',configArg,only]=args.filter(a=>a!=='--force');
+const {attest,createAdapter}=require('./isolation.cjs');
+const args=process.argv.slice(2),force=args.includes('--force'),hostExecution=args.includes('--without-isolation');
+const [command='once',configArg,only]=args.filter(a=>!a.startsWith('--'));
 (async()=>{
-  if(!['once','start'].includes(command))throw Error('Usage: node agent/quality/run.cjs [once|start] [config.json] [repository] [--force]');
+  if(!['once','start','verify'].includes(command))throw Error('Usage: node agent/quality/run.cjs [once|start|verify] [config.json] [repository] [--force] [--without-isolation]');
   const file=path.resolve(configArg||path.join(__dirname,'config.example.json'));
   const config=validateConfig(JSON.parse(fs.readFileSync(file,'utf8')));
   config.stateDir=path.resolve(path.dirname(file),config.stateDir);
+  if(command==='verify'){
+    const proof=await attest(createAdapter(config.isolation));
+    console.log(JSON.stringify(proof,null,2));
+    if(!proof.ok)process.exitCode=2;
+    return;
+  }
+  if(command==='start'&&hostExecution)throw Error('--without-isolation is alleen toegestaan bij once');
   if(command==='start'&&config.allowUnattended!==true)throw Error('Onbeheerd testen staat uit. Zet allowUnattended alleen aan na toestemming: dit voert nieuwe code automatisch uit.');
-  const agent=new QualityAgent({config});
+  const agent=new QualityAgent({config,hostExecution,unattended:command==='start'});
+  // Vóór het plannen al stoppen als onbeheerd draaien niet veilig kan.
+  if(command==='start')await agent.gate();
   const release=acquireLock(agent.stateFile);
   const names=only?[only]:config.repositories.map(r=>r.name);
   const sweep=async()=>{
