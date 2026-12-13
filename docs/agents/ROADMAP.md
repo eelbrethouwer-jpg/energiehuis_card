@@ -51,7 +51,7 @@ Voor alle agents: privacy = gegevens blijven lokaal/in de eigen repository, geen
 - **Toegestaan:** adviseren, eigen parameters kalibreren binnen vaste grenzen. **Goedkeuring:** meldingen via HA, recepten wijzigen. Geen apparaatsturing; geen voedselveiligheidsoordeel.
 - **Privacy:** sessiedata lokaal. **Acceptatie:** ETA-fout gemeten tegen minstens 5 bereidingen; verouderde MEATER-waarde geeft geen advies.
 - **Tests:** bestaande fixtures, sensor-uitval, herstart midden in sessie. **KPI's:** serveertijdafwijking in minuten.
-- **Releases:** 0.1 sessiewachter alleen-lezen · 0.2 leren van beoordelingen.
+- **Releases:** 0.1 sessiewachter alleen-lezen (gebouwd in `bbq_planner_card`, `agent/pitmaster/`) · 0.2 leren van beoordelingen.
 
 ## 5. Innovation Agent (niveau 4)
 - **Architectuur:** Python-pijplijn met geplande publicatie en statische site.
