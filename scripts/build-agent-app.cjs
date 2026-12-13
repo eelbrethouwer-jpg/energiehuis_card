@@ -7,8 +7,8 @@ const target=path.join(root,'energy_agent_app','runtime');
 // Alle runtimebestanden, inclusief core/ en energy/. CRLF-checkouts worden als LF vergeleken en geschreven.
 const list=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?list(path.join(dir,e.name)):e.name.endsWith('.cjs')?[path.join(dir,e.name)]:[]);
 const lf=file=>fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n');
-// Alleen de Energy-runtime; andere agents (zoals product/) horen niet in deze app.
-const files=list(source).map(f=>path.relative(source,f)).filter(f=>!f.startsWith('product'+path.sep)).sort();
+// Alleen de Energy-runtime (hoofdbestanden, core/ en energy/); andere agents horen niet in deze app.
+const files=list(source).map(f=>path.relative(source,f)).filter(f=>!f.includes(path.sep)||/^(core|energy)[\\/]/.test(f)).sort();
 const check=process.argv.includes('--check');
 let mismatch=false;
 for(const file of files){

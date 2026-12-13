@@ -35,6 +35,9 @@ Regels: onbekend of verouderd is nooit nul; zonder ingesteld laadvermogen geen p
 ## Product (`agent/product/`)
 `github` (alleen GET) · `report` (deterministisch, onvertrouwde tekst onschadelijk) · `agent` (niveau 4: eigen bestanden schrijven) · `run`. Gebruikt opslag, policy, audit en scheduler uit `core/`.
 
+## Quality (`agent/quality/`)
+`process` (zonder shell, geschoonde omgeving, tijdslimiet) · `verdict` (GO/NO_GO/INCOMPLETE) · `agent` (niveau 4: exacte commit in wegwerpmap, lokaal bewijs) · `run`. Geen sandbox en geen schrijfpad naar GitHub. Onbeheerd draaien staat uit (`allowUnattended`).
+
 ## Hergebruik door een volgende agent
 
 `core/` kopiëren of importeren, een eigen `AGENTS`-niveau staat al in `policy.cjs`. Een apart pakket komt pas als twee agents dezelfde code in twee repositories gebruiken.
