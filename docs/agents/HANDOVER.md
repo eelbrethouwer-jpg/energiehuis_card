@@ -31,6 +31,11 @@ Punt 1 en 2: **akkoord** (eigenaar, 13-12-2026). Punt 3 en 4 staan open.
 3. Na installatie eventueel `approvals_ui` aanzetten.
 4. Later: meldingen of laadsturing vragen HA-schrijfrechten.
 
+## Quality Agent 0.1
+Branch `feature/quality-agent-v01` vanaf `main` `7524b86`, los van de Product-branch (beide wijzigen `scripts/build-agent-app.cjs` en de docs: de tweede merge kan een conflict geven). `agent/quality/`, `tests/quality-agent.test.cjs`. Niet ingepland. Browsersuites zitten niet in de standaardconfiguratie.
+
+Let op: vanuit Git Bash op Windows bereikt alleen `TZ=UTC` Node. Eerdere lokale Amsterdam-runs draaiden in de tijdzone van de pc, met één overgeslagen zomertijdtest.
+
 ## Eerstvolgende opdracht
 Na merge: installeer 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna Product Agent 0.1 (alleen-lezen weekrapport) op `agent/core`.
 

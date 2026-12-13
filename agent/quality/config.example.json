@@ -1,0 +1,18 @@
+{
+  "stateDir": "./output",
+  "allowUnattended": false,
+  "repositories": [
+    {
+      "name": "energiehuis_card",
+      "github": "eelbrethouwer-jpg/energiehuis_card",
+      "ref": "main",
+      "commands": [
+        { "id": "bundle", "argv": ["node", "scripts/build.cjs", "--check"] },
+        { "id": "app-runtime", "argv": ["node", "scripts/build-agent-app.cjs", "--check"] },
+        { "id": "syntax", "argv": ["node", "--check", "energiehuis-card.js"] },
+        { "id": "tests-utc", "kind": "node-test", "argv": ["node", "--test", "tests/*.test.cjs"], "env": { "TZ": "UTC" } },
+        { "id": "tests-amsterdam", "kind": "node-test", "argv": ["node", "--test", "tests/*.test.cjs"], "env": { "TZ": "Europe/Amsterdam" } }
+      ]
+    }
+  ]
+}

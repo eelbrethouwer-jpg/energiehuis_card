@@ -11,3 +11,4 @@
 | D7 | 13-12-2026 | Mediaan/MAD in plaats van een model. | Uitlegbaar en deterministisch. |
 | D8 | 13-12-2026 | Detailroadmap van privé-apps blijft algemeen in deze publieke repository. | Privacy en beveiliging. |
 | D9 | 13-12-2026 | Eerder besluit behouden: standaard maanddoel in de app-opties is geen persoonlijk bedrag. | Eigen doel stelt de eigenaar in. |
+| D10 | 13-12-2026 | Quality Agent test onbeheerd niets tot de eigenaar akkoord geeft; wisselvallig telt niet als geslaagd; geen TestLab-koppeling. | Nieuwe commits automatisch testen voert vreemde code uit op de pc. |
