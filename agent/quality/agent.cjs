@@ -4,16 +4,20 @@
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
+const crypto=require('node:crypto');
 const {writeJsonAtomic,loadState,list}=require('../core/store.cjs');
 const {ToolRegistry}=require('../core/policy.cjs');
 const {AuditLog}=require('../core/audit.cjs');
 const processRunner=require('./process.cjs');
 const {redact}=processRunner;
-const {commandVerdict,overall,RULES_VERSION}=require('./verdict.cjs');
+const {commandVerdict,reporterArgs,overall,RULES_VERSION}=require('./verdict.cjs');
 const {validateIsolation,createAdapter,attest,IsolationError}=require('./isolation.cjs');
 
 const NAME=/^[A-Za-z0-9_.-]+$/,SLUG=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,REF=/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/,ENV_KEY=/^[A-Z][A-Z0-9_]*$/;
 const SECRET_KEY=/TOKEN|SECRET|PASSWORD|KEY|CREDENTIAL/;
+// Alles wat naar schijf gaat, loopt hierdoor.
+const scrub=v=>typeof v==='string'?redact(v):Array.isArray(v)?v.map(scrub):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,scrub(x)])):v;
+const hash=text=>crypto.createHash('sha256').update(text).digest('hex');
 function validateConfig(raw){
   const c={stateDir:'./output',allowUnattended:false,...raw};
   c.isolation=validateIsolation(c.isolation);
@@ -34,12 +38,16 @@ function validateConfig(raw){
       ids.add(k.id);
       if(!Array.isArray(k.argv)||!k.argv.length||k.argv.some(a=>typeof a!=='string'||!a))throw Error(`${r.name}/${k.id}: argv must be a list of strings`);
       const env=k.env||{};
-      for(const [key,value] of Object.entries(env))if(!ENV_KEY.test(key)||SECRET_KEY.test(key)||typeof value!=='string')throw Error(`${r.name}/${k.id}: env may not carry secrets`);
+      for(const [key,value] of Object.entries(env))if(!ENV_KEY.test(key)||SECRET_KEY.test(key)||typeof value!=='string'||redact(value)!==value)throw Error(`${r.name}/${k.id}: env may not carry secrets`);
+      if(k.argv.some(a=>redact(a)!==a))throw Error(`${r.name}/${k.id}: argv may not carry secrets`);
+      const requiredTests=k.requiredTests??[];
+      if(!Array.isArray(requiredTests)||requiredTests.some(n=>typeof n!=='string'||!n))throw Error(`${r.name}/${k.id}: requiredTests must be a list of test names`);
+      if(requiredTests.length&&!reporterArgs({argv:k.argv,kind:k.kind},'x'))throw Error(`${r.name}/${k.id}: requiredTests needs kind node-test with node --test`);
       const timeoutSeconds=k.timeoutSeconds??600;
       if(!Number.isFinite(timeoutSeconds)||timeoutSeconds<=0||timeoutSeconds>3600)throw Error(`${r.name}/${k.id}: timeoutSeconds must be 1..3600`);
       const allowedSkips=k.allowedSkips??0,minTests=k.minTests??0;
       for(const n of [allowedSkips,minTests])if(!Number.isInteger(n)||n<0)throw Error(`${r.name}/${k.id}: allowedSkips and minTests must be 0 or higher`);
-      return {id:k.id,argv:k.argv,env,timeoutSeconds,kind:k.kind||'exit',requiresFile:k.requiresFile||null,allowedSkips,minTests};
+      return {id:k.id,argv:k.argv,env,timeoutSeconds,kind:k.kind||'exit',requiresFile:k.requiresFile||null,allowedSkips,minTests,requiredTests};
     });
     return {...r,ref,commands};
   });
@@ -55,6 +63,11 @@ class QualityAgent{
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'quality-state.json');
     const result=r=>r!==null&&typeof r==='object'&&typeof r.id==='string'&&typeof r.verdict==='string';
     this.state=loadState(this.stateFile,{clock,shape:{runs:list(r=>r!==null&&typeof r==='object'&&typeof r.name==='string'&&typeof r.sha==='string'&&Array.isArray(r.results)&&r.results.every(result))}}).data;
+    // Oudere opslag bevatte de configuratie leesbaar; die wordt bij het openen alsnog opgeschoond.
+    if(this.state.runs.some(r=>typeof r.fingerprint==='string'&&!/^[0-9a-f]{64}$/.test(r.fingerprint))){
+      this.state.runs=this.state.runs.map(r=>({...scrub(r),...(typeof r.fingerprint==='string'?{fingerprint:hash(r.fingerprint)}:{})}));
+      writeJsonAtomic(this.stateFile,this.state);
+    }
     this.audit=new AuditLog(path.join(this.dir,'quality-audit.jsonl'),{clock});
     this.tools=new ToolRegistry({agentId:'quality',audit:this.audit});
     this.tools.register('git.checkout',{effect:'read',description:'Exacte commit in een wegwerpmap zetten',run:(repo,dir)=>this.#checkout(repo,dir)});
@@ -88,7 +101,7 @@ class QualityAgent{
     if(this.adapter){
       const proof=await this.attestor(this.adapter);
       if(!proof.ok){
-        this.audit.append({type:'isolation_failed',agent:'quality',failures:proof.failures});
+        this.audit.append(scrub({type:'isolation_failed',agent:'quality',failures:proof.failures}));
         throw new IsolationError('Afscherming niet aangetoond: '+proof.failures.join(', '));
       }
       return {isolated:true,profile:this.adapter.profile(),report:proof.report};
@@ -105,7 +118,7 @@ class QualityAgent{
     try{
       const {work,sha}=await this.tools.invoke('git.checkout',repo,root);
       const environment={node:process.version,platform:`${os.platform()} ${os.release()} ${os.arch()}`,isolation:isolation.profile};
-      const fingerprint=JSON.stringify({rules:RULES_VERSION,commands:repo.commands,environment});
+      const fingerprint=hash(JSON.stringify({rules:RULES_VERSION,commands:repo.commands,environment}));
       // Hergebruik alleen als de omgeving vastligt: een image op digest bepaalt Node, browser en afhankelijkheden.
       // Op de host is dat niet vast te stellen, dus daar wordt altijd opnieuw gedraaid.
       const known=this.state.runs.filter(r=>r.name===repo.name&&r.sha===sha&&r.fingerprint===fingerprint).at(-1);
@@ -139,8 +152,9 @@ class QualityAgent{
       const home=path.join(root,`home-${command.id}-${attempt}`);
       const timeoutMs=command.timeoutSeconds*1000;
       const options=this.adapter?{source,env:command.env,timeoutMs,home}:{cwd:source,env:this.runner.cleanEnv(home,command.env),timeoutMs};
-      const result=await this.tools.invoke('tests.run',grant,command.argv,options);
-      return {...commandVerdict(command,result),ms:result.ms,output:result.output};
+      const nonce=crypto.randomBytes(16).toString('hex'),reported=reporterArgs(command,nonce);
+      const result=await this.tools.invoke('tests.run',grant,reported||command.argv,options);
+      return {...commandVerdict(command,result,reported?nonce:null),ms:result.ms,output:result.output};
     };
     const first=await once(1);
     if(first.verdict!=='failed')return {...base,...first,output:first.verdict==='passed'?undefined:first.output.slice(-4000)};
@@ -155,10 +169,10 @@ class QualityAgent{
     const file=path.join(this.dir,`quality-${run.name}-${run.sha.slice(0,7)}.md`);
     fs.writeFileSync(file,redact(evidence(run,this.flaky(run.name))),{mode:0o600});
     run.file=file;
-    this.state.runs.push({...run,results:run.results.map(({output,...rest})=>rest)});
+    this.state.runs.push(scrub({...run,results:run.results.map(({output,...rest})=>rest)}));
     this.state.runs=this.state.runs.slice(-200);
     writeJsonAtomic(this.stateFile,this.state);
-    this.audit.append({type:'assessment',agent:'quality',repository:run.name,sha:run.sha,status:run.status});
+    this.audit.append(scrub({type:'assessment',agent:'quality',repository:run.name,sha:run.sha,status:run.status}));
   }
   flaky(name){
     const counts={};

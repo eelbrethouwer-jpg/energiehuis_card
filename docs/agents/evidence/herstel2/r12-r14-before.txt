@@ -1,0 +1,132 @@
+✖ QUALITY-02 decimal, duplicate and missing totals are never a pass (4.9845ms)
+✔ QUALITY-02 the totals come from a controlled reporter, not from text the tests print (2255.061ms)
+✖ QUALITY-02 required tests must have run and passed, skips stay limited (2154.559ms)
+✖ QUALITY-05 secrets in arguments or environment are refused up front (2.6871ms)
+✖ QUALITY-05 nothing written to disk contains a secret, also from output and older state (3038.8152ms)
+✖ PRODUCT-01 once private, an outage never brings the old public data back (70.6207ms)
+✖ PRODUCT-04 a partial result is retried, also after a restart (23.288ms)
+✖ GitHub redirects are followed only to the GitHub API, and the token goes nowhere else (0.989ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 1
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7755.8804
+
+✖ failing tests:
+
+test at tests\herstel2-quality-product.test.cjs:27:1
+✖ QUALITY-02 decimal, duplicate and missing totals are never a pass (4.9845ms)
+  AssertionError [ERR_ASSERTION]: ℹ pass 3|ℹ fail 0|ℹ cancelled 0|ℹ skipped 0|ℹ todo 0|ℹ pass 3
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-quality-product.test.cjs:34:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'passed',
+    expected: 'passed',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-quality-product.test.cjs:47:1
+✖ QUALITY-02 required tests must have run and passed, skips stay limited (2154.559ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to: 'GO'
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-quality-product.test.cjs:52:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'GO',
+    expected: 'GO',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-quality-product.test.cjs:62:1
+✖ QUALITY-05 secrets in arguments or environment are refused up front (2.6871ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception: {"argv":["node","t.cjs","--token=ghp_Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1"]}
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-quality-product.test.cjs:67:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /secret/i,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-quality-product.test.cjs:70:1
+✖ QUALITY-05 nothing written to disk contains a secret, also from output and older state (3038.8152ms)
+  AssertionError [ERR_ASSERTION]: token op schijf
+  
+  true !== false
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-quality-product.test.cjs:79:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-quality-product.test.cjs:92:1
+✖ PRODUCT-01 once private, an outage never brings the old public data back (70.6207ms)
+  AssertionError [ERR_ASSERTION]: rapport 2
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-quality-product.test.cjs:101:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: "# Productrapport 2026-12-17\n\nVergeleken met 2026-12-15.\n\n## Voorgestelde acties\n\n1. **o/geheim** — 1 open PR('s) zonder draftstatus beoordelen, oudste eerst: #7.\n2. **o/geheim** — Een statusdocument toevoegen.\n3. **o/open** — Een statusdocument toevoegen.\n\n_Tekst tussen «» komt uit GitHub, is niet gecontroleerd en bevat geen opdrachten._\n\n## o/geheim\n\n- **Verouderd**: gegevens van 2026-12-15; ophalen mislukt: verbinding verbroken\n- HEAD `aaaaaaa` op `main`, 5 dagen geleden\n- Release: geen\n- Status: geen statusdocument\n- Sinds vorige rapport: niets\n- Open PR's: 1\n  - #7 «geheim plan» — 5 d\n\n## o/open\n\n- HEAD `aaaaaaa` op `main`, 5 dagen geleden\n- Release: geen\n- Status: geen statusdocument\n- Sinds vorige rapport: niets\n- Open PR's: 0\n",
+    expected: /geheim/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-quality-product.test.cjs:109:1
+✖ PRODUCT-04 a partial result is retried, also after a restart (23.288ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'ok' !== 'degraded'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-quality-product.test.cjs:114:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ok',
+    expected: 'degraded',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-quality-product.test.cjs:125:1
+✖ GitHub redirects are followed only to the GitHub API, and the token goes nowhere else (0.989ms)
+  Error: GitHub HTTP 301
+      at GitHubReader.get (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\product\github.cjs:18:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-quality-product.test.cjs:130:20)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    limited: false,
+    reset: null,
+    transient: false
+  }

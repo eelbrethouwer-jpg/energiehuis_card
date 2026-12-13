@@ -55,7 +55,8 @@ const snapshot=entries=>Object.fromEntries(entries.filter(e=>e.data&&!e.data.exc
 function buildReport({entries,previous=null,previousAt=null,now,includePrivate=false,thresholds}){
   const lines=[`# Productrapport ${new Date(now).toISOString().slice(0,10)}`,'',previousAt?`Vergeleken met ${previousAt.slice(0,10)}.`:'Eerste rapport: geen vergelijking.',''];
   // Een niet op te halen repository zonder bekende openbare status kan privé zijn: dan geen naam.
-  const hidden=entries.filter(e=>!includePrivate&&(e.data?e.data.private:e.private!==false));
+  // De laatst bekende zichtbaarheid gaat voor die van oudere gegevens; onbekend telt als privé.
+  const hidden=entries.filter(e=>!includePrivate&&(e.private??e.data?.private)!==false);
   const shown=entries.filter(e=>!hidden.includes(e));
   const actions=shown.flatMap((e,order)=>actionsFor(e,now,thresholds).map(a=>({...a,order,name:e.name})));
   const weight={unreachable:0,review:1,stale_status:2,no_status:3,stale_pulls:4};

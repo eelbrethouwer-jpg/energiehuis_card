@@ -72,8 +72,12 @@ class ProductAgent{
         try{
           const data=await this.#fetch(name);
           entries.push({name,data,private:data.private});
-          repos[name]={failures:0,lastSuccess:stamp,lastFailure:before.lastFailure||null,error:null,nextAttempt:null,private:data.private,data:data.excluded?before.data||null:data};
           if(data.limitedUntil){limited=true;limitedUntil=data.limitedUntil;}
+          // Een gedeeltelijk resultaat is bruikbaar maar niet klaar: begrensd opnieuw proberen.
+          const partial=data.excluded?null:data.incomplete||null,failures=partial?(before.failures||0)+1:0;
+          const retryAt=partial?Math.max(now+BACKOFF_HOURS[Math.min(failures,BACKOFF_HOURS.length)-1]*3600000,data.limitedUntil||0):null;
+          // Eerder bewaarde gegevens worden niet ongevraagd gewist (purge-private), maar ook niet meer gebruikt.
+          repos[name]={failures,lastSuccess:stamp,lastFailure:partial?stamp:before.lastFailure||null,error:partial,nextAttempt:retryAt&&new Date(retryAt).toISOString(),private:data.private,data:data.excluded?before.data||null:data};
           continue;
         }catch(error){
           if(error.name==='PolicyError')throw error;
@@ -103,8 +107,11 @@ class ProductAgent{
     const text=buildReport({entries,previous:base?.snapshot,previousAt:base?.at,now,includePrivate:this.config.includePrivate,thresholds:this.config});
     const file=path.join(this.dir,`product-report-${day}.md`);
     this.tools.invoke('report.write',file,text);
-    // Een niet-opgehaalde repository houdt haar vorige momentopname.
-    this.state={schema:1,previous:base||null,snapshot:{...this.state.snapshot,...snapshot(entries)},lastReportAt:stamp,status:entries.some(e=>e.error)?'degraded':'ok',repos,limitedUntil:waiting};
+    // Een niet-opgehaalde repository houdt haar vorige momentopname. De laatst bekende zichtbaarheid geldt overal.
+    const kept={...this.state.snapshot,...snapshot(entries)},previous=base&&{...base,snapshot:{...base.snapshot}};
+    for(const [name,record] of Object.entries(repos))if(record.private===true)for(const map of [kept,previous?.snapshot])if(map?.[name])map[name]={...map[name],private:true};
+    const degraded=entries.some(e=>e.error||(e.data&&!e.data.excluded&&e.data.incomplete));
+    this.state={schema:1,previous:previous||null,snapshot:kept,lastReportAt:stamp,status:degraded?'degraded':'ok',repos,limitedUntil:waiting};
     writeJsonAtomic(this.stateFile,this.state);
     this.audit.append({type:'report_written',agent:'product',status:this.state.status,repositories:fresh.length});
     return {file,text,status:this.state.status};

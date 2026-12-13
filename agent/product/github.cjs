@@ -4,10 +4,20 @@ const API='https://api.github.com';
 const MAX_PAGES=10;
 class GitHubReader{
   constructor({token=null,fetcher=fetch,timeoutMs=20000}={}){this.token=token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;}
+  // Zelf volgen en alleen binnen de GitHub-API: zo gaat het token nooit naar een ander adres.
+  async #follow(url,headers){
+    for(let hop=0;;hop++){
+      const response=await this.fetcher(url,{method:'GET',headers,redirect:'manual',signal:AbortSignal.timeout(this.timeoutMs)});
+      if(![301,302,303,307,308].includes(response.status))return response;
+      let next=null;try{next=new URL(response.headers?.get?.('location')??'',url);}catch{}
+      if(hop>=3||!next||next.origin!==API||next.username||next.password)throw Error('Doorverwijzing buiten de GitHub-API geweigerd');
+      url=next.href;
+    }
+  }
   async get(path,{raw=false,optional=false}={}){
     const headers={accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','user-agent':'product-agent','x-github-api-version':'2022-11-28'};
     if(this.token)headers.authorization=`Bearer ${this.token}`;
-    const response=await this.fetcher(API+path,{method:'GET',headers,redirect:'follow',signal:AbortSignal.timeout(this.timeoutMs)});
+    const response=await this.#follow(API+path,headers);
     if(optional&&response.status===404)return null;
     if(!response.ok){
       const header=name=>response.headers?.get?.(name)??null;
