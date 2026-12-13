@@ -1,6 +1,7 @@
 'use strict';
 // Alleen-lezende GitHub-adapter. Er bestaat geen schrijfmethode. Een token is optioneel en komt alleen uit de omgeving.
 const API='https://api.github.com';
+const MAX_PAGES=10;
 class GitHubReader{
   constructor({token=null,fetcher=fetch,timeoutMs=20000}={}){this.token=token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;}
   async get(path,{raw=false,optional=false}={}){
@@ -9,26 +10,50 @@ class GitHubReader{
     const response=await this.fetcher(API+path,{method:'GET',headers,redirect:'follow',signal:AbortSignal.timeout(this.timeoutMs)});
     if(optional&&response.status===404)return null;
     if(!response.ok){
-      const limited=(response.status===403||response.status===429)&&response.headers?.get?.('x-ratelimit-remaining')==='0';
-      throw Object.assign(Error(limited?'GitHub-limiet bereikt':response.status===404?'Niet gevonden of niet toegankelijk':`GitHub HTTP ${response.status}`),{limited});
+      const header=name=>response.headers?.get?.(name)??null;
+      const retryAfter=Number(header('retry-after'))||0;
+      const limited=(response.status===403||response.status===429)&&(header('x-ratelimit-remaining')==='0'||retryAfter>0||response.status===429);
+      const reset=retryAfter?Date.now()+retryAfter*1000:Number(header('x-ratelimit-reset'))*1000||null;
+      const message=limited?'GitHub-limiet bereikt'+(reset?' tot '+new Date(reset).toISOString():''):response.status===404?'Niet gevonden of niet toegankelijk':`GitHub HTTP ${response.status}`;
+      throw Object.assign(Error(message),{limited,reset,transient:response.status>=500});
     }
     return raw?response.text():response.json();
   }
-  async repository(name,statusFiles){
+  // Alle pagina's met een bovengrens. Een fout halverwege levert een lijst die als onvolledig is gemerkt.
+  async pages(path){
+    const items=new Map();
+    for(let page=1;page<=MAX_PAGES;page++){
+      let batch;
+      try{batch=await this.get(`${path}&per_page=100&page=${page}`);}
+      catch(error){
+        if(page===1)throw error;
+        return {items:[...items.values()],incomplete:`pagina ${page}: ${error.message}`,limitedUntil:error.limited?error.reset:null};
+      }
+      for(const item of batch)items.set(item.number,item);
+      if(batch.length<100)return {items:[...items.values()],incomplete:null};
+    }
+    return {items:[...items.values()],incomplete:`meer dan ${MAX_PAGES*100} items`};
+  }
+  async repository(name,statusFiles,{includePrivate=false}={}){
     const base=`/repos/${name}`;
     const repo=await this.get(base);
+    // Onbekende zichtbaarheid geldt als privé. Zonder toestemming wordt dan niets verder opgehaald.
+    const isPrivate=repo.private!==false;
+    if(isPrivate&&!includePrivate)return {private:true,excluded:true};
     const commit=await this.get(`${base}/commits/${encodeURIComponent(repo.default_branch)}`);
-    const pulls=await this.get(`${base}/pulls?state=open&per_page=100`);
+    const pulls=await this.pages(`${base}/pulls?state=open`);
     const releases=await this.get(`${base}/releases?per_page=1`);
     let status=null;
     for(const file of statusFiles){
-      const text=await this.get(`${base}/contents/${file}`,{raw:true,optional:true});
+      // Vastgezet op de gecontroleerde commit, ook als de branch intussen verandert.
+      const text=await this.get(`${base}/contents/${file}?ref=${encodeURIComponent(commit.sha)}`,{raw:true,optional:true});
       if(text!==null){status={file,text:String(text).slice(0,20000)};break;}
     }
     return {
-      private:repo.private!==false,branch:repo.default_branch,
+      private:isPrivate,branch:repo.default_branch,
       head:{sha:commit.sha,date:commit.commit?.committer?.date||null},
-      pulls:pulls.map(p=>({number:p.number,title:p.title,draft:p.draft===true,createdAt:p.created_at,updatedAt:p.updated_at})),
+      pulls:pulls.items.map(p=>({number:p.number,title:p.title,draft:p.draft===true,createdAt:p.created_at,updatedAt:p.updated_at})),
+      incomplete:pulls.incomplete,limitedUntil:pulls.limitedUntil||null,
       release:releases[0]?{tag:releases[0].tag_name,date:releases[0].published_at}:null,
       status
     };
