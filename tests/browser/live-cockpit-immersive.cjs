@@ -728,7 +728,8 @@ const PAGE=()=>{
    stage:R(sr.querySelector('.ehm-stage')),ehcR:R(ehc),sim:window.__sim&&{expected:window.__sim.expected,pv:window.__sim.pv,quarters:window.__sim.quarters},
    calls:window.__calls.slice()};
  };
- const fmtK=n=>Math.abs(n)>=100?n.toFixed(0).replace('.',','):Math.abs(n)>=10?n.toFixed(1).replace('.',','):n.toFixed(2).replace('.',',');
+ // Zelfde afronding als de kaart (toLocaleString): toFixed rondt 18,65 naar 18,6 en de kaart naar 18,7.
+ const fmtK=n=>{const d=Math.abs(n)>=100?0:Math.abs(n)>=10?1:2;return n.toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});};
  const settle=async (page,requirePv=false)=>{
   await page.waitForFunction(()=>window.__calls.includes('recorder/statistics_during_period'),null,{timeout:15000});
   if(requirePv)await page.waitForFunction(()=>{
