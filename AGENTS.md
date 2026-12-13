@@ -64,7 +64,17 @@ Elke review of afsluitend verslag vermeldt:
 
 Een review is pas een review als die daadwerkelijk is uitgevoerd op de genoemde SHA. Een nieuwe push na de review vraagt om een nieuwe review.
 
-## 9. Samenwerkingskern (gedeeld over repo's)
+## 9. Agentprogramma 2027 (opdracht eigenaar, 13 december 2026)
+Geldt zodra de eigenaar de PR met deze paragraaf heeft gemerged.
+- Rollen: ChatGPT = architect, regisseur en onafhankelijke reviewer; Claude Code = hoofdontwikkelaar; Codex = reserve/specialist; eigenaar = product owner en goedkeurder van kritieke wijzigingen.
+- Niet-kritieke merges en stabiele niet-kritieke releases mogen na eigen controle zelfstandig; dit vervangt voor die gevallen de eis in §6. Kritiek blijft goedkeuringsplichtig (lijst in `docs/agents/PERMISSIONS.md`).
+- Geen GitHub Actions gebruiken als testbewijs; tests lokaal draaien en bij de exacte commit vastleggen.
+- Reviewstatussen: `REVIEW_READY`, `CHANGES_REQUESTED`, `GO`, `NO_GO`, `OWNER_APPROVAL_REQUIRED`, `RELEASED`.
+- Werk `docs/agents/STATUS.md` en `HANDOVER.md` bij na iedere substantiële sessie.
+
+## 10. Samenwerkingskern (gedeeld over repo's)
+> Waar §9 (Agentprogramma 2027) afwijkt van deze kern, gaat §9 voor in deze repo: rollen, zelfstandige niet-kritieke merges/releases en testbewijs.
+
 <!-- BEGIN GEDEELDE KERN: in alle repo's identiek houden. Repo-specifieke regels staan elders in dit bestand en in het blok hieronder. -->
 **Rollen.** GitHub is het enige gedeelde loket; agents synchroniseren niet onderling, alles loopt via issues, PR's, PR-commentaar en bestanden in de repo.
 1. **Eigenaar** beslist over scope, merges, tags, releases en alles wat niet terug te draaien is. Een GO van een reviewer is geen akkoord van de eigenaar.

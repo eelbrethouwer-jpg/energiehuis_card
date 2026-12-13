@@ -16,12 +16,12 @@ vm.runInNewContext(source+'\n;globalThis.API={EHNV_TABS,EHNV_SEGMENTS,EHNV_HOME_
 const {EHNV_TABS,EHNV_SEGMENTS,EHNV_HOME_VIEWS,ehNvWhere,ehNvNavigation,ehNvSegmentBar}=ctx.API;
 const plain=x=>JSON.parse(JSON.stringify(x));
 
-test('vijf tabs in vaste volgorde; alleen Home gebruikt de bestaande paginaroute',()=>{
- assert.deepEqual(plain(EHNV_TABS.map(t=>t.label)),['Home','Energie','Auto','Geld','Meer']);
+test('zes tabs in vaste volgorde; alleen Home gebruikt de bestaande paginaroute',()=>{
+ assert.deepEqual(plain(EHNV_TABS.map(t=>t.label)),['Home','Energie','Auto','Geld','Agent','Meer']);
  const html=ehNvNavigation({tab:'energy',seg:'balance'});
- assert.equal((html.match(/<button/g)||[]).length,5);
+ assert.equal((html.match(/<button/g)||[]).length,6);
  assert.match(html,/data-eh-page="overview"/);
- assert.equal((html.match(/data-ehnv-tab="/g)||[]).length,4);
+ assert.equal((html.match(/data-ehnv-tab="/g)||[]).length,5);
  assert.match(html,/class="navitem eh26-navitem active" data-ehnv-tab="energy"[^>]*aria-current="page"/);
  assert.doesNotMatch(html,/eh26-insight|data-eh26-insights/);
 });
@@ -34,7 +34,7 @@ test('catalogus: maximaal vier segmenten per tab, unieke id\'s, elke bestaande p
   for(const s of EHNV_SEGMENTS[tab])views.add(s.view);
  }
  for(const v of ['cupra','charge','battery','costs','balance','more'])assert.ok(views.has(v),v+' is bereikbaar');
- assert.deepEqual(plain(Object.keys(EHNV_SEGMENTS)).sort(),['auto','energy','money','more']);
+ assert.deepEqual(plain(Object.keys(EHNV_SEGMENTS)).sort(),['agent','auto','energy','money','more']);
 });
 
 test('routering: Home en de Home-detailpagina\'s blijven op de Home-tab; oude paginanamen landen op de juiste tab en het juiste segment',()=>{
@@ -45,6 +45,7 @@ test('routering: Home en de Home-detailpagina\'s blijven op de Home-tab; oude pa
  assert.deepEqual(plain(ehNvWhere({_view:'balance'})),{tab:'energy',seg:'balance'});
  assert.deepEqual(plain(ehNvWhere({_view:'costs'})),{tab:'money',seg:'costs'});
  assert.deepEqual(plain(ehNvWhere({_view:'more'})),{tab:'more',seg:'sources'});
+ assert.deepEqual(plain(ehNvWhere({_view:'more',_ehNvCur:{tab:'agent',seg:'insights'}})),{tab:'agent',seg:'insights'});
  assert.equal(ehNvWhere({_view:'onbekend'}).tab,'overview');
 });
 

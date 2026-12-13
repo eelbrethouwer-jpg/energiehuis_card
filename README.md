@@ -1,5 +1,9 @@
 # Energiehuis — Home Assistant dashboardkaart
 
+## Energy Agent (v1.45.0)
+
+De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md). De **Agent**-tab toont status, adviezen en de grondslag voor besparingsclaims wanneer de lokale Windows-runtime bereikbaar is. Een kans wordt als **simulatie** getoond; aangetoonde besparing blijft onbekend tot een resultaat is gemeten. HACS installeert of start de runtime niet. Voor iPhone is er nu een aparte [Home Assistant-app](energy_agent_app/DOCS.md) met een afgeschermde statuspagina in de zijbalk. Die app moet afzonderlijk worden geïnstalleerd en praktisch getest; de kaart-tab zelf kan de lokale Windows-status vanaf een telefoon niet laden. Zie [`ROADMAP_ENERGY_AGENT.md`](ROADMAP_ENERGY_AGENT.md) voor verdere integratiestappen.
+
 ## Prijsmodel (v1.42.0)
 
 `tools/prijsmodel/` schat 1 tot 4 dagen vooruit of stroom duurder of goedkoper wordt dan het recente gemiddelde (wind, bewolking, temperatuur, weekend, seizoen). Alleen rekenen en terugtesten; nog niet gekoppeld aan Home Assistant en niet in de kaart. Zie `tools/prijsmodel/README.md`.
@@ -34,7 +38,7 @@ Nieuw segment in Geld: bekende prijzen per kwartier voor vandaag en morgen (graf
 
 ## Energiehuis 3.1 — vijf tabs met segmenten
 
-De onderste balk heeft vijf tabs: **Home**, **Energie** (Balans · Zon · Batterij · Gas & water), **Auto** (Status · Laadbediening · Planning), **Geld** (Kosten · Contracten) en **Meer** (Bronnen & data · Meetcontrole · Home-details). Binnen een tab wissel je met de segmentbalk; het laatst gekozen segment blijft staan. Lange onderdelen staan in uitklappers. Oude paginanamen blijven werken en landen op de juiste tab. Alles is alleen-lezen.
+De onderste balk heeft zes tabs: **Home**, **Energie** (Balans · Zon · Batterij · Gas & water), **Auto** (Status · Laadbediening · Planning), **Geld** (Kosten · Contracten), **Agent** (adviezen en besparing) en **Meer** (Bronnen & data · Meetcontrole · Home-details). Binnen een tab wissel je met de segmentbalk; het laatst gekozen segment blijft staan. Lange onderdelen staan in uitklappers. Oude paginanamen blijven werken en landen op de juiste tab. Alles is alleen-lezen.
 
 ## In ontwikkeling: Energiehuis 3.0 — pagina Balans (alleen lezen)
 
@@ -154,7 +158,7 @@ Energiehuis is een eigen, mobielvriendelijke Home Assistant-interface voor energ
 
 - **Energiecoach:** advies over goedkope volledige stroomuren en actuele zonneopwek.
 - **Slim laden 2.0:** direct versus goedkoop laden versus zonneladen, met volledige uren, 1×40 A-limiet, huisverbruik, laadvermogen en rekenrendement. Zonneladen vereist een expliciete PV-uurprognose; de kaart stuurt niet.
-- **Financiële maandprognose:** stroomkosten en optionele gas-maandkosten met instelbaar budget van €200 en duidelijk onderscheid tussen volledige en gedeeltelijke totalen.
+- **Financiële maandprognose:** stroomkosten en optionele gas-maandkosten met een persoonlijk instelbaar budget en duidelijk onderscheid tussen volledige en gedeeltelijke totalen.
 - **Cupra laadgeschiedenis:** herkenning uit de laatste 14 dagen Alfen-energiehistorie en Zonneplan-tariefhistorie, inclusief aanduiding bij ontbrekende prijsmetingen.
 - **Virtuele batterij 2.0:** indicatieve capaciteitsvergelijking 5/10/15 kWh uit zeven volledige historische dagen import/export.
 - **Systeemcontrole:** actualiteit en gezondheid van de zes belangrijkste databronnen.
@@ -171,7 +175,6 @@ Optionele instellingen om aan de bestaande kaartconfiguratie toe te voegen:
 ```yaml
 reset_store: input_text.energiehuis_reset_baselines
 gas_cost_month: ""
-monthly_budget_eur: 200
 pv_forecast: ""
 pv_total_energy: ""
 billing_total_cost: ""

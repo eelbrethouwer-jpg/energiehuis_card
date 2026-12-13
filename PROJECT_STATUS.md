@@ -1,5 +1,81 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent 0.2.0 — 13 december 2026 · branch, wacht op goedkeuring
+
+- **Basis:** `main` `6e300b8`; branch `feature/agent-core-energy-v2`.
+- **Gebouwd:** gedeelde agentkern, historie, patronen, 30/40 kWh-laadplanning, maandprognose, evaluatie, nieuwe Ingress-pagina; Home Assistant blijft alleen-lezen. HACS-kaart ongewijzigd.
+- **Automatisch getest:** zie `docs/agents/evidence/`.
+- **Praktisch getest:** niet op echte Home Assistant, iPhone of TestLab.
+- **Gepubliceerd:** nee. Details: `docs/agents/HANDOVER.md`.
+
+---
+
+## Releasevoorbereiding v1.45.0 — 12 december 2026
+
+- **Basis:** `main` `78cee7294512a93baf488f8e85ba820752215647`; PR #106 en #107 gemerged na groene controles.
+- **Inhoud:** nieuw versielabel voor de HACS-kaart, uitleg over de aparte Home Assistant-app en release notes zonder privébedrag of ruwe lokale status-URL.
+- **Praktisch getest:** de app is nog niet op Home Assistant of een fysieke iPhone geïnstalleerd; daarom blijft hij als experimenteel aangeduid. De Windows-agent is na eerdere netwerkwaarschuwingen weer actief; de retry-fix draait daar nog niet.
+
+---
+
+## Home Assistant-verbindingsherstel — 12 december 2026 · gemerged
+
+- **Basis:** PR #107 gemerged naar `main` `78cee7294512a93baf488f8e85ba820752215647` na groene repositorychecks.
+- **Gebouwd:** bij een korte time-out, netwerkfout of HTTP 502/503/504 probeert de alleen-lezende HA-aanvraag één keer opnieuw. HTTP 401 wordt direct gemeld. De wachttijd per poging is 20 seconden; herhaalde waarschuwingen bij dezelfde storing verschijnen hoogstens eens per vijf minuten.
+- **Praktisch getest:** de draaiende Windows-agent had na gemelde time-outs weer een recente heartbeat en status `active`. De verbeterde code is nog niet op die Windows-agent geïnstalleerd.
+
+---
+
+## Energy Agent op iPhone — 12 december 2026 · gemerged, installatie nog nodig
+
+- **Basis:** PR #106 gemerged naar `main` `2e0f80c369bd7b35436fe061efe84c83fbc10f0f` na groene repositorychecks.
+- **Gebouwd:** een afzonderlijke Home Assistant-app met Ingress-statuspagina, lokaal geheugen en dezelfde alleen-lezende analyseruntime. De bestaande kaart vermeldt hoe de iPhone-pagina te openen is. Er wordt geen thuisnetwerkpoort gepubliceerd; de statusserver accepteert uitsluitend de Ingress-gateway. Laden bedienen en Home Assistant-schrijfacties blijven afwezig.
+- **Automatisch getest:** mock-HA, verpakking en gatewaybeperking; UTC 599 geslaagd, 2 overgeslagen; Amsterdam 601 geslaagd; Edge op telefoon-, tablet- en desktopbreedte. Vijf repositorychecks op PR-HEAD `2fd9b206329cf8cbcf7b8041bbb49e8c030ba4bb` groen.
+- **Praktisch getest:** nog niet op de echte Home Assistant-installatie of fysieke iPhone. Docker/TestLab is in deze werkomgeving niet beschikbaar.
+- **Grenzen:** dit is een aparte Home Assistant-zijbalkpagina; de Agent-tab in de HACS-kaart kan het Windows-loopbackadres op iPhone nog steeds niet rechtstreeks laden. De app vereist een privé ingesteld HA-token en Supervisor (HA OS of Supervised). De app is experimenteel tot praktische installatie bevestigd is.
+
+---
+
+## Release v1.44.0 — 12 december 2026 · gepubliceerd
+
+- **Bron van waarheid:** `main` `7a08dfc54523c1369f3f574393ccbfd6c8a39ea3`; PR #102 en #103 gemerged. GitHub-tag `v1.44.0` wijst naar deze commit en de stabiele release is gepubliceerd.
+- **Gebouwd:** zelfstandige alleen-lezen Energy Agent met periodieke analyses, bewaard advies en lokaal statusendpoint; Agent-tab met status, meetgegevens, laadadvies en expliciet gelabelde gesimuleerde besparingskans.
+- **Automatisch getest:** Node 595/597 in UTC (2 overgeslagen) en 597/597 in Europe/Amsterdam; lokale Edge immersive-browsercontrole 51/51; verplichte repositorycontroles op release-PR-HEAD `64f7ad0913080d74b411aad740d2510c0ffd2d6e` groen, inclusief Chromium en WebKit.
+- **Praktisch getest:** de eerdere runtime las echte Home Assistant-sensoren zonder dashboard. De nieuwe interface en status-API zijn nog niet in de echte HA-frontend geïnstalleerd of op TestLab getest.
+- **Grenzen:** HACS installeert de aparte Node-runtime niet. De status-API is alleen bereikbaar op dezelfde pc. Er is geen aangetoonde besparing; zonder praktijk- en gasmaanddata is de kostenraming onvolledig. De agent kan geen laden starten/stoppen en schrijft niet naar Home Assistant.
+
+---
+
+## Energy Agent-interface en advies — 12 december 2026 · branch
+
+- **Basis:** `main` `79bf99e43fda3c2f150048b6fdaec71ca4f31946`; branch `feature/energy-agent-intelligence` in een aparte worktree. De draaiende lokale agent is niet onderbroken.
+- **Gebouwd:** Agent-tab met status, heartbeat, actuele stroomkosten, budget, adviezen, activiteiten en expliciet onderscheid tussen gesimuleerde kans en aangetoonde besparing. De runtime geeft budget- en voorwaardelijk laadadvies, bewaart voorstellen en biedt een alleen-lezen status-API op `127.0.0.1`. Laden starten/stoppen of HA-schrijfacties blijven onmogelijk.
+- **Automatisch getest:** volledige Node-suites in UTC en Europe/Amsterdam, buildpariteit, syntax, mock-HA en Chromium/Edge op 320, 390, 768 en 1280 px; aantallen en commit-SHA staan in de PR.
+- **Praktisch getest:** bestaande v1.43.0-runtime leest echte HA-sensoren en loopt zonder dashboard; nieuwe interface en status-API zijn nog niet in de echte HA-installatie gezet.
+- **Grenzen:** status-API luistert alleen op loopback; de Agent-tab werkt op dezelfde Windows-pc, maar iPhone/tablet op andere apparaten hebben later een veilige, goedgekeurde statusroute nodig. Werkelijke besparing is nog onbekend. Kwartierprijsinvoer voor een concreet laadscenario moet expliciet geconfigureerd worden.
+
+---
+
+## Releasevoorbereiding v1.43.0 — 12 december 2026
+
+- **Basis:** gemergede Energy Agent PR #100, `main` `47070d5764032d1030de1be68b47ef4482240917`.
+- **Inhoud:** alleen versielabel in de HACS-kaart en release notes; zelfstandige runtime uit PR #100 blijft een apart te starten Node-proces.
+- **Lokaal getest:** buildcontrole en JavaScript-syntax groen; Node 590/592 in UTC (2 overgeslagen) en 592/592 in Europe/Amsterdam.
+- **Praktisch getest:** niet op echte HA of TestLab. Geen geclaimde gemeten besparing.
+- **Publicatie:** na merge/tag/GitHub-release afzonderlijk controleren. Een GitHub-release installeert de runtime niet in Home Assistant.
+
+---
+
+## Energy Agent — 12 december 2026 · eerste zelfstandige runtime (branch)
+
+- **Baseline:** `main` `f5cd2200319958dd6ae5481c37955c7cbaf0c3cd`; branch `feature/energy-agent-runtime`.
+- **Gebouwd:** lokale read-only Node-runtime in `agent/`, persistente status/observaties/beslissingen, 15-minutenscheduler, sensorwijzigingstrigger, fout/herstelpad, kwaliteitspoort voor ontbrekende en verouderde HA-sensoren, indicatieve maandraming en optionele laadscenariovergelijking. HACS-kaart en bundel zijn ongewijzigd.
+- **Automatisch getest:** zie PR of sessieverslag voor de exacte aantallen en commit-SHA.
+- **Praktisch getest:** nog niet op echte HA of TestLab. Geen productie-installatie.
+- **Beperking:** geen HA-add-on, geen kaartinterface, geen historische data-adapter, geen externe AI en geen apparaataansturing. Schijnbaar actieve status na een onverwachte processtop moet via heartbeatleeftijd worden geïnterpreteerd.
+
+---
+
 ## Release v1.42.0 — 8 december 2026 · prijsmodel v1
 
 - **Baseline:** main `d7c6679e6bd1bbffde9db6ad763eea77861bc177` (merge van PR #96, prijsmodel). Branch `claude/project-thread-agpk3o`.
@@ -177,7 +253,7 @@ Deze status verwijst naar de geverifieerde **featuremerge** `main` `86c92ceb2ea6
 - Scroll op dashboard met meerdere kaarten; floating-nav verschijnt niet buiten de kaart en overlapt geen bediening.
 - Offline/online indicator zonder ongefundeerde liveclaims.
 - 5/10/15 kWh-capaciteitselectie blijft bruikbaar.
-- Nogmaals controleren: echte sensordata versus simulaties, Zonneplan-contractstart 1 nov 2026, budgetdoel <€200/maand.
+- Nogmaals controleren: echte sensordata versus simulaties, Zonneplan-contractstart 1 nov 2026 en het persoonlijke budgetdoel.
 
 ### Eerstvolgende stap
 PR #12 CI nakijken en eventuele regressies herstellen. Daarna praktijkacceptatie op mobiele apparaten. Pas bij groen resultaat en expliciete releasekeuze PR mergen en definitieve `v1.9.0` releasen.
