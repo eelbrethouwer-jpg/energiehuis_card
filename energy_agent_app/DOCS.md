@@ -4,13 +4,15 @@ Draait zelfstandig naast Home Assistant, ook als er geen dashboard open is. De a
 
 ## Installeren
 1. Voeg deze repository toe als app-repository in Home Assistant en installeer *Energiehuis Energy Agent*.
-2. Maak een langdurig toegangstoken voor een account dat alleen de benodigde gegevens ziet en vul het in bij `ha_token`.
+2. Maak bij voorkeur een aparte Home Assistant-gebruiker zonder beheerdersrechten, maak daarvoor een langdurig toegangstoken en vul het in bij `ha_token`. Let op: zo'n token is **niet** technisch alleen-lezen; de app zelf doet uitsluitend leesverzoeken.
 3. Controleer `entities_json` en vul alleen entiteiten in die echt bestaan. Start de app en open **Energy Agent** in de zijbalk (alleen beheerders).
 
 ## Opties
 | Optie | Betekenis |
 | --- | --- |
-| `monthly_target_eur` | Jouw maanddoel voor energie. |
+| `monthly_target_eur` | Jouw maanddoel voor energie (standaard € 200; een eigen ingestelde waarde blijft staan). |
+| `fixed_monthly_eur` | Vaste kosten per maand die niet in de kostensensoren zitten. |
+| `fixed_costs_included` | Aan als de kostensensoren de vaste kosten al bevatten; dan worden ze niet nog eens opgeteld. |
 | `charging_max_kw` | Maximaal laadvermogen. Leeg = geen laadplanning; de agent raadt dit niet. |
 | `departure_time` | Vertrektijd (HH:MM, Nederlandse tijd) waarvoor 30 en 40 kWh worden gepland. |
 | `export_value_eur_kwh` | Waarde van teruggeleverde stroom. Leeg = zonnestroom telt niet mee in de planning. |
@@ -18,6 +20,11 @@ Draait zelfstandig naast Home Assistant, ook als er geen dashboard open is. De a
 | `approvals_ui` | Knoppen Goedkeuren/Afwijzen/Later. Standaard uit. Een beoordeling wordt alleen vastgelegd. |
 
 Nuttige extra entiteiten in `entities_json`: `practice` (vermogen praktijkruimte), `gasCostMonth` (zonder gaskosten is de prognose een ondergrens).
+
+## Goed om te weten
+- Prijzen die langer dan twee uur niet zijn bijgewerkt geven `uncertain_prices` en geen laadplan. Gaten in de prijsreeks worden getoond.
+- De prognose gaat over de lopende maand, niet over een jaar of termijnbedrag, en kent geen seizoenscorrectie.
+- Dagwaarden die vóór versie 0.2.1 zijn opgeslagen kunnen te hoog zijn (dalingen werden genegeerd); ze worden niet herschreven en verdwijnen na 90 dagen.
 
 ## Gegevens
 In `/data`: `agent-state.json` (status, voorstellen, beoordelingen), `agent-state.history.json` (uurhistorie, 90 dagen) en `agent-state.audit.jsonl` (auditlog). Ze verlaten je systeem niet. Er is geen externe AI-verbinding.
