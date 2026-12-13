@@ -25,4 +25,16 @@ function priceSlots(entity,now){
   step=step<=15*60000?15*60000:step<=30*60000?30*60000:3600000;
   return sorted.filter(([t])=>t+step>now).map(([t,p])=>{const start=Math.max(t,now);return {start,durationMinutes:(t+step-start)/60000,priceEurKwh:p};}).filter(x=>x.durationMinutes>=1);
 }
-module.exports={entries,priceSlots};
+// De sensor zelf moet beschikbaar en recent zijn; oude forecast-attributen alleen zijn geen actuele prijsinformatie.
+// Een uurtarief blijft langer geldig dan een vermogensmeting, daarom een ruimere grens (standaard 2 uur).
+function priceHealth(entity,now,maxAgeMinutes=120){
+  if(!entity)return {ok:false,reason:'De prijssensor ontbreekt.'};
+  const state=String(entity.state??'').trim().toLowerCase();
+  if(num(state)===null)return {ok:false,reason:'De prijssensor is niet beschikbaar.'};
+  const seen=Date.parse(entity.last_reported||entity.last_updated||entity.last_changed||'');
+  if(!Number.isFinite(seen))return {ok:false,reason:'De prijssensor heeft geen geldig tijdstip.'};
+  if(seen>now+60000)return {ok:false,reason:'Het tijdstip van de prijssensor ligt in de toekomst.'};
+  if(now-seen>maxAgeMinutes*60000)return {ok:false,reason:`De prijsgegevens zijn ouder dan ${maxAgeMinutes} minuten.`,lastSeen:new Date(seen).toISOString()};
+  return {ok:true,lastSeen:new Date(seen).toISOString()};
+}
+module.exports={entries,priceSlots,priceHealth};

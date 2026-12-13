@@ -36,10 +36,12 @@ function simulate(order,neededKwh,opts){
     const delivered=Math.min(remaining,s.capacityKwh);
     if(delivered<=0)continue;
     const input=delivered/opts.efficiency;
-    const solar=Math.min(input,s.solarKw*s.durationMinutes/60);
+    // Werkelijke laadduur: een deels gebruikt slot krijgt alleen de zon van die tijd.
+    const chargeMinutes=s.durationMinutes*delivered/s.capacityKwh;
+    const solar=Math.min(input,s.solarKw*chargeMinutes/60);
     const grid=input-solar;
     const slotCost=grid*s.priceEurKwh+solar*opts.exportOpportunityEurKwh;
-    schedule.push({start:s.start,durationMinutes:s.durationMinutes,deliveredKwh:delivered,gridKwh:grid,solarKwh:solar,costEur:slotCost});
+    schedule.push({start:s.start,durationMinutes:s.durationMinutes,chargeMinutes,deliveredKwh:delivered,gridKwh:grid,solarKwh:solar,costEur:slotCost});
     remaining-=delivered;cost+=slotCost;gridKwh+=grid;solarKwh+=solar;
   }
   return {feasible:remaining<=1e-8,deliveredKwh:neededKwh-remaining,shortfallKwh:Math.max(0,remaining),costEur:cost,gridKwh,solarKwh,schedule:schedule.sort((a,b)=>a.start.localeCompare(b.start))};

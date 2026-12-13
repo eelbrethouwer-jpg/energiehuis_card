@@ -2,18 +2,21 @@
 // Volledige laadsessies (standaard 30 en 40 kWh) tot de eerstvolgende vertrektijd, op bekende prijzen.
 // Alleen advies. Load balancing en de laadpaalbeveiliging blijven leidend.
 const {compareCharging}=require('../planning.cjs');
-const {priceSlots}=require('./prices.cjs');
+const {priceSlots,priceHealth}=require('./prices.cjs');
 const {nextLocalTime,localParts,dateKey}=require('./time.cjs');
 
 // Aaneengesloten slots samenvoegen tot leesbare blokken.
+// Een blok loopt zo lang als er werkelijk geladen wordt. Een deels gebruikt slot sluit aan op het volgende blok.
 function blocks(schedule){
   const out=[];
-  for(const s of schedule){
-    const start=Date.parse(s.start),end=start+s.durationMinutes*60000,last=out.at(-1);
-    // Een deels gevuld slot krijgt de werkelijke laadduur niet toegedicht; het blok houdt de slotgrenzen.
-    if(last&&Date.parse(last.end)===start){last.end=new Date(end).toISOString();last.kwh+=s.deliveredKwh;last.costEur+=s.costEur;}
-    else out.push({start:new Date(start).toISOString(),end:new Date(end).toISOString(),kwh:s.deliveredKwh,costEur:s.costEur});
-  }
+  schedule.forEach((s,i)=>{
+    const slotStart=Date.parse(s.start),slotEnd=slotStart+s.durationMinutes*60000,used=(s.chargeMinutes??s.durationMinutes)*60000;
+    const last=out.at(-1),next=schedule[i+1];
+    const joinsNext=next&&Date.parse(next.start)===slotEnd&&!(last&&Date.parse(last.end)===slotStart);
+    const start=joinsNext?slotEnd-used:slotStart,end=start+used;
+    if(last&&Math.abs(Date.parse(last.end)-start)<1000){last.end=new Date(end).toISOString();last.kwh+=s.deliveredKwh;last.costEur+=s.costEur;last.chargeMinutes+=used/60000;}
+    else out.push({start:new Date(start).toISOString(),end:new Date(end).toISOString(),kwh:s.deliveredKwh,costEur:s.costEur,chargeMinutes:used/60000});
+  });
   return out;
 }
 function planSessions({priceEntity,settings,solar,now}){
@@ -22,6 +25,8 @@ function planSessions({priceEntity,settings,solar,now}){
   const departAt=nextLocalTime(now,settings.departureTime);
   const all=priceSlots(priceEntity,now);
   if(!all.length)return {status:'no_prices',reason:'De prijssensor meldt geen toekomstige prijzen.'};
+  const health=priceHealth(priceEntity,now,settings.priceMaxAgeMinutes);
+  if(!health.ok)return {status:'uncertain_prices',reason:health.reason+' Geen laadadvies.'};
   const window=all.filter(s=>s.start+s.durationMinutes*60000<=departAt);
   if(!window.length)return {status:'no_prices',reason:'Geen bekende prijzen vóór de vertrektijd.'};
   const covered=window.at(-1).start+window.at(-1).durationMinutes*60000;
@@ -36,9 +41,9 @@ function planSessions({priceEntity,settings,solar,now}){
     const result=compareCharging({now:new Date(now).toISOString(),departAt:new Date(departAt).toISOString(),neededKwh:kwh,maxChargeKw:settings.maxChargeKw,efficiency:settings.efficiency,exportOpportunityEurKwh:exportValue??0,slots});
     if(!result.chosen)return {kwh,feasible:false,shortfallKwh:result.strategies.direct.shortfallKwh};
     const chosen=result.strategies[result.chosen];
-    return {kwh,feasible:true,strategy:result.chosen,costEur:chosen.costEur,directCostEur:result.strategies.direct.costEur,savingEur:result.expectedSavingEur,gridKwh:chosen.gridKwh,solarKwh:chosen.solarKwh,blocks:blocks(chosen.schedule)};
+    return {kwh,feasible:true,strategy:result.chosen,costEur:chosen.costEur,directCostEur:result.strategies.direct.costEur,savingEur:result.expectedSavingEur,gridKwh:chosen.gridKwh,solarKwh:chosen.solarKwh,chargeHours:chosen.schedule.reduce((sum,x)=>sum+x.chargeMinutes,0)/60,blocks:blocks(chosen.schedule)};
   });
-  return {status:'ready',departAt:new Date(departAt).toISOString(),departDate:dateKey(departAt),pricesKnownUntil:new Date(covered).toISOString(),completeHorizon:covered>=departAt,sessions,
+  return {status:'ready',priceSource:{lastSeen:health.lastSeen,kind:'forecast_attributes'},departAt:new Date(departAt).toISOString(),departDate:dateKey(departAt),pricesKnownUntil:new Date(covered).toISOString(),completeHorizon:covered>=departAt,sessions,
     assumptions:[`Maximaal ${settings.maxChargeKw} kW, rendement ${Math.round(settings.efficiency*100)}%.`,exportValue===null?'Zonnestroom niet meegerekend: geen terugleverwaarde ingesteld.':'Zonverwachting = gebruikelijk overschot per uur uit de eigen historie, geen weersverwachting.','Alleen bekende prijzen; load balancing blijft leidend.']};
 }
 module.exports={planSessions,blocks};

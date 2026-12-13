@@ -141,7 +141,10 @@ async function serve(options){
   await new Promise(resolve=>server.once('listening',resolve));
   return {store,base:`http://127.0.0.1:${server.address().port}`,close:async()=>{await new Promise(resolve=>server.close(resolve));clean(dir);}};
 }
-const post=(base,headers,body={id:'p1',choice:'approved'})=>fetch(base+'/approvals',{method:'POST',headers,body:typeof body==='string'?body:JSON.stringify(body)});
+const post=async(base,headers,body={id:'p1',choice:'approved'})=>{
+  if(typeof body!=='string'){const current=(await (await fetch(base+'/status')).json()).advice.find(x=>x.id===body.id);body={...body,version:current?.version??'onbekend'};}
+  return fetch(base+'/approvals',{method:'POST',headers,body:typeof body==='string'?body:JSON.stringify(body)});
+};
 const good={'content-type':'application/json','x-energy-agent':'review'};
 
 test('loopback status refuses a foreign Host header',async()=>{

@@ -17,6 +17,19 @@ function finite(value){
   const n=Number(String(value).trim().replace(',','.'));
   return Number.isFinite(n)?n:null;
 }
+// Onversleuteld HTTP alleen naar het eigen netwerk, anders reist het token leesbaar over internet.
+function trustedLocalHost(host){
+  if(host.startsWith('['))return /^\[(::1|f[cd][0-9a-f]{2}:|fe80:)/.test(host);
+  const ip=/^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
+  if(ip){const [a,b]=[Number(ip[1]),Number(ip[2])];return a===10||a===127||(a===192&&b===168)||(a===172&&b>=16&&b<=31)||(a===169&&b===254)||(a===100&&b>=64&&b<=127);}
+  return !host.includes('.')||/\.(local|lan|localhost|home\.arpa)$/.test(host);
+}
+function checkHomeAssistantUrl(value,allowInsecureHosts=[]){
+  let url;try{url=new URL(value);}catch{throw Error('homeAssistantUrl required');}
+  if(!['http:','https:'].includes(url.protocol))throw Error('homeAssistantUrl required');
+  if(url.username||url.password||url.search||url.hash)throw Error('homeAssistantUrl may not contain credentials, query or fragment');
+  if(url.protocol==='http:'&&!trustedLocalHost(url.hostname)&&!(Array.isArray(allowInsecureHosts)&&allowInsecureHosts.includes(url.hostname)))throw Error('homeAssistantUrl: use https outside the local network');
+}
 function validateConfig(raw){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Configuration object required');
   const c={...DEFAULTS,...raw,features:{...DEFAULTS.features,...raw.features},charging:{...DEFAULTS.charging,...raw.charging}};
@@ -38,7 +51,7 @@ function validateConfig(raw){
   if(!Number.isInteger(c.historyRetentionDays)||c.historyRetentionDays<7||c.historyRetentionDays>400)throw Error('historyRetentionDays must be 7..400');
   if(!Number.isInteger(c.historyBackfillDays)||c.historyBackfillDays<0||c.historyBackfillDays>30)throw Error('historyBackfillDays must be 0..30');
   if(!Object.prototype.hasOwnProperty.call(PROVIDERS,c.aiProvider))throw Error('Only the local AI providers none and mock exist');
-  if(!c.homeAssistantUrl||!/^https?:\/\//.test(c.homeAssistantUrl))throw Error('homeAssistantUrl required');
+  checkHomeAssistantUrl(c.homeAssistantUrl,c.allowInsecureHosts);
   return c;
 }
 function reading(states,id,now,maxAgeMs){
@@ -49,7 +62,7 @@ function reading(states,id,now,maxAgeMs){
   const stamp=Date.parse(s.last_reported||s.last_updated||s.last_changed||'');
   if(value===null)return {quality:'unavailable',value:null,entityId:id};
   if(!Number.isFinite(stamp)||stamp>now+60000||now-stamp>maxAgeMs)return {quality:'stale',value:null,entityId:id,lastSeen:Number.isFinite(stamp)?new Date(stamp).toISOString():null};
-  return {quality:'measured',value,entityId:id,unit:s.attributes?.unit_of_measurement||null};
+  return {quality:'measured',value,entityId:id,unit:s.attributes?.unit_of_measurement||null,measuredAt:new Date(stamp).toISOString()};
 }
 function powerWatts(r){
   if(r?.value===null||r?.value===undefined)return null;
@@ -160,11 +173,11 @@ class JsonStore{
     });
   }
   // Een beoordeling schrijft uitsluitend de beoordeling: de rest van het bestand blijft zoals op schijf.
-  review(id,choice,at=Date.now()){
+  review(id,choice,at=Date.now(),options={}){
     return withLock(this.file+'.txn',assertOwned=>{
       const data=this.#read()?.data??this.data;
       const before=data.approvals.length;
-      const record=approvalEngine.review(data,id,choice,at);
+      const record=approvalEngine.review(data,id,choice,at,options);
       if(data.approvals.length!==before){assertOwned();writeJsonAtomic(this.file,data);}
       if(this.data&&this.data!==data){this.data.approvals=data.approvals;this.data.decisions=data.decisions;}
       return record;
@@ -174,29 +187,46 @@ class JsonStore{
 // Eén service per statebestand; een levende eigenaar wordt nooit verdrongen.
 function acquireLock(stateFile){return acquire(path.resolve(stateFile)+'.lock').release;}
 class HomeAssistantReader{
-  constructor(url,token,fetcher=fetch,{timeoutMs=20000,retryDelayMs=1000}={}){this.url=url.replace(/\/$/,'');this.token=token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
-  // Recorderhistorie, uitsluitend GET. Eén dag per aanvraag.
-  async history(entityIds,start,end){
+  constructor(url,token,fetcher=fetch,{timeoutMs=20000,retryDelayMs=1000}={}){this.url=url.replace(/\/$/,'');this.token=typeof token==='string'?token.trim():token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
+  #check(){
     if(!this.token)throw Error('HA_TOKEN is required');
-    const query=new URLSearchParams({filter_entity_id:entityIds.join(','),end_time:new Date(end).toISOString()});
-    const response=await this.fetcher(`${this.url}/api/history/period/${encodeURIComponent(new Date(start).toISOString())}?${query}&minimal_response&no_attributes`,{method:'GET',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(this.timeoutMs*3)});
-    if(!response.ok)throw Error(`Home Assistant HTTP ${response.status}`);
-    const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid HA history response');
-    return rows.filter(Array.isArray);
+    // Een token met spaties of regeleinden zou letterlijk in de foutmelding van de HTTP-laag belanden.
+    if(!/^[\x21-\x7e]+$/.test(this.token))throw Error('HA_TOKEN contains invalid characters');
+  }
+  // Uitsluitend GET, en nooit een doorverwijzing volgen: het token gaat alleen naar het ingestelde adres.
+  #get(url,timeoutMs){return this.fetcher(url,{method:'GET',redirect:'manual',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(timeoutMs)});}
+  #clean(error){
+    const message=String(error?.message||error).split(this.token).join('[token]').replace(/Bearer\s+\S+/g,'Bearer [token]');
+    return Object.assign(Error(message),{name:error?.name||'Error'});
+  }
+  async #rows(response,label){
+    let rows;try{rows=await response.json();}catch{throw Error(`Invalid HA ${label} response`);}
+    if(!Array.isArray(rows))throw Error(`Invalid HA ${label} response`);
+    return rows;
+  }
+  // Recorderhistorie. Eén dag per aanvraag.
+  async history(entityIds,start,end){
+    this.#check();
+    try{
+      const query=new URLSearchParams({filter_entity_id:entityIds.join(','),end_time:new Date(end).toISOString()});
+      const response=await this.#get(`${this.url}/api/history/period/${encodeURIComponent(new Date(start).toISOString())}?${query}&minimal_response&no_attributes`,this.timeoutMs*3);
+      if(!response.ok)throw Error(`Home Assistant HTTP ${response.status}`);
+      return (await this.#rows(response,'history')).filter(Array.isArray);
+    }catch(error){throw this.#clean(error);}
   }
   async states(){
-    if(!this.token)throw Error('HA_TOKEN is required');
+    this.#check();
     for(let attempt=0;attempt<2;attempt++){
       try{
-        const response=await this.fetcher(`${this.url}/api/states`,{method:'GET',headers:{Authorization:`Bearer ${this.token}`},signal:AbortSignal.timeout(this.timeoutMs)});
+        const response=await this.#get(`${this.url}/api/states`,this.timeoutMs);
         if(!response.ok){
           if(attempt===0&&[502,503,504].includes(response.status)){await new Promise(resolve=>setTimeout(resolve,this.retryDelayMs));continue;}
           throw Error(`Home Assistant HTTP ${response.status}`);
         }
-        const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid HA states response');
+        const rows=await this.#rows(response,'states');
         return Object.fromEntries(rows.filter(x=>x&&typeof x.entity_id==='string').map(x=>[x.entity_id,x]));
       }catch(error){
-        if(attempt===1||!(error.name==='AbortError'||error.name==='TimeoutError'||error instanceof TypeError))throw error;
+        if(attempt===1||!(error.name==='AbortError'||error.name==='TimeoutError'||error instanceof TypeError))throw this.#clean(error);
         await new Promise(resolve=>setTimeout(resolve,this.retryDelayMs));
       }
     }
