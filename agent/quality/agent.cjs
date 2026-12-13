@@ -8,7 +8,8 @@ const {writeJsonAtomic,loadState,list}=require('../core/store.cjs');
 const {ToolRegistry}=require('../core/policy.cjs');
 const {AuditLog}=require('../core/audit.cjs');
 const processRunner=require('./process.cjs');
-const {commandVerdict,overall}=require('./verdict.cjs');
+const {redact}=processRunner;
+const {commandVerdict,overall,RULES_VERSION}=require('./verdict.cjs');
 const {validateIsolation,createAdapter,attest,IsolationError}=require('./isolation.cjs');
 
 const NAME=/^[A-Za-z0-9_.-]+$/,SLUG=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,REF=/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/,ENV_KEY=/^[A-Z][A-Z0-9_]*$/;
@@ -36,7 +37,9 @@ function validateConfig(raw){
       for(const [key,value] of Object.entries(env))if(!ENV_KEY.test(key)||SECRET_KEY.test(key)||typeof value!=='string')throw Error(`${r.name}/${k.id}: env may not carry secrets`);
       const timeoutSeconds=k.timeoutSeconds??600;
       if(!Number.isFinite(timeoutSeconds)||timeoutSeconds<=0||timeoutSeconds>3600)throw Error(`${r.name}/${k.id}: timeoutSeconds must be 1..3600`);
-      return {id:k.id,argv:k.argv,env,timeoutSeconds,kind:k.kind||'exit',requiresFile:k.requiresFile||null};
+      const allowedSkips=k.allowedSkips??0,minTests=k.minTests??0;
+      for(const n of [allowedSkips,minTests])if(!Number.isInteger(n)||n<0)throw Error(`${r.name}/${k.id}: allowedSkips and minTests must be 0 or higher`);
+      return {id:k.id,argv:k.argv,env,timeoutSeconds,kind:k.kind||'exit',requiresFile:k.requiresFile||null,allowedSkips,minTests};
     });
     return {...r,ref,commands};
   });
@@ -94,13 +97,15 @@ class QualityAgent{
     const root=fs.mkdtempSync(path.join(os.tmpdir(),'quality-'));
     try{
       const {work,sha}=await this.tools.invoke('git.checkout',repo,root);
-      // Zelfde commit en zelfde commando's: hetzelfde oordeel, tenzij opnieuw draaien is gevraagd.
-      const fingerprint=JSON.stringify(repo.commands);
+      const environment={node:process.version,platform:`${os.platform()} ${os.release()} ${os.arch()}`,isolation:isolation.profile};
+      const fingerprint=JSON.stringify({rules:RULES_VERSION,commands:repo.commands,environment});
+      // Hergebruik alleen als de omgeving vastligt: een image op digest bepaalt Node, browser en afhankelijkheden.
+      // Op de host is dat niet vast te stellen, dus daar wordt altijd opnieuw gedraaid.
       const known=this.state.runs.filter(r=>r.name===repo.name&&r.sha===sha&&r.fingerprint===fingerprint).at(-1);
-      if(known&&!force&&known.status!=='INCOMPLETE')return {...known,reused:true};
+      if(isolation.isolated&&known&&!force&&known.status!=='INCOMPLETE')return {...known,reused:true};
       const results=[];
-      for(const command of repo.commands)results.push(await this.#command(command,work,root));
-      const run={name:repo.name,ref:repo.ref,sha,fingerprint,at:new Date(this.clock()).toISOString(),status:overall(results),environment:{node:process.version,platform:`${os.platform()} ${os.release()}`,isolation:isolation.profile},results};
+      for(const command of repo.commands)results.push(await this.#command(command,work,root,sha));
+      const run={name:repo.name,ref:repo.ref,sha,fingerprint,at:new Date(this.clock()).toISOString(),status:overall(results),environment,results};
       this.#record(run);
       return run;
     }finally{
@@ -108,19 +113,31 @@ class QualityAgent{
       catch(error){this.logger.error('Quality Agent: wegwerpmap niet verwijderd:',error.message);}
     }
   }
-  async #command(command,work,root){
+  // Elke poging krijgt een eigen kopie van de onaangeroerde checkout; die bron wordt vooraf gecontroleerd.
+  async #fresh(work,root,sha,label){
+    const head=await this.#git(['rev-parse','HEAD'],work,root);
+    const dirty=await this.#git(['status','--porcelain','--ignored','--untracked-files=all'],work,root);
+    if(head!==sha||dirty)return null;
+    const copy=path.join(root,'run-'+label,'work');
+    fs.cpSync(work,copy,{recursive:true,verbatimSymlinks:true});
+    return copy;
+  }
+  async #command(command,work,root,sha){
     const base={id:command.id,argv:command.argv};
     if(command.requiresFile&&!fs.existsSync(path.resolve(work,command.requiresFile)))return {...base,verdict:'not_run',reason:'Vereist bestand ontbreekt: '+command.requiresFile,ms:0};
     const once=async attempt=>{
+      const source=await this.#fresh(work,root,sha,`${command.id}-${attempt}`);
+      if(!source)return {verdict:'error',reason:'Geen schone uitgangssituatie: de broncheckout is gewijzigd',ms:0,output:''};
       const home=path.join(root,`home-${command.id}-${attempt}`);
       const timeoutMs=command.timeoutSeconds*1000;
-      const options=this.adapter?{source:work,env:command.env,timeoutMs,home}:{cwd:work,env:this.runner.cleanEnv(home,command.env),timeoutMs};
+      const options=this.adapter?{source,env:command.env,timeoutMs,home}:{cwd:source,env:this.runner.cleanEnv(home,command.env),timeoutMs};
       const result=await this.tools.invoke('tests.run',command.argv,options);
       return {...commandVerdict(command,result),ms:result.ms,output:result.output};
     };
     const first=await once(1);
     if(first.verdict!=='failed')return {...base,...first,output:first.verdict==='passed'?undefined:first.output.slice(-4000)};
     const second=await once(2);
+    if(second.verdict==='error')return {...base,verdict:'error',reason:second.reason,counts:first.counts,ms:first.ms+second.ms,output:first.output.slice(-4000)};
     // Eén keer herhalen onderscheidt wisselvallig van stuk; wisselvallig is geen geslaagd.
     if(second.verdict==='passed')return {...base,verdict:'flaky',reason:`Mislukte eerst (${first.reason}), slaagde bij herhaling`,counts:first.counts,ms:first.ms+second.ms,output:first.output.slice(-4000)};
     return {...base,...first,ms:first.ms+second.ms,output:first.output.slice(-4000)};
@@ -128,7 +145,7 @@ class QualityAgent{
   #record(run){
     fs.mkdirSync(this.dir,{recursive:true});
     const file=path.join(this.dir,`quality-${run.name}-${run.sha.slice(0,7)}.md`);
-    fs.writeFileSync(file,evidence(run,this.flaky(run.name)),{mode:0o600});
+    fs.writeFileSync(file,redact(evidence(run,this.flaky(run.name))),{mode:0o600});
     run.file=file;
     this.state.runs.push({...run,results:run.results.map(({output,...rest})=>rest)});
     this.state.runs=this.state.runs.slice(-200);
@@ -141,7 +158,7 @@ class QualityAgent{
     return counts;
   }
 }
-const fence=text=>String(text).replace(/```/g,"'''").replace(/\u001b\[[0-9;]*m/g,'');
+const fence=text=>String(text).replace(/```/g,"'''");
 function evidence(run,flakyBefore={}){
   const rows=run.results.map(r=>`| ${r.id} | ${r.verdict} | ${r.counts?`${r.counts.pass}/${r.counts.tests} geslaagd, ${r.counts.skipped} overgeslagen`:'–'} | ${Math.round(r.ms/1000)} s | ${String(r.reason||'').replace(/\|/g,'/')} |`);
   const logs=run.results.filter(r=>r.output).map(r=>`\n### ${r.id}\n\n\`\`\`text\n${fence(r.output)}\n\`\`\``);

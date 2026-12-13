@@ -1,0 +1,153 @@
+✖ QUALITY-02 only a complete and consistent summary can pass (3.7363ms)
+✖ QUALITY-02 skips are only accepted up to the number the owner allows (0.9789ms)
+✖ QUALITY-03 a verdict is only reused for the same pinned environment (5226.3503ms)
+✖ QUALITY-04 a retry starts from the same clean checkout (1657.5856ms)
+✖ QUALITY-04 a genuinely flaky test is still flaky; a tampered source makes the retry invalid (1961.2476ms)
+✖ QUALITY-05 known and recognisable secrets are removed from output, errors and evidence (3.1401ms)
+✖ QUALITY-05 terminal control characters are stripped and output stays bounded (274.8322ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9315.1449
+
+✖ failing tests:
+
+test at tests\remediation-quality.test.cjs:28:1
+✖ QUALITY-02 only a complete and consistent summary can pass (3.7363ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to:
+  
+  'passed'
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-quality.test.cjs:30:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'passed',
+    expected: 'passed',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-quality.test.cjs:40:1
+✖ QUALITY-02 skips are only accepted up to the number the owner allows (0.9789ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'passed'
+  - 'not_run'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-quality.test.cjs:42:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'passed',
+    expected: 'not_run',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-quality.test.cjs:59:1
+✖ QUALITY-03 a verdict is only reused for the same pinned environment (5226.3503ms)
+  AssertionError [ERR_ASSERTION]: other image (node, browser, dependencies)
+  + actual - expected
+  
+  + true
+  - undefined
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-quality.test.cjs:66:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-quality.test.cjs:75:1
+✖ QUALITY-04 a retry starts from the same clean checkout (1657.5856ms)
+  AssertionError [ERR_ASSERTION]: a deterministic failure became flaky
+  
+  'flaky' !== 'failed'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-quality.test.cjs:82:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'flaky',
+    expected: 'failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-quality.test.cjs:86:1
+✖ QUALITY-04 a genuinely flaky test is still flaky; a tampered source makes the retry invalid (1961.2476ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'failed' !== 'error'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-quality.test.cjs:95:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'error',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-quality.test.cjs:99:1
+✖ QUALITY-05 known and recognisable secrets are removed from output, errors and evidence (3.1401ms)
+  AssertionError [ERR_ASSERTION]: kort.token1 zichtbaar in voor Bearer kort.token1 na
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-quality.test.cjs:107:130)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\remediation-quality.test.cjs:116:1
+✖ QUALITY-05 terminal control characters are stripped and output stays bounded (274.8322ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'a\x1B]0;titel\x07b\x1B[31mc'
+  - 'abc'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-quality.test.cjs:126:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'a\x1B]0;titel\x07b\x1B[31mc',
+    expected: 'abc',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
