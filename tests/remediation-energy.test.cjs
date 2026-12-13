@@ -1,4 +1,6 @@
 'use strict';
+const {versionOf}=require('../agent/core/approvals.cjs');
+const current=(store,id)=>({version:versionOf(store.data.decisions.find(d=>d.id===id))});
 // Regressietests ENERGY-01, 02, 03, 04, 09 en 10 (review 13-12-2026).
 const test=require('node:test');
 const assert=require('node:assert/strict');
@@ -170,8 +172,8 @@ test('ENERGY-09 a replaced, expired or changed proposal cannot be approved',()=>
   const dir=temp();
   try{
     const store=replaced(dir);
-    assert.throws(()=>store.review('old','approved',NOW),/superseded/i);
-    assert.throws(()=>store.review('new','approved',NOW+11*DAY),/expired/i);
+    assert.throws(()=>store.review('old','approved',NOW,current(store,'old')),/superseded/i);
+    assert.throws(()=>store.review('new','approved',NOW+11*DAY,current(store,'new')),/expired/i);
     assert.throws(()=>store.review('new','approved',NOW,{version:'0000000000000000'}),/changed/i);
     const listed=statusPayload(store,NOW).advice;
     assert.equal(listed.length,1);

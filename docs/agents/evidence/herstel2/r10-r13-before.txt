@@ -1,0 +1,258 @@
+✖ ENERGY-01 a freshly updated sensor with demonstrably old forecast attributes is not used (5.1302ms)
+✖ ENERGY-01 without publication information the advice is marked as unverified (14.5511ms)
+✖ ENERGY-03 a held P1 value never counts as measured consumption (2.6377ms)
+✖ ENERGY-09 every review needs the current proposal version (37.9961ms)
+✖ ENERGY-09 the command line cannot approve without the version it shows in status (220.3416ms)
+✖ ENERGY-10 a local-looking name that resolves outside the own network gets no token (6029.6639ms)
+✖ ENERGY-10 a name that resolves inside the own network works and redirects are not followed (10464.9178ms)
+✖ ENERGY-05 the range contains the forecast for negative, zero and positive months (1.4226ms)
+✖ ENERGY-06 a month is only complete with a reading at its end (1.3997ms)
+✖ ENERGY-07 quarter prices with structural gaps are not turned into half-hour prices (1.9998ms)
+✖ ENERGY-07 explicit durations decide, also for real half hours and mixed lengths (2.9972ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 0
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17062.8056
+
+✖ failing tests:
+
+test at tests\herstel2-energy.test.cjs:27:1
+✖ ENERGY-01 a freshly updated sensor with demonstrably old forecast attributes is not used (5.1302ms)
+  AssertionError [ERR_ASSERTION]: {"published_at":"2026-12-10T10:00:00.000Z"}
+  
+  true !== false
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:30:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:34:1
+✖ ENERGY-01 without publication information the advice is marked as unverified (14.5511ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'unverified'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:36:47)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'unverified',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:41:1
+✖ ENERGY-03 a held P1 value never counts as measured consumption (2.6377ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        1797156000000,
+  +     4
+  -     1
+      ],
+  +   [
+  +     1797159600000,
+  +     4
+  +   ]
+    ]
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:46:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 1797156000000, 4 ], [ 1797159600000, 4 ] ],
+    expected: [ [ 1797156000000, 1 ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:53:1
+✖ ENERGY-09 every review needs the current proposal version (37.9961ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:58:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /version required/i,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:69:1
+✖ ENERGY-09 the command line cannot approve without the version it shows in status (220.3416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:77:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:87:1
+✖ ENERGY-10 a local-looking name that resolves outside the own network gets no token (6029.6639ms)
+  AssertionError [ERR_ASSERTION]: 203.0.113.7
+      at async TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:90:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TimeoutError: The operation was aborted due to timeout
+        at #clean (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\lib.cjs:207:26)
+        at HomeAssistantReader.states (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\lib.cjs:236:128)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:90:5)
+        at async Test.run (node:internal/test_runner/test:1454:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7),
+    expected: /niet in het eigen netwerk/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:95:1
+✖ ENERGY-10 a name that resolves inside the own network works and redirects are not followed (10464.9178ms)
+  Error [TypeError]: fetch failed
+      at #clean (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\lib.cjs:207:26)
+      at HomeAssistantReader.states (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\lib.cjs:236:128)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:103:19)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\herstel2-energy.test.cjs:110:1
+✖ ENERGY-05 the range contains the forecast for negative, zero and positive months (1.4226ms)
+  AssertionError [ERR_ASSERTION]: -80+0: 0,-206.80548063437263 rond -199.06354515050165
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:113:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:116:1
+✖ ENERGY-06 a month is only complete with a reading at its end (1.3997ms)
+  AssertionError [ERR_ASSERTION]: 2026-10-31T22:01:00Z
+  + actual - expected
+  
+  + 'complete'
+  - 'partial'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:123:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'complete',
+    expected: 'partial',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:131:1
+✖ ENERGY-07 quarter prices with structural gaps are not turned into half-hour prices (1.9998ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      15,
+  +   30
+    ]
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:134:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 15, 30 ],
+    expected: [ 15 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-energy.test.cjs:139:1
+✖ ENERGY-07 explicit durations decide, also for real half hours and mixed lengths (2.9972ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'source'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-energy.test.cjs:142:74)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'source',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

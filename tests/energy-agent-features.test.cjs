@@ -45,7 +45,7 @@ test('price attribute parsing matches the card exactly',()=>{
     {attributes:{unit_of_measurement:'ct/kWh',prices:[{from:'2026-12-12T12:00:00Z',amount:25},{from:'bad',amount:3},{from:'2026-12-12T13:00:00Z',amount:99999}]}}
   ])assert.deepEqual(entries(entity),JSON.parse(JSON.stringify(ctx.x({states:{p:entity}},'p'))));
 });
-const priceEntity=(start,prices,step=HOUR)=>({state:String(prices[0]),last_updated:iso(start),attributes:{unit_of_measurement:'€/kWh',forecast:prices.map((p,i)=>({start:iso(start+i*step),price:p}))}});
+const priceEntity=(start,prices,step=HOUR)=>({state:String(prices[0]),last_updated:iso(start),attributes:{unit_of_measurement:'€/kWh',forecast:prices.map((p,i)=>({start:iso(start+i*step),end:iso(start+(i+1)*step),price:p}))}});
 test('price slots keep gaps, clip the running slot and need at least two points',()=>{
   const slots=priceSlots(priceEntity(now-1800000,[0.2,0.3,0.1]),now);
   assert.equal(slots[0].durationMinutes,30);assert.equal(slots.length,3);

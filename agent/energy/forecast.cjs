@@ -48,16 +48,20 @@ function trackAccuracy(memory,forecast,history,now,monthKey){
     // Zonder vastgelegde kostendelen of zonder gas in de voorspelling is er niets gelijkwaardigs te vergelijken.
     if(!entry.components||!entry.complete){entry.realisation='not_comparable';continue;}
     const complete=field=>Number.isFinite(month[field])&&endOfMonth(month[field+'At'],key);
-    if(!complete('electricityMonth')||(entry.components.includes('gas')&&!complete('gasMonth'))){entry.realisation='partial';continue;}
-    entry.actualEur=month.electricityMonth+(entry.components.includes('gas')?month.gasMonth:0)+(entry.fixedEur||0);
-    entry.realisation='complete';
+    const fields=['electricityMonth',...(entry.components.includes('gas')?['gasMonth']:[])];
+    if(!fields.every(field=>Number.isFinite(month[field]))){entry.realisation='partial';continue;}
+    const sum=fields.reduce((total,field)=>total+month[field],0)+(entry.fixedEur||0),asOf=fields.map(field=>month[field+'At']).sort()[0];
+    // Zonder stand aan het einde van de maand is het een tussenstand, geen realisatie.
+    if(!fields.every(complete)){Object.assign(entry,{realisation:'partial',partialActualEur:sum,partialAsOf:asOf});continue;}
+    delete entry.partialActualEur;delete entry.partialAsOf;
+    Object.assign(entry,{actualEur:sum,actualAsOf:asOf,realisation:'complete'});
   }
   for(const key of Object.keys(memory.forecasts).sort().slice(0,-24))delete memory.forecasts[key];
   return Object.entries(memory.forecasts).map(([month,e])=>({month,...e}));
 }
-// De laatste stand moet uit het laatste uur van de maand komen.
+// De laatste stand moet uit het laatste kwartier van de maand komen.
 function endOfMonth(stamp,key){
   const t=Date.parse(stamp||'');
-  return Number.isFinite(t)&&dateKey(t).startsWith(key)&&!dateKey(t+3600000).startsWith(key);
+  return Number.isFinite(t)&&dateKey(t).startsWith(key)&&!dateKey(t+900000).startsWith(key);
 }
 module.exports={historyForecast,trackAccuracy,goalStatus,monthInfo};

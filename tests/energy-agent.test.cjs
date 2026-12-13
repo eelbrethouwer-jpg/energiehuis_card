@@ -1,4 +1,6 @@
 'use strict';
+const {versionOf}=require('../agent/core/approvals.cjs');
+const current=(store,id)=>({version:versionOf(store.data.decisions.find(d=>d.id===id))});
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -67,11 +69,11 @@ test('store persists, rejects expired and double approvals',()=>{
   try{
     const file=path.join(dir,'state.json'),store=new JsonStore(file);store.load();
     store.addDecision({id:'one',expiresAt:new Date(time+1000).toISOString()});
-    assert.throws(()=>store.review('one','approved',time+1001),/expired/);
-    assert.equal(store.review('one','approved',time).choice,'approved');
+    assert.throws(()=>store.review('one','approved',time+1001,current(store,'one')),/expired/);
+    assert.equal(store.review('one','approved',time,current(store,'one')).choice,'approved');
     // CORE-01: dezelfde keuze nogmaals is idempotent; de tegenovergestelde keuze wordt geweigerd.
-    assert.equal(store.review('one','approved',time+1).at,new Date(time).toISOString());
-    assert.throws(()=>store.review('one','rejected',time),/Already/);
+    assert.equal(store.review('one','approved',time+1,current(store,'one')).at,new Date(time).toISOString());
+    assert.throws(()=>store.review('one','rejected',time,current(store,'one')),/Already/);
     assert.equal(new JsonStore(file).load().approvals.length,1);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

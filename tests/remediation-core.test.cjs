@@ -1,4 +1,6 @@
 'use strict';
+const {versionOf}=require('../agent/core/approvals.cjs');
+const current=(store,id)=>({version:versionOf(store.data.decisions.find(d=>d.id===id))});
 // Regressietests voor reviewbevindingen CORE-01, CORE-02 en CORE-03 (review 13-12-2026).
 const test=require('node:test');
 const assert=require('node:assert/strict');
@@ -31,7 +33,8 @@ function parallel(dir,scripts){
 }
 const running_children=[];
 const lib=JSON.stringify(root+'/agent/lib.cjs');
-const storeScript=(file,body)=>`const {JsonStore}=require(${lib});const s=new JsonStore(${JSON.stringify(file)});s.load();${body}`;
+const approvals=JSON.stringify(root+'/agent/core/approvals.cjs');
+const storeScript=(file,body)=>`const {versionOf}=require(${approvals});const current=(store,id)=>({version:versionOf(store.data.decisions.find(d=>d.id===id))});const {JsonStore}=require(${lib});const s=new JsonStore(${JSON.stringify(file)});s.load();${body}`;
 
 test('CORE-01 a review by another process does not overwrite a newer analysis',()=>{
   const dir=temp();
@@ -40,7 +43,7 @@ test('CORE-01 a review by another process does not overwrite a newer analysis',(
     const service=new JsonStore(file);service.load();service.addDecision(decision('x'));
     const cli=new JsonStore(file);cli.load();
     service.data.latest={at:'2026-12-13T10:05:00Z'};service.data.agent.status='active';service.save();
-    cli.review('x','approved',time);
+    cli.review('x','approved',time,current(cli,'x'));
     const disk=new JsonStore(file).load();
     assert.equal(disk.latest?.at,'2026-12-13T10:05:00Z','the analysis written by the service was lost');
     assert.equal(disk.approvals.length,1);
@@ -51,7 +54,7 @@ test('CORE-01 parallel processes approving different proposals lose no approval'
   try{
     const file=path.join(dir,'state.json').replace(/\\/g,'/');
     const seed=new JsonStore(file);seed.load();for(let i=0;i<48;i++)seed.addDecision(decision('d'+i));
-    const results=await parallel(dir,[0,1,2,3].map(n=>storeScript(file,`for(let i=${n*12};i<${n*12+12};i++){s.load();s.review('d'+i,'approved',${time});}`)));
+    const results=await parallel(dir,[0,1,2,3].map(n=>storeScript(file,`for(let i=${n*12};i<${n*12+12};i++){s.load();s.review('d'+i,'approved',${time},current(s,'d'+i));}`)));
     for(const r of results)assert.equal(r.code,0,r.err);
     assert.equal(new JsonStore(file).load().approvals.length,48);
   }finally{clean(dir);}
@@ -61,7 +64,7 @@ test('CORE-01 opposite final choices from parallel processes leave exactly one d
   try{
     const file=path.join(dir,'state.json').replace(/\\/g,'/');
     const seed=new JsonStore(file);seed.load();for(let i=0;i<20;i++)seed.addDecision(decision('d'+i));
-    const body=choice=>`for(let i=0;i<20;i++){try{s.load();s.review('d'+i,${JSON.stringify(choice)},${time});}catch(e){if(!/Already reviewed/.test(e.message))throw e;}}`;
+    const body=choice=>`for(let i=0;i<20;i++){try{s.load();s.review('d'+i,${JSON.stringify(choice)},${time},current(s,'d'+i));}catch(e){if(!/Already reviewed/.test(e.message))throw e;}}`;
     const results=await parallel(dir,[storeScript(file,body('approved')),storeScript(file,body('rejected'))]);
     for(const r of results)assert.equal(r.code,0,r.err);
     const approvals=new JsonStore(file).load().approvals;
@@ -73,9 +76,9 @@ test('CORE-01 repeating the same choice is idempotent',()=>{
   const dir=temp();
   try{
     const store=new JsonStore(path.join(dir,'state.json'));store.load();store.addDecision(decision('x'));
-    const first=store.review('x','approved',time),second=store.review('x','approved',time+5000);
+    const first=store.review('x','approved',time,current(store,'x')),second=store.review('x','approved',time+5000,current(store,'x'));
     assert.deepEqual(second,first);assert.equal(store.data.approvals.length,1);
-    assert.throws(()=>store.review('x','rejected',time),/Already reviewed/);
+    assert.throws(()=>store.review('x','rejected',time,current(store,'x')),/Already reviewed/);
   }finally{clean(dir);}
 });
 test('CORE-01 a process killed while holding the lock does not block the next one',async()=>{
@@ -193,7 +196,7 @@ test('CORE-01 analysis writes and approvals running at the same time both surviv
     const seed=new JsonStore(file);seed.load();for(let i=0;i<20;i++)seed.addDecision(decision('d'+i));
     const results=await parallel(dir,[
       storeScript(file,`for(let i=1;i<=40;i++){s.data.latest={run:i};s.save();s.addObservation({at:String(i),kind:'n'});}`),
-      storeScript(file,`for(let i=0;i<20;i++){s.load();s.review('d'+i,'approved',${time});}`)]);
+      storeScript(file,`for(let i=0;i<20;i++){s.load();s.review('d'+i,'approved',${time},current(s,'d'+i));}`)]);
     for(const r of results)assert.equal(r.code,0,r.err);
     const data=new JsonStore(file).load();
     assert.equal(data.approvals.length,20);assert.equal(data.latest.run,40);assert.equal(data.observations.length,40);

@@ -33,8 +33,11 @@ const sanitizeHour=hour=>{
 const sanitizeTotals=(entry,fields)=>{
   if(!isObject(entry))return null;
   const out={};
-  for(const field of fields)if(Number.isFinite(entry[field])&&isStamp(entry[field+'At'])){
-    out[field]=entry[field];out[field+'At']=entry[field+'At'];
+  // Oudere versies schreven niet altijd een tijdstip of uur; aanwezige waarden moeten wel kloppen.
+  for(const field of fields){
+    if(!Number.isFinite(entry[field]))continue;
+    out[field]=entry[field];
+    if(isStamp(entry[field+'At']))out[field+'At']=entry[field+'At'];
     if(Number.isInteger(entry[field+'Hour']))out[field+'Hour']=entry[field+'Hour'];
   }
   return out;
@@ -91,12 +94,14 @@ class History{
     day[field]=value;day[field+'Hour']=hour;day[field+'At']=new Date(measured).toISOString();this.dirty=true;
   }
   // Uurwaarden: gemiddelde van minstens `minQuarters` gemeten kwartieren.
-  hourly(channel,from,to,{minQuarters=1}={}){
+  // Aangehouden recorderwaarden zijn schattingen en tellen niet als meting; een prijs die gelijk blijft wel.
+  hourly(channel,from,to,{minQuarters=1,includeHeld=channel==='price'}={}){
     const out=[];
     for(const [key,hour] of Object.entries(this.data.hours)){
       const t=Date.parse(key);
       if(t<from||t>=to)continue;
-      const values=(hour[channel]||[]).filter(v=>v!==null);
+      const origin=hour.origin?.[channel];
+      const values=(hour[channel]||[]).filter((v,q)=>v!==null&&(includeHeld||origin?.[q]!=='recorder_held'));
       if(values.length>=minQuarters)out.push({t,value:values.reduce((a,b)=>a+b,0)/values.length,quarters:values.length});
     }
     return out.sort((a,b)=>a.t-b.t);

@@ -1,0 +1,19 @@
+✔ ENERGY-01 a freshly updated sensor with demonstrably old forecast attributes is not used (26.6823ms)
+✔ ENERGY-01 without publication information the advice is marked as unverified (19.8607ms)
+✔ ENERGY-03 a held P1 value never counts as measured consumption (2.347ms)
+✔ ENERGY-09 every review needs the current proposal version (95.7304ms)
+✔ ENERGY-09 the command line cannot approve without the version it shows in status (787.6162ms)
+✔ ENERGY-10 a local-looking name that resolves outside the own network gets no token (16.7467ms)
+✔ ENERGY-10 a name that resolves inside the own network works and redirects are not followed (25.7571ms)
+✔ ENERGY-05 the range contains the forecast for negative, zero and positive months (2.3767ms)
+✔ ENERGY-06 a month is only complete with a reading at its end (1.1114ms)
+✔ ENERGY-07 quarter prices with structural gaps are not turned into half-hour prices (2.1915ms)
+✔ ENERGY-07 explicit durations decide, also for real half hours and mixed lengths (3.9084ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1265.9302

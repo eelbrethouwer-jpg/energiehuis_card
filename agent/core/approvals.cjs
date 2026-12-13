@@ -17,17 +17,22 @@ function review(data,id,choice,now,{version=null}={}){
   if(!CHOICES.includes(choice))throw Error('Invalid choice');
   const decision=data.decisions.find(x=>x.id===id);
   if(!decision)throw Error('Decision not found');
+  // Iedere weg (app, pagina, opdrachtregel) moet zeggen welke versie beoordeeld wordt.
+  if(typeof version!=='string'||!version)throw Error('Proposal version required');
   const current=versionOf(decision);
-  if(version!==null&&version!==current)throw Error('Proposal changed');
+  if(version!==current)throw Error('Proposal changed');
+  const expired=decision.expiresAt&&Date.parse(decision.expiresAt)<=now;
+  // 'validity' hoort bij het antwoord, niet bij de opgeslagen beslissing: een oude goedkeuring blijft geschiedenis.
+  const answer=record=>({...record,validity:decision.supersededBy?'superseded':expired?'expired':'current'});
   const mine=data.approvals.filter(x=>x.id===id),final=mine.find(x=>x.choice!=='later');
   // Dezelfde keuze nogmaals is geen nieuwe beslissing; een andere keuze na een definitieve wordt geweigerd.
-  if(final&&final.choice===choice)return final;
+  if(final&&final.choice===choice)return answer(final);
   if(final)throw Error('Already reviewed');
   if(decision.supersededBy)throw Error('Decision superseded');
-  if(decision.expiresAt&&Date.parse(decision.expiresAt)<=now)throw Error('Decision expired');
-  if(choice==='later'&&mine.length)return mine.at(-1);
+  if(expired)throw Error('Decision expired');
+  if(choice==='later'&&mine.length)return answer(mine.at(-1));
   const record={id,choice,at:new Date(now).toISOString(),version:current};
   data.approvals.push(record);
-  return record;
+  return answer(record);
 }
 module.exports={CHOICES,reviewState,review,versionOf};
