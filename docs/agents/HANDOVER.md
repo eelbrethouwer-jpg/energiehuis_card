@@ -24,6 +24,8 @@ Zie [DECISIONS.md](DECISIONS.md).
 - De HACS Agent-tab toont de nieuwe onderdelen niet en werkt op iPhone niet (loopback); gebruik de Ingress-pagina.
 
 ## Kritieke beslissingen voor de eigenaar
+Punt 1 en 2: **akkoord** (eigenaar, 13-12-2026). Punt 3 en 4 staan open.
+
 1. Merge van 0.2.0 (en daarmee de app-update).
 2. `AGENTS.md` §9 (zelfstandig niet-kritiek mergen en releasen) bevestigen.
 3. Na installatie eventueel `approvals_ui` aanzetten.

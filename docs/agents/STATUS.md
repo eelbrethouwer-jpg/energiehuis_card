@@ -7,4 +7,4 @@
 | Product Agent, Quality Agent | roadmap | – | – | – |
 | Overige agents | roadmap | – | – | – |
 
-Reviewstatus 0.2: **REVIEW_READY**. Merge verspreidt app-versie 0.2.0 naar installaties van deze app-repository en voegt een (standaard uitgeschakeld) schrijfpad voor beoordelingen en het lezen van recorderhistorie toe: daarom **OWNER_APPROVAL_REQUIRED**.
+Reviewstatus 0.2: **GO** — eigenaar gaf op 13-12-2026 in de sessie akkoord op de merge van 0.2.0 en `AGENTS.md` §9. Geen akkoord voor Home Assistant-schrijfrechten of apparaatsturing. Merge wordt via een PR uitgevoerd.
