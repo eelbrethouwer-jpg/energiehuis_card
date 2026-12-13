@@ -1,0 +1,13 @@
+# Architectuurbesluiten
+
+| # | Datum | Besluit | Reden |
+| --- | --- | --- | --- |
+| D1 | 13-12-2026 | Voortbouwen op Codex' runtime (`agent/`), niet herschrijven. | Werkt, getest, gepubliceerd als 1.43–1.45. |
+| D2 | 13-12-2026 | Kern als map `agent/core/`, geen pakket of service. | Nog één agent; voorkomt overengineering. |
+| D3 | 13-12-2026 | JSON-bestanden, geen database. Schema 1 blijft; alleen nieuwe velden. | Geen migratie; 0.1.0 kan terug. |
+| D4 | 13-12-2026 | Bevoegdheden bevroren in code. | Configuratie of AI-uitvoer mag niets verruimen. |
+| D5 | 13-12-2026 | Goedkeuren voert nooit iets uit; browserknoppen standaard uit. | Nieuw schrijfpad is beveiligingsrelevant. |
+| D6 | 13-12-2026 | Zon alleen in de planning met ingestelde terugleverwaarde. | Anders lijkt zonnestroom gratis. |
+| D7 | 13-12-2026 | Mediaan/MAD in plaats van een model. | Uitlegbaar en deterministisch. |
+| D8 | 13-12-2026 | Detailroadmap van privé-apps blijft algemeen in deze publieke repository. | Privacy en beveiliging. |
+| D9 | 13-12-2026 | Eerder besluit behouden: standaard maanddoel in de app-opties is geen persoonlijk bedrag. | Eigen doel stelt de eigenaar in. |

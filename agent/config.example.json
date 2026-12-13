@@ -14,6 +14,18 @@
     "deviceControl": false
   },
   "chargingScenario": null,
+  "charging": {
+    "enabled": false,
+    "departureTime": "07:00",
+    "sessionKwh": [30, 40],
+    "maxChargeKw": null,
+    "efficiency": 0.9,
+    "exportValueEurKwh": null
+  },
+  "historyRetentionDays": 90,
+  "historyBackfillDays": 0,
+  "approvalsUi": false,
+  "aiProvider": "none",
   "entities": {
     "net": "sensor.p1_meter_vermogen",
     "solar": "sensor.goodwe_pv_power",

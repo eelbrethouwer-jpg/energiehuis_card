@@ -2,3 +2,6 @@ config.json
 agent-state.json
 *.tmp
 *.lock
+*.history.json
+*.audit.jsonl*
+*.corrupt-*

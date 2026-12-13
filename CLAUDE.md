@@ -21,3 +21,7 @@
 
 ## Overdracht
 Sluit een taak af met een handoff: branchnaam, HEAD-SHA, gewijzigde bestanden, uitgevoerde controles met resultaten, PR-link (indien aanwezig), blokkades en de voorgestelde eerstvolgende stap.
+
+## Energy Agent
+- Start bij [`docs/agents/HANDOVER.md`](docs/agents/HANDOVER.md).
+- Na een wijziging in `agent/`: `node scripts/build-agent-app.cjs` en `node --test tests/energy-agent*.test.cjs`.

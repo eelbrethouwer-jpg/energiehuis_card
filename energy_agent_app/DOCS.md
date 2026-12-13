@@ -1,15 +1,26 @@
-# Energy Agent op iPhone
+# Energiehuis Energy Agent (experimenteel)
 
-Deze Home Assistant-app draait de agent op de Home Assistant-host en toont status, metingen, laadadvies en gesimuleerde besparing via Ingress. De pagina is vanuit de Home Assistant-zijbalk op iPhone bereikbaar. De kaart-tab kan de Windows-loopbackservice op iPhone niet bereiken; gebruik vooralsnog de aparte app-pagina.
+Draait zelfstandig naast Home Assistant, ook als er geen dashboard open is. De app **leest alleen** (toestanden en recorderhistorie) en bedient niets.
 
-## Installatie
+## Installeren
+1. Voeg deze repository toe als app-repository in Home Assistant en installeer *Energiehuis Energy Agent*.
+2. Maak een langdurig toegangstoken voor een account dat alleen de benodigde gegevens ziet en vul het in bij `ha_token`.
+3. Controleer `entities_json` en vul alleen entiteiten in die echt bestaan. Start de app en open **Energy Agent** in de zijbalk (alleen beheerders).
 
-1. Voeg `https://github.com/eelbrethouwer-jpg/energiehuis_card` toe als app-repository in Home Assistant **Instellingen → Apps → Appwinkel → Repositories**. Deze stap werkt alleen bij een Home Assistant-installatie met Supervisor (HA OS of Supervised).
-2. Installeer **Energiehuis Energy Agent**. Laat hem nog uit tot de opties zijn ingevuld.
-3. Maak in je Home Assistant-profiel een nieuw langdurig toegangstoken. Vul dat in bij `ha_token`. Gebruik bij voorkeur een apart account met zo weinig mogelijk zichtbare entiteiten. Bewaar het token privé.
-4. Laat `home_assistant_url` staan tenzij Home Assistant binnen de app op een ander intern adres bereikbaar is. Vul `entities_json` in met de werkelijk aanwezige entity-ID's, bijvoorbeeld `{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power"}`. De optionele bronnen mogen ontbreken. Vul het persoonlijke doelbedrag alleen in de privé-appopties in.
-5. Start de app, open **Energy Agent** via de zijbalk en controleer de heartbeat en sensorkwaliteit op je iPhone. Na een herstart start de app automatisch opnieuw.
+## Opties
+| Optie | Betekenis |
+| --- | --- |
+| `monthly_target_eur` | Jouw maanddoel voor energie. |
+| `charging_max_kw` | Maximaal laadvermogen. Leeg = geen laadplanning; de agent raadt dit niet. |
+| `departure_time` | Vertrektijd (HH:MM, Nederlandse tijd) waarvoor 30 en 40 kWh worden gepland. |
+| `export_value_eur_kwh` | Waarde van teruggeleverde stroom. Leeg = zonnestroom telt niet mee in de planning. |
+| `history_backfill_days` | Eenmalig inlezen van recorderhistorie (0 = uit, standaard 10). |
+| `approvals_ui` | Knoppen Goedkeuren/Afwijzen/Later. Standaard uit. Een beoordeling wordt alleen vastgelegd. |
 
-De app publiceert geen netwerkpoort op je thuisnetwerk. De statusserver accepteert uitsluitend verkeer van de Home Assistant Ingress-gateway. De agent gebruikt alleen `GET /api/states`. Er zijn geen laadcommando's, servicecalls of externe AI-aanroepen. Een toegangstoken geeft in Home Assistant zelf mogelijk bredere rechten dan deze app gebruikt; behandel het daarom als geheim en trek het in wanneer je de app verwijdert.
+Nuttige extra entiteiten in `entities_json`: `practice` (vermogen praktijkruimte), `gasCostMonth` (zonder gaskosten is de prognose een ondergrens).
 
-De eerste versie bevat geen automatische planning op basis van toekomstige prijzen: laadadvies blijft beperkt tot actuele prijsobservaties zolang geen betrouwbare slots zijn geconfigureerd. Besparingen zijn scenario's en worden nooit als gemeten opbrengst getoond.
+## Gegevens
+In `/data`: `agent-state.json` (status, voorstellen, beoordelingen), `agent-state.history.json` (uurhistorie, 90 dagen) en `agent-state.audit.jsonl` (auditlog). Ze verlaten je systeem niet. Er is geen externe AI-verbinding.
+
+## Terugdraaien
+Stop de app of installeer de vorige versie; de HACS-kaart en je automatiseringen zijn niet gewijzigd. Versie 0.1.0 negeert de nieuwe bestanden en velden.

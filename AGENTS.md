@@ -63,3 +63,11 @@ Elke review of afsluitend verslag vermeldt:
 5. **Open punten**, inclusief controles die niet konden worden uitgevoerd en waarom.
 
 Een review is pas een review als die daadwerkelijk is uitgevoerd op de genoemde SHA. Een nieuwe push na de review vraagt om een nieuwe review.
+
+## 9. Agentprogramma 2027 (opdracht eigenaar, 13 december 2026)
+Geldt zodra de eigenaar de PR met deze paragraaf heeft gemerged.
+- Rollen: ChatGPT = architect, regisseur en onafhankelijke reviewer; Claude Code = hoofdontwikkelaar; Codex = reserve/specialist; eigenaar = product owner en goedkeurder van kritieke wijzigingen.
+- Niet-kritieke merges en stabiele niet-kritieke releases mogen na eigen controle zelfstandig; dit vervangt voor die gevallen de eis in §6. Kritiek blijft goedkeuringsplichtig (lijst in `docs/agents/PERMISSIONS.md`).
+- Geen GitHub Actions gebruiken als testbewijs; tests lokaal draaien en bij de exacte commit vastleggen.
+- Reviewstatussen: `REVIEW_READY`, `CHANGES_REQUESTED`, `GO`, `NO_GO`, `OWNER_APPROVAL_REQUIRED`, `RELEASED`.
+- Werk `docs/agents/STATUS.md` en `HANDOVER.md` bij na iedere substantiële sessie.

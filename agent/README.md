@@ -24,6 +24,13 @@ De agent controleert sensorleeftijd en kwaliteit, toont expliciet ontbrekende of
 
 De optionele zuivere laadsimulatie (`chargingAdvice: true` met `chargingScenario`) vergelijkt directe, goedkoopste, zonnestroom-, gecombineerde en bestaande planning onder dezelfde kwartier- of uurslots. De scenario-invoer moet expliciet `now`, `departAt`, `neededKwh`, `maxChargeKw`, `efficiency`, `exportOpportunityEurKwh` en slots met `start`, `durationMinutes`, `priceEurKwh`, `solarKw`, `availableKw` bevatten. Zonder betrouwbare invoer verschijnt geen planning. `existingScheduleStarts` is optioneel. Dit zijn **scenario’s**, geen gemeten besparingen of laadopdrachten. De bestaande load balancing blijft leidend.
 
+## Versie 0.2: geheugen, patronen, laadplanning en beoordeling
+
+- **Opbouw.** `core/` is herbruikbaar door andere agents (opslag, policy en tool registry, goedkeuringen, auditlog, scheduler, AI-providerinterface, health); `energy/` bevat de energielogica. Zie [docs/agents/ARCHITECTURE.md](../docs/agents/ARCHITECTURE.md).
+- **Extra configuratie** (zie `config.example.json`): `charging`, `historyRetentionDays` (90), `historyBackfillDays` (0 = uit), `approvalsUi` (uit), `aiProvider` (`none` of `mock`).
+- **Lokale pagina.** `http://127.0.0.1:8765/` toont dezelfde pagina als de Ingress-app.
+- **Beoordelen.** Via `run.cjs review` of, met `approvalsUi`, via de knoppen. Beide leggen alleen een beslissing vast.
+
 ## Architectuurkeuze
 
 De runtime kan ook in de Home Assistant-app in `energy_agent_app/` draaien. Die app biedt via Home Assistant Ingress een aparte statuspagina voor iPhone, zonder een netwerkpoort in het thuisnetwerk te openen. De Windows-variant blijft bruikbaar voor lokale tests. De runtime heeft alleen een uitgaande read-only HA-koppeling en lokaal JSON-geheugen. Er is geen externe AI-verbinding.
