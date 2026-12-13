@@ -90,7 +90,13 @@ function analyze(states,config,now=Date.now()){
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const entry=v=>object(v)&&typeof v.id==='string';
 const agentState=()=>({status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null});
-const SHAPE={agent:{empty:agentState,valid:object},observations:list(),decisions:list(entry),approvals:list(entry),outcomes:list(entry),memory:{empty:()=>({}),valid:object}};
+// Geneste velden waarop de code vertrouwt, worden mee gecontroleerd.
+const text=v=>v===undefined||v===null||typeof v==='string';
+const decisionEntry=v=>entry(v)&&text(v.createdAt)&&text(v.expiresAt)&&text(v.departAt)&&(v.kind!=='charge_plan'||(Array.isArray(v.blocks)&&v.blocks.every(b=>object(b)&&typeof b.start==='string'&&typeof b.end==='string')));
+const approvalEntry=v=>entry(v)&&approvalEngine.CHOICES.includes(v.choice)&&typeof v.at==='string';
+const memoryShape={empty:()=>({}),valid:v=>object(v)&&(v.forecasts===undefined||(object(v.forecasts)&&Object.values(v.forecasts).every(object))),
+  keep:v=>{if(!object(v))return {};const {forecasts,...rest}=v;return object(forecasts)?{...rest,forecasts:Object.fromEntries(Object.entries(forecasts).filter(([,x])=>object(x)))}:rest;}};
+const SHAPE={agent:{empty:agentState,valid:object},observations:list(),decisions:list(decisionEntry),approvals:list(approvalEntry),outcomes:list(entry),memory:memoryShape};
 // Velden die oudere versies niet schreven; hun ontbreken is geen beschadiging.
 const OPTIONAL=new Set(['approvals','outcomes','memory']);
 const union=(disk,mine,key)=>{const seen=new Map(disk.map(x=>[key(x),x]));for(const item of mine){const known=seen.get(key(item));if(!known)seen.set(key(item),item);else if(item.supersededBy&&!known.supersededBy)known.supersededBy=item.supersededBy;}return [...seen.values()];};

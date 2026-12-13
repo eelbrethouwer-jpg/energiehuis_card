@@ -1,0 +1,19 @@
+✔ CORE-01 a live owner is never displaced because its lock looks old (2090.8839ms)
+✔ CORE-01 a reused process id does not keep a stale lock alive (615.7966ms)
+✔ CORE-02 an old-looking audit lock of a live writer is not taken over and the chain stays whole (1710.1316ms)
+✔ CORE-03 valid JSON with invalid nested history does not crash and keeps the original (19.5206ms)
+✔ CORE-03 invalid nested fields in the state file are recovered, not silently dropped (22.5231ms)
+✔ CORE-03 product and quality state with invalid nested fields is repaired without crashing (40.4231ms)
+✔ QUALITY-01 a valid-looking probe report with a non-zero exit code is rejected (948.0004ms)
+✔ QUALITY-01 a probe that reports and then hangs is rejected as a timeout (4814.3408ms)
+✔ QUALITY-01 a container that cannot be removed stops the run (1992.7958ms)
+✔ QUALITY-01 running tests is its own effect class and cannot be invoked around the gate (2446.6574ms)
+✔ QUALITY-01 the authorised path still works and the grant ends with the assessment (2091.5911ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12521.3771

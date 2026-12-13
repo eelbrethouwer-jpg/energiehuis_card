@@ -46,7 +46,15 @@ class ContainerAdapter{
     const list=await this.#cli(['ps','-aq','--filter','label='+LABEL],home);
     if(list.error||list.code!==0)throw new IsolationError(`Isolatie niet beschikbaar: ${this.config.runtime} antwoordt niet (${list.error||'exit '+list.code})`);
     const ids=list.output.split(/\s+/).filter(x=>/^[0-9a-f]{6,64}$/.test(x));
-    if(ids.length)await this.#cli(['rm','-f',...ids],home);
+    if(!ids.length)return;
+    const removed=await this.#cli(['rm','-f',...ids],home);
+    if(removed.error||removed.code!==0)throw new IsolationError('Resten van een eerdere ronde opruimen mislukt');
+  }
+  // Weg is pas weg als de runtime dat bevestigt; anders draait er mogelijk nog code.
+  async #remove(name,home){
+    await this.#cli(['rm','-f',name],home);
+    const left=await this.#cli(['ps','-aq','--filter',`name=^${name}$`],home);
+    if(left.error||left.code!==0||/[0-9a-f]{6,64}/.test(left.output))throw new IsolationError('Container opruimen mislukt: '+name);
   }
   async run(argv,{source,env={},timeoutMs,home}){
     fs.mkdirSync(home,{recursive:true});
@@ -61,7 +69,7 @@ class ContainerAdapter{
       return result.code===125?{...result,error:'container niet gestart'}:result;
     }finally{
       // Beëindigt ook alles wat in de container is achtergebleven, ook na een tijdslimiet.
-      await this.#cli(['rm','-f',name],home);
+      await this.#remove(name,home);
     }
   }
 }
@@ -98,9 +106,13 @@ async function attest(adapter,{timeoutMs=60000}={}){
     const nonce=crypto.randomBytes(16).toString('hex'),home=path.join(root,'home');
     await adapter.prepare(home);
     const result=await adapter.run(['node','-e',PROBE,'--',nonce,secret,drop,String(server.address().port)],{source,timeoutMs,home});
-    const line=String(result.output||'').split('\n').find(l=>l.startsWith('EHPROBE '));
-    if(!line)return {ok:false,failures:['proef niet uitgevoerd: '+(result.error||(result.timedOut?'tijdslimiet':'exit '+result.code))],report:null};
-    const report=JSON.parse(line.slice(8)),failures=[];
+    // Een net rapport uit een mislukt, afgebroken of vastgelopen proces bewijst niets.
+    const broken=result.error||(result.timedOut?'tijdslimiet':result.code!==0?'exit '+result.code:null);
+    if(broken)return {ok:false,failures:['proef niet geslaagd: '+broken],report:null};
+    const lines=String(result.output||'').split('\n').filter(l=>l.startsWith('EHPROBE '));
+    if(lines.length!==1)return {ok:false,failures:['proef niet uitgevoerd: geen eenduidig rapport'],report:null};
+    const report=JSON.parse(lines[0].slice(8)),failures=[];
+    if(!report||typeof report!=='object'||Array.isArray(report))return {ok:false,failures:['ongeldig proefrapport'],report:null};
     if(report.proof!==crypto.createHash('sha256').update(nonce).digest('hex'))failures.push('antwoord hoort niet bij deze proef');
     if(report.hostSecretRead!==false)failures.push('hostbestand leesbaar');
     if(fs.existsSync(drop))failures.push('schrijven op de host mogelijk');

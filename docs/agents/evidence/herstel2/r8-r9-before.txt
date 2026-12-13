@@ -1,0 +1,222 @@
+✖ CORE-01 a live owner is never displaced because its lock looks old (230.9375ms)
+✖ CORE-01 a reused process id does not keep a stale lock alive (5023.3524ms)
+✖ CORE-02 an old-looking audit lock of a live writer is not taken over and the chain stays whole (1694.8016ms)
+✖ CORE-03 valid JSON with invalid nested history does not crash and keeps the original (10.42ms)
+✖ CORE-03 invalid nested fields in the state file are recovered, not silently dropped (8.0452ms)
+✖ CORE-03 product and quality state with invalid nested fields is repaired without crashing (19.3386ms)
+✖ QUALITY-01 a valid-looking probe report with a non-zero exit code is rejected (939.4271ms)
+✖ QUALITY-01 a probe that reports and then hangs is rejected as a timeout (4790.8158ms)
+✖ QUALITY-01 a container that cannot be removed stops the run (602.291ms)
+✖ QUALITY-01 running tests is its own effect class and cannot be invoked around the gate (24.6818ms)
+✖ QUALITY-01 the authorised path still works and the grant ends with the assessment (2367.7906ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 0
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9196.6038
+
+✖ failing tests:
+
+test at tests\herstel2-opslag.test.cjs:26:1
+✖ CORE-01 a live owner is never displaced because its lock looks old (230.9375ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-opslag.test.cjs:31:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { code: 'ELOCKED' },
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-opslag.test.cjs:37:1
+✖ CORE-01 a reused process id does not keep a stale lock alive (5023.3524ms)
+  Error: Agent already running (PID 11888)
+      at acquire (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\core\lock.cjs:69:29)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-opslag.test.cjs:43:5)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    code: 'ELOCKED'
+  }
+
+test at tests\herstel2-opslag.test.cjs:46:1
+✖ CORE-02 an old-looking audit lock of a live writer is not taken over and the chain stays whole (1694.8016ms)
+  AssertionError [ERR_ASSERTION]: written while another process held the lock
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-opslag.test.cjs:56:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-opslag.test.cjs:63:1
+✖ CORE-03 valid JSON with invalid nested history does not crash and keeps the original (10.42ms)
+  TypeError [Error]: (hour[channel] || []).filter is not a function
+      at History.hourly (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\energy\history.cjs:69:40)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-opslag.test.cjs:70:30)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\herstel2-opslag.test.cjs:76:1
+✖ CORE-03 invalid nested fields in the state file are recovered, not silently dropped (8.0452ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-opslag.test.cjs:81:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Invalid state/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-opslag.test.cjs:87:1
+✖ CORE-03 product and quality state with invalid nested fields is repaired without crashing (19.3386ms)
+  AssertionError [ERR_ASSERTION]: Got unwanted exception.
+  Actual message: "Cannot create property 'data' on string 'x'"
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-opslag.test.cjs:92:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: Cannot create property 'data' on string 'x'
+        at ProductAgent.purgePrivate (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\product\agent.cjs:110:34)
+        at C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-opslag.test.cjs:92:37
+        at getActual (node:assert:580:5)
+        at strict.doesNotThrow (node:assert:748:32)
+        at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-opslag.test.cjs:92:12)
+        at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+        at Test.run (node:internal/test_runner/test:1447:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+        at Test.postRun (node:internal/test_runner/test:1587:19)
+        at Test.run (node:internal/test_runner/test:1512:12),
+    expected: undefined,
+    operator: 'doesNotThrow',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-uitvoering.test.cjs:27:1
+✖ QUALITY-01 a valid-looking probe report with a non-zero exit code is rejected (939.4271ms)
+  AssertionError [ERR_ASSERTION]: []
+  
+  true !== false
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-uitvoering.test.cjs:29:64)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-uitvoering.test.cjs:32:1
+✖ QUALITY-01 a probe that reports and then hangs is rejected as a timeout (4790.8158ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-uitvoering.test.cjs:34:80)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-uitvoering.test.cjs:37:1
+✖ QUALITY-01 a container that cannot be removed stops the run (602.291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-uitvoering.test.cjs:41:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-uitvoering.test.cjs:46:1
+✖ QUALITY-01 running tests is its own effect class and cannot be invoked around the gate (24.6818ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(EFFECTS.includes('code_execution'))
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-uitvoering.test.cjs:47:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\herstel2-uitvoering.test.cjs:59:1
+✖ QUALITY-01 the authorised path still works and the grant ends with the assessment (2367.7906ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel2-uitvoering.test.cjs:67:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Tool denied/,
+    operator: 'throws',
+    diff: 'simple'
+  }

@@ -46,16 +46,21 @@ function validateConfig(raw){
   return c;
 }
 class QualityAgent{
+  // Toestemming om code te draaien bestaat alleen zolang een beoordeling die door de poort is gekomen loopt.
+  #grants=new Set();
   // hostExecution komt alleen van de opdrachtregel (--without-isolation), nooit uit het configuratiebestand.
   constructor({config,clock=()=>Date.now(),logger=console,runner=processRunner,adapter=createAdapter(config.isolation,{runner}),hostExecution=false,unattended=false,attestor=attest}){
     this.adapter=adapter;this.attestor=attestor;this.hostExecution=hostExecution===true;this.unattended=unattended===true;
     this.config=config;this.clock=clock;this.logger=logger;this.runner=runner;this.inflight=new Map();
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'quality-state.json');
-    this.state=loadState(this.stateFile,{clock,shape:{runs:list(r=>r!==null&&typeof r==='object'&&Array.isArray(r.results))}}).data;
+    const result=r=>r!==null&&typeof r==='object'&&typeof r.id==='string'&&typeof r.verdict==='string';
+    this.state=loadState(this.stateFile,{clock,shape:{runs:list(r=>r!==null&&typeof r==='object'&&typeof r.name==='string'&&typeof r.sha==='string'&&Array.isArray(r.results)&&r.results.every(result))}}).data;
     this.audit=new AuditLog(path.join(this.dir,'quality-audit.jsonl'),{clock});
     this.tools=new ToolRegistry({agentId:'quality',audit:this.audit});
     this.tools.register('git.checkout',{effect:'read',description:'Exacte commit in een wegwerpmap zetten',run:(repo,dir)=>this.#checkout(repo,dir)});
-    this.tools.register('tests.run',{effect:'local_write',description:'Geconfigureerd testcommando in de wegwerpmap draaien',run:(argv,options)=>this.adapter?this.adapter.run(argv,options):this.runner.run(argv,options)});
+    this.tools.register('tests.run',{effect:'code_execution',description:'Geconfigureerd testcommando in de wegwerpmap draaien',
+      authorize:grant=>this.#grants.has(grant)&&(grant.isolated?Boolean(this.adapter):!this.adapter&&this.hostExecution&&!this.unattended),
+      run:(grant,argv,options)=>grant.isolated?this.adapter.run(argv,options):this.runner.run(argv,options)});
   }
   async #git(args,cwd,home){
     const result=await this.runner.run(['git','-c','credential.helper=','-c','core.autocrlf=false','-c','core.hooksPath=','-c','core.symlinks=false','-c','protocol.ext.allow=never',...args],{cwd,env:this.runner.cleanEnv(home),timeoutMs:300000});
@@ -94,6 +99,8 @@ class QualityAgent{
   }
   async #assess(repo,force){
     const isolation=await this.gate();
+    const grant=Object.freeze({isolated:isolation.isolated,repository:repo.name});
+    this.#grants.add(grant);
     const root=fs.mkdtempSync(path.join(os.tmpdir(),'quality-'));
     try{
       const {work,sha}=await this.tools.invoke('git.checkout',repo,root);
@@ -104,11 +111,12 @@ class QualityAgent{
       const known=this.state.runs.filter(r=>r.name===repo.name&&r.sha===sha&&r.fingerprint===fingerprint).at(-1);
       if(isolation.isolated&&known&&!force&&known.status!=='INCOMPLETE')return {...known,reused:true};
       const results=[];
-      for(const command of repo.commands)results.push(await this.#command(command,work,root,sha));
+      for(const command of repo.commands)results.push(await this.#command(grant,command,work,root,sha));
       const run={name:repo.name,ref:repo.ref,sha,fingerprint,at:new Date(this.clock()).toISOString(),status:overall(results),environment,results};
       this.#record(run);
       return run;
     }finally{
+      this.#grants.delete(grant);
       try{fs.rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
       catch(error){this.logger.error('Quality Agent: wegwerpmap niet verwijderd:',error.message);}
     }
@@ -122,7 +130,7 @@ class QualityAgent{
     fs.cpSync(work,copy,{recursive:true,verbatimSymlinks:true});
     return copy;
   }
-  async #command(command,work,root,sha){
+  async #command(grant,command,work,root,sha){
     const base={id:command.id,argv:command.argv};
     if(command.requiresFile&&!fs.existsSync(path.resolve(work,command.requiresFile)))return {...base,verdict:'not_run',reason:'Vereist bestand ontbreekt: '+command.requiresFile,ms:0};
     const once=async attempt=>{
@@ -131,7 +139,7 @@ class QualityAgent{
       const home=path.join(root,`home-${command.id}-${attempt}`);
       const timeoutMs=command.timeoutSeconds*1000;
       const options=this.adapter?{source,env:command.env,timeoutMs,home}:{cwd:source,env:this.runner.cleanEnv(home,command.env),timeoutMs};
-      const result=await this.tools.invoke('tests.run',command.argv,options);
+      const result=await this.tools.invoke('tests.run',grant,command.argv,options);
       return {...commandVerdict(command,result),ms:result.ms,output:result.output};
     };
     const first=await once(1);

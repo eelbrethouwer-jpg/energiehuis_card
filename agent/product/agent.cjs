@@ -22,7 +22,16 @@ class ProductAgent{
     this.config=config;this.sleep=sleep;this.clock=clock;this.logger=logger;this.inflight=null;
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'product-state.json');
     const optional=valid=>({empty:()=>null,valid:v=>v===null||valid(v)});
-    this.state=loadState(this.stateFile,{clock,shape:{snapshot:optional(isObject),previous:optional(isObject),lastReportAt:optional(v=>typeof v==='string'),status:{empty:()=>'idle',valid:v=>typeof v==='string'},repos:{empty:()=>({}),valid:isObject},limitedUntil:optional(v=>typeof v==='string')}}).data;
+    const snapshotEntry=v=>isObject(v)&&Array.isArray(v.pulls);
+    const stored=v=>isObject(v)&&(!v.data||(isObject(v.data)&&(v.data.excluded===true||(isObject(v.data.head)&&Array.isArray(v.data.pulls)&&v.data.pulls.every(isObject)))));
+    const snapshotMap=v=>isObject(v)&&Object.values(v).every(snapshotEntry);
+    const only=(v,item)=>isObject(v)?Object.fromEntries(Object.entries(v).filter(([,x])=>item(x))):{};
+    this.state=loadState(this.stateFile,{clock,shape:{
+      snapshot:{...optional(snapshotMap),keep:v=>only(v,snapshotEntry)},
+      previous:optional(v=>isObject(v)&&snapshotMap(v.snapshot)),lastReportAt:optional(v=>typeof v==='string'),status:{empty:()=>'idle',valid:v=>typeof v==='string'},
+      // Een onleesbare opgeslagen momentopname vervalt; de rest van het record blijft.
+      repos:{empty:()=>({}),valid:v=>isObject(v)&&Object.values(v).every(stored),keep:v=>isObject(v)?Object.fromEntries(Object.entries(v).flatMap(([k,x])=>isObject(x)?[[k,stored(x)?x:{...x,data:null}]]:[])):{}},
+      limitedUntil:optional(v=>typeof v==='string')}}).data;
     this.audit=new AuditLog(path.join(this.dir,'product-audit.jsonl'),{clock});
     this.tools=new ToolRegistry({agentId:'product',audit:this.audit});
     this.tools.register('github.repository',{effect:'read',description:'Repository lezen (GET)',run:(name,files)=>reader.repository(name,files,{includePrivate:config.includePrivate})});
