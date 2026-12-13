@@ -1,6 +1,6 @@
 # Overdracht
 
-**Gecontroleerde basis:** `main` `71cc09e` (13-12-2026, na PR #111). **Actieve branch:** `feature/quality-agent-v01`; HEAD = laatste commit op die branch.
+**Gecontroleerde basis:** `main` `3fd4d3f` (13-12-2026, na PR #112). Energy, Product en Quality Agent 0.1/0.2 staan op `main`.
 
 ## Overname van Codex
 - Alle lokale Codex-branches in de werkmap van 12-12 hebben dezelfde inhoud als hun remote; alleen ongevolgde screenshots. Niets aangepast in die mappen.
@@ -35,12 +35,12 @@ Punt 1 en 2: **akkoord** (eigenaar, 13-12-2026). Punt 3 en 4 staan open.
 Gemerged met PR #111. `agent/product/` (GET-only, geen schrijfpad), `tests/product-agent.test.cjs`; zit niet in de Energy-app. Niet ingepland op een host: draait alleen als iemand hem start. Een token voor privérepositories is niet aangemaakt.
 
 ## Quality Agent 0.1
-Branch `feature/quality-agent-v01`, bijgewerkt op `main` met de Product Agent: eigen PR. `agent/quality/`, `tests/quality-agent.test.cjs`. Niet ingepland. Browsersuites zitten niet in de standaardconfiguratie.
+Gemerged met PR #112. `agent/quality/`, `tests/quality-agent.test.cjs`. Niet ingepland. Browsersuites zitten niet in de standaardconfiguratie.
 
 Let op: vanuit Git Bash op Windows bereikt alleen `TZ=UTC` Node. Eerdere lokale Amsterdam-runs draaiden in de tijdzone van de pc, met één overgeslagen zomertijdtest.
 
-## Eerstvolgende opdracht
-Na merge: installeer 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna Pitmaster Agent volgens `ROADMAP.md`.
+## Pitmaster Agent 0.1
+In `bbq_planner_card`, gemerged met PR #74 (`c895eed`). Alleen `agent/pitmaster/` en een test. Die repository vraagt per PR een opdracht; de bouwer stopt na elke PR.
 
 ## Eerstvolgende opdracht
-Installeer 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna Quality Agent 0.1 op `agent/core`.
+Praktijktest: installeer Energy Agent 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna de Innovation Agent volgens `ROADMAP.md`.
