@@ -31,6 +31,9 @@ Punt 1 en 2: **akkoord** (eigenaar, 13-12-2026). Punt 3 en 4 staan open.
 3. Na installatie eventueel `approvals_ui` aanzetten.
 4. Later: meldingen of laadsturing vragen HA-schrijfrechten.
 
+## Product Agent 0.1
+Branch `feature/product-agent-v01`, gebaseerd op `feature/agent-core-energy-v2`: eigen PR, pas na de merge van 0.2.0. `agent/product/` (GET-only, geen schrijfpad), `tests/product-agent.test.cjs`; zit niet in de Energy-app. Niet ingepland op een host: draait alleen als iemand hem start. Een token voor privérepositories is niet aangemaakt.
+
 ## Eerstvolgende opdracht
 Na merge: installeer 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna Product Agent 0.1 (alleen-lezen weekrapport) op `agent/core`.
 

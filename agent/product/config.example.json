@@ -1,0 +1,12 @@
+{
+  "repositories": [
+    "eelbrethouwer-jpg/energiehuis_card",
+    "eelbrethouwer-jpg/bbq_planner_card",
+    "eelbrethouwer-jpg/Douglas-designer",
+    "eelbrethouwer-jpg/ai-ideeenradar"
+  ],
+  "statusFiles": ["PROJECT_STATUS.md", "ROADMAP.md"],
+  "intervalHours": 168,
+  "includePrivate": false,
+  "stateDir": "./output"
+}
