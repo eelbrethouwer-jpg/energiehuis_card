@@ -31,3 +31,6 @@ Zie [DECISIONS.md](DECISIONS.md).
 
 ## Eerstvolgende opdracht
 Na merge: installeer 0.2.0 op Home Assistant, stel `entities_json` (incl. `practice`, `gasCostMonth`), `charging_max_kw`, `monthly_target_eur` en eventueel `export_value_eur_kwh` in, en controleer 24 uur heartbeat, historie-import en het laadplan tegen de Zonneplan-prijzen. Daarna Product Agent 0.1 (alleen-lezen weekrapport) op `agent/core`.
+
+## PR
+Nog niet geopend: de sessie had geen GitHub-API-toegang (connector mislukt, browser niet ingelogd). Openen via https://github.com/eelbrethouwer-jpg/energiehuis_card/pull/new/feature/agent-core-energy-v2
