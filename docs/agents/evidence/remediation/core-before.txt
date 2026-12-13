@@ -1,0 +1,238 @@
+✖ CORE-01 a review by another process does not overwrite a newer analysis (27.8625ms)
+✖ CORE-01 parallel processes approving different proposals lose no approval (1017.7814ms)
+✔ CORE-01 opposite final choices from parallel processes leave exactly one decision (651.9114ms)
+✖ CORE-01 repeating the same choice is idempotent (13.4708ms)
+✔ CORE-01 a process killed while holding the lock does not block the next one (141.5595ms)
+✖ CORE-01 a leftover lock with our own PID (container restart) or no content is recovered (4.4825ms)
+✖ CORE-02 parallel writers keep one intact audit chain (419.0037ms)
+✖ CORE-02 two instances taking turns keep the chain intact (18.2483ms)
+✖ CORE-02 verification covers the rotated file and detects removed or changed lines (23.628ms)
+✖ CORE-02 a half written last line is reported and does not swallow the next record (12.6769ms)
+✖ CORE-03 state with only a schema number is completed, with the original preserved (6.5858ms)
+✖ CORE-03 wrong field types are repaired by the service without losing the valid parts (6.6831ms)
+✔ CORE-03 an unknown future schema is never overwritten (8.5061ms)
+✖ CORE-03 history with a schema number only does not stay broken (47.9273ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 3
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2595.2866
+
+✖ failing tests:
+
+test at tests\remediation-core.test.cjs:36:1
+✖ CORE-01 a review by another process does not overwrite a newer analysis (27.8625ms)
+  AssertionError [ERR_ASSERTION]: the analysis written by the service was lost
+  + actual - expected
+  
+  + undefined
+  - '2026-12-13T10:05:00Z'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:45:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: '2026-12-13T10:05:00Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-core.test.cjs:49:1
+✖ CORE-01 parallel processes approving different proposals lose no approval (1017.7814ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  12 !== 48
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:56:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 12,
+    expected: 48,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-core.test.cjs:72:1
+✖ CORE-01 repeating the same choice is idempotent (13.4708ms)
+  Error: Already reviewed
+      at Object.review (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\core\approvals.cjs:17:66)
+      at JsonStore.review (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\lib.cjs:118:33)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:76:64)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\remediation-core.test.cjs:92:1
+✖ CORE-01 a leftover lock with our own PID (container restart) or no content is recovered (4.4825ms)
+  Error: Agent already running (PID 7128)
+      at acquireLock (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\lib.cjs:134:70)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:96:56)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+
+test at tests\remediation-core.test.cjs:102:1
+✖ CORE-02 parallel writers keep one intact audit chain (419.0037ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   line: 2,
+  +   ok: false
+  -   ok: true,
+  -   records: 180
+    }
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:109:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ok: false, line: 2 },
+    expected: { ok: true, records: 180 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-core.test.cjs:112:1
+✖ CORE-02 two instances taking turns keep the chain intact (18.2483ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:117:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-core.test.cjs:120:1
+✖ CORE-02 verification covers the rotated file and detects removed or changed lines (23.628ms)
+  AssertionError [ERR_ASSERTION]: a change in the rotated file went unnoticed
+  
+  true !== false
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:129:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-core.test.cjs:135:1
+✖ CORE-02 a half written last line is reported and does not swallow the next record (12.6769ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'unreadable'
+  - 'two'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:141:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'unreadable',
+    expected: 'two',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-core.test.cjs:146:1
+✖ CORE-03 state with only a schema number is completed, with the original preserved (6.5858ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'object'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:151:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'object',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\remediation-core.test.cjs:155:1
+✖ CORE-03 wrong field types are repaired by the service without losing the valid parts (6.6831ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:161:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Invalid state/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\remediation-core.test.cjs:179:1
+✖ CORE-03 history with a schema number only does not stay broken (47.9273ms)
+  TypeError [Error]: Cannot read properties of undefined (reading '2026-12-13T10:00:00.000Z')
+      at History.setQuarter (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\energy\history.cjs:20:32)
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\remediation-core.test.cjs:185:13)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)

@@ -11,6 +11,7 @@ const {testCounts,commandVerdict,overall}=require('../agent/quality/verdict.cjs'
 
 const temp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'quality-test-'));
 const clean=dir=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+// QUALITY-01: deze tests voeren alleen eigen fixtures uit en staan de host daarom expliciet toe.
 const git=(cwd,...args)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.invalid','-c','core.autocrlf=false','-c','commit.gpgsign=false',...args],{cwd,stdio:['ignore','pipe','pipe']}).toString().trim();
 function fixture(dir,files){
   const repo=path.join(dir,'repo');fs.mkdirSync(repo,{recursive:true});
@@ -21,7 +22,7 @@ function fixture(dir,files){
 }
 const passing="require('node:test')('ok',()=>{});\n";
 const failing="require('node:test')('stuk',()=>{throw Error('kapot')});\n";
-const agentFor=(dir,repo,commands)=>new QualityAgent({config:validateConfig({stateDir:path.join(dir,'out'),repositories:[{name:'app',path:repo,commands}]}),logger:{error(){}}});
+const agentFor=(dir,repo,commands)=>new QualityAgent({config:validateConfig({stateDir:path.join(dir,'out'),repositories:[{name:'app',path:repo,commands}]}),logger:{error(){}},hostExecution:true});
 const nodeTest={id:'tests',kind:'node-test',argv:['node','--test','a.test.cjs']};
 
 test('passing commit gets GO with evidence; same commit keeps its verdict',async()=>{

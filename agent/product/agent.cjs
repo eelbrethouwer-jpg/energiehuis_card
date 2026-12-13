@@ -2,7 +2,7 @@
 // Product Agent (niveau 4): leest GitHub, schrijft uitsluitend eigen bestanden.
 const fs=require('node:fs');
 const path=require('node:path');
-const {writeJsonAtomic,readJson}=require('../core/store.cjs');
+const {writeJsonAtomic,loadState,isObject}=require('../core/store.cjs');
 const {ToolRegistry}=require('../core/policy.cjs');
 const {AuditLog}=require('../core/audit.cjs');
 const {buildReport,snapshot}=require('./report.cjs');
@@ -20,8 +20,8 @@ class ProductAgent{
   constructor({config,reader,clock=()=>Date.now(),logger=console}){
     this.config=config;this.clock=clock;this.logger=logger;this.inflight=null;
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'product-state.json');
-    this.state=readJson(this.stateFile,{schema:1,snapshot:null,lastReportAt:null,previous:null,status:'idle'},{recoverCorrupt:true,clock});
-    if(this.state.schema!==1)throw Error('Unsupported state schema');
+    const optional=valid=>({empty:()=>null,valid:v=>v===null||valid(v)});
+    this.state=loadState(this.stateFile,{clock,shape:{snapshot:optional(isObject),previous:optional(isObject),lastReportAt:optional(v=>typeof v==='string'),status:{empty:()=>'idle',valid:v=>typeof v==='string'}}}).data;
     this.audit=new AuditLog(path.join(this.dir,'product-audit.jsonl'),{clock});
     this.tools=new ToolRegistry({agentId:'product',audit:this.audit});
     this.tools.register('github.repository',{effect:'read',description:'Repository lezen (GET)',run:(name,files)=>reader.repository(name,files)});

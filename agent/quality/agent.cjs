@@ -4,16 +4,18 @@
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
-const {writeJsonAtomic,readJson}=require('../core/store.cjs');
+const {writeJsonAtomic,loadState,list}=require('../core/store.cjs');
 const {ToolRegistry}=require('../core/policy.cjs');
 const {AuditLog}=require('../core/audit.cjs');
 const processRunner=require('./process.cjs');
 const {commandVerdict,overall}=require('./verdict.cjs');
+const {validateIsolation,createAdapter,attest,IsolationError}=require('./isolation.cjs');
 
 const NAME=/^[A-Za-z0-9_.-]+$/,SLUG=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,REF=/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/,ENV_KEY=/^[A-Z][A-Z0-9_]*$/;
 const SECRET_KEY=/TOKEN|SECRET|PASSWORD|KEY|CREDENTIAL/;
 function validateConfig(raw){
   const c={stateDir:'./output',allowUnattended:false,...raw};
+  c.isolation=validateIsolation(c.isolation);
   if(!Array.isArray(c.repositories)||!c.repositories.length)throw Error('repositories required');
   const names=new Set();
   c.repositories=c.repositories.map(r=>{
@@ -41,18 +43,19 @@ function validateConfig(raw){
   return c;
 }
 class QualityAgent{
-  constructor({config,clock=()=>Date.now(),logger=console,runner=processRunner}){
+  // hostExecution komt alleen van de opdrachtregel (--without-isolation), nooit uit het configuratiebestand.
+  constructor({config,clock=()=>Date.now(),logger=console,runner=processRunner,adapter=createAdapter(config.isolation,{runner}),hostExecution=false,unattended=false,attestor=attest}){
+    this.adapter=adapter;this.attestor=attestor;this.hostExecution=hostExecution===true;this.unattended=unattended===true;
     this.config=config;this.clock=clock;this.logger=logger;this.runner=runner;this.inflight=new Map();
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'quality-state.json');
-    this.state=readJson(this.stateFile,{schema:1,runs:[]},{recoverCorrupt:true,clock});
-    if(this.state.schema!==1)throw Error('Unsupported state schema');
+    this.state=loadState(this.stateFile,{clock,shape:{runs:list(r=>r!==null&&typeof r==='object'&&Array.isArray(r.results))}}).data;
     this.audit=new AuditLog(path.join(this.dir,'quality-audit.jsonl'),{clock});
     this.tools=new ToolRegistry({agentId:'quality',audit:this.audit});
     this.tools.register('git.checkout',{effect:'read',description:'Exacte commit in een wegwerpmap zetten',run:(repo,dir)=>this.#checkout(repo,dir)});
-    this.tools.register('tests.run',{effect:'local_write',description:'Geconfigureerd testcommando in de wegwerpmap draaien',run:(argv,options)=>this.runner.run(argv,options)});
+    this.tools.register('tests.run',{effect:'local_write',description:'Geconfigureerd testcommando in de wegwerpmap draaien',run:(argv,options)=>this.adapter?this.adapter.run(argv,options):this.runner.run(argv,options)});
   }
   async #git(args,cwd,home){
-    const result=await this.runner.run(['git','-c','credential.helper=','-c','core.autocrlf=false','-c','core.hooksPath=',...args],{cwd,env:this.runner.cleanEnv(home),timeoutMs:300000});
+    const result=await this.runner.run(['git','-c','credential.helper=','-c','core.autocrlf=false','-c','core.hooksPath=','-c','core.symlinks=false','-c','protocol.ext.allow=never',...args],{cwd,env:this.runner.cleanEnv(home),timeoutMs:300000});
     if(result.code!==0)throw Error(`git ${args[0]} mislukt: ${result.output.trim().split('\n').at(-1)||result.error}`);
     return result.output.trim();
   }
@@ -72,7 +75,22 @@ class QualityAgent{
     this.inflight.set(name,job);
     return job;
   }
+  // Fail-closed: zonder aangetoonde afscherming draait er niets, tenzij de eigenaar het handmatig toestaat.
+  async gate(){
+    if(this.adapter){
+      const proof=await this.attestor(this.adapter);
+      if(!proof.ok){
+        this.audit.append({type:'isolation_failed',agent:'quality',failures:proof.failures});
+        throw new IsolationError('Afscherming niet aangetoond: '+proof.failures.join(', '));
+      }
+      return {isolated:true,profile:this.adapter.profile(),report:proof.report};
+    }
+    if(this.unattended)throw new IsolationError('Onbeheerd testen vereist een aantoonbaar afgeschermde testworker (isolation)');
+    if(!this.hostExecution)throw new IsolationError('Geen afgeschermde testworker ingesteld. Alleen voor code die je vertrouwt: --without-isolation');
+    return {isolated:false,profile:{provider:'host'}};
+  }
   async #assess(repo,force){
+    const isolation=await this.gate();
     const root=fs.mkdtempSync(path.join(os.tmpdir(),'quality-'));
     try{
       const {work,sha}=await this.tools.invoke('git.checkout',repo,root);
@@ -82,7 +100,7 @@ class QualityAgent{
       if(known&&!force&&known.status!=='INCOMPLETE')return {...known,reused:true};
       const results=[];
       for(const command of repo.commands)results.push(await this.#command(command,work,root));
-      const run={name:repo.name,ref:repo.ref,sha,fingerprint,at:new Date(this.clock()).toISOString(),status:overall(results),environment:{node:process.version,platform:`${os.platform()} ${os.release()}`},results};
+      const run={name:repo.name,ref:repo.ref,sha,fingerprint,at:new Date(this.clock()).toISOString(),status:overall(results),environment:{node:process.version,platform:`${os.platform()} ${os.release()}`,isolation:isolation.profile},results};
       this.#record(run);
       return run;
     }finally{
@@ -95,7 +113,9 @@ class QualityAgent{
     if(command.requiresFile&&!fs.existsSync(path.resolve(work,command.requiresFile)))return {...base,verdict:'not_run',reason:'Vereist bestand ontbreekt: '+command.requiresFile,ms:0};
     const once=async attempt=>{
       const home=path.join(root,`home-${command.id}-${attempt}`);
-      const result=await this.tools.invoke('tests.run',command.argv,{cwd:work,env:this.runner.cleanEnv(home,command.env),timeoutMs:command.timeoutSeconds*1000});
+      const timeoutMs=command.timeoutSeconds*1000;
+      const options=this.adapter?{source:work,env:command.env,timeoutMs,home}:{cwd:work,env:this.runner.cleanEnv(home,command.env),timeoutMs};
+      const result=await this.tools.invoke('tests.run',command.argv,options);
       return {...commandVerdict(command,result),ms:result.ms,output:result.output};
     };
     const first=await once(1);
@@ -126,6 +146,6 @@ function evidence(run,flakyBefore={}){
   const rows=run.results.map(r=>`| ${r.id} | ${r.verdict} | ${r.counts?`${r.counts.pass}/${r.counts.tests} geslaagd, ${r.counts.skipped} overgeslagen`:'–'} | ${Math.round(r.ms/1000)} s | ${String(r.reason||'').replace(/\|/g,'/')} |`);
   const logs=run.results.filter(r=>r.output).map(r=>`\n### ${r.id}\n\n\`\`\`text\n${fence(r.output)}\n\`\`\``);
   const history=Object.entries(flakyBefore).map(([id,n])=>`${id} (${n}×)`).join(', ');
-  return [`# Testbewijs ${run.name} — ${run.status}`,'',`- Commit: \`${run.sha}\` (ref \`${run.ref}\`)`,`- Uitgevoerd: ${run.at}`,`- Omgeving: Node ${run.environment.node}, ${run.environment.platform}; wegwerpmap, geen sandbox`,`- Eerder wisselvallig: ${history||'geen'}`,'','| Controle | Oordeel | Tests | Duur | Toelichting |','| --- | --- | --- | --- | --- |',...rows,...logs,''].join('\n');
+  return [`# Testbewijs ${run.name} — ${run.status}`,'',`- Commit: \`${run.sha}\` (ref \`${run.ref}\`)`,`- Uitgevoerd: ${run.at}`,`- Omgeving: Node ${run.environment.node}, ${run.environment.platform} (host)`,run.environment.isolation?.provider==='container'?`- Uitvoering: afgeschermde container ${run.environment.isolation.image}; proeven geslaagd`:'- Uitvoering: op de host zonder isolatie (handmatig toegestaan); geen sandbox',`- Eerder wisselvallig: ${history||'geen'}`,'','| Controle | Oordeel | Tests | Duur | Toelichting |','| --- | --- | --- | --- | --- |',...rows,...logs,''].join('\n');
 }
 module.exports={QualityAgent,validateConfig,evidence};

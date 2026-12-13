@@ -1,7 +1,7 @@
 'use strict';
 // Persistente uurhistorie: per uur vier kwartiermetingen per kanaal en per lokale dag de dagtellers.
 // Ontbrekende metingen blijven null; ze tellen nooit als nul.
-const {writeJsonAtomic,readJson}=require('../core/store.cjs');
+const {writeJsonAtomic,loadState,map}=require('../core/store.cjs');
 const {dateKey,localParts}=require('./time.cjs');
 
 const HOUR=3600000,QUARTER=900000;
@@ -11,9 +11,10 @@ const DAY_FIELDS=Object.freeze(['electricityCostToday','gasToday','waterToday'])
 // en alleen zonder die sensor de berekende waarde. Nooit door elkaar.
 const houseValue=result=>(result.readings?.house?.quality??'not_configured')==='not_configured'?result.powerW?.house:result.powerW?.houseTemplate;
 const empty=()=>({schema:1,hours:{},days:{},months:{},backfilledAt:null});
+const SHAPE={hours:map(),days:map(),months:map(),backfilledAt:{empty:()=>null,valid:v=>v===null||typeof v==='string'}};
 function historyFile(stateFile){return stateFile.replace(/\.json$/i,'')+'.history.json';}
 class History{
-  constructor(file,{retentionDays=90,clock=()=>Date.now()}={}){this.clock=clock;this.savedAt=null;this.file=file;this.retentionDays=retentionDays;this.data=file?readJson(file,empty(),{recoverCorrupt:true,clock}):empty();if(this.data.schema!==1)throw Error('Unsupported history schema');this.dirty=false;}
+  constructor(file,{retentionDays=90,clock=()=>Date.now()}={}){this.clock=clock;this.savedAt=null;this.file=file;this.retentionDays=retentionDays;this.data=file?loadState(file,{shape:SHAPE,label:'history',clock}).data:empty();this.dirty=false;}
   setQuarter(channel,at,value,{overwrite=true}={}){
     if(!CHANNELS.includes(channel)||!Number.isFinite(value)||!Number.isFinite(at))return;
     const key=new Date(Math.floor(at/HOUR)*HOUR).toISOString(),q=Math.floor((at%HOUR)/QUARTER);

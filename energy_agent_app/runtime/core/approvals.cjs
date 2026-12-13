@@ -14,7 +14,11 @@ function review(data,id,choice,now){
   const decision=data.decisions.find(x=>x.id===id);
   if(!decision)throw Error('Decision not found');
   if(decision.expiresAt&&Date.parse(decision.expiresAt)<=now)throw Error('Decision expired');
-  if(data.approvals.some(x=>x.id===id&&x.choice!=='later'))throw Error('Already reviewed');
+  const mine=data.approvals.filter(x=>x.id===id),final=mine.find(x=>x.choice!=='later');
+  // Dezelfde keuze nogmaals is geen nieuwe beslissing; een andere keuze na een definitieve wordt geweigerd.
+  if(final&&final.choice===choice)return final;
+  if(final)throw Error('Already reviewed');
+  if(choice==='later'&&mine.length)return mine.at(-1);
   const record={id,choice,at:new Date(now).toISOString()};
   data.approvals.push(record);
   return record;

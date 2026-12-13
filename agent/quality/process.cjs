@@ -21,17 +21,20 @@ function killTree(child){
   if(process.platform==='win32')spawnSync('taskkill',['/pid',String(child.pid),'/t','/f'],{stdio:'ignore'});
   else{try{process.kill(-child.pid,'SIGKILL');}catch{child.kill('SIGKILL');}}
 }
-function run(argv,{cwd,env,timeoutMs,maxOutput=200000,clock=()=>Date.now()}){
+function run(argv,{cwd,env,timeoutMs,maxOutput=200000,stdinFile=null,clock=()=>Date.now()}){
   return new Promise(resolve=>{
     const started=clock();let output='',timedOut=false,done=false,child;
     const finish=(code,error=null)=>{if(done)return;done=true;clearTimeout(timer);resolve({code,error,timedOut,ms:clock()-started,output:redact(output)});};
     let timer;
-    try{child=spawn(argv[0]==='node'?process.execPath:argv[0],argv.slice(1),{cwd,env,shell:false,windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});}
+    try{child=spawn(argv[0]==='node'?process.execPath:argv[0],argv.slice(1),{cwd,env,shell:false,windowsHide:true,detached:process.platform!=='win32',stdio:[stdinFile?'pipe':'ignore','pipe','pipe']});}
     catch(error){return resolve({code:null,error:error.code||error.message,timedOut:false,ms:0,output:''});}
+    if(stdinFile){child.stdin.on('error',()=>{});fs.createReadStream(stdinFile).on('error',()=>child.stdin.end()).pipe(child.stdin);}
     const collect=chunk=>{output+=chunk;if(output.length>maxOutput*2)output=output.slice(-maxOutput);};
     child.stdout.setEncoding('utf8').on('data',collect);child.stderr.setEncoding('utf8').on('data',collect);
     timer=setTimeout(()=>{timedOut=true;killTree(child);setTimeout(()=>{child.stdout.destroy();child.stderr.destroy();finish(null);},5000).unref();},timeoutMs);
     child.on('error',error=>finish(null,error.code||error.message));
+    // Achtergebleven kindprocessen in dezelfde groep worden niet meegenomen naar de volgende stap.
+    if(process.platform!=='win32')child.on('exit',()=>{try{process.kill(-child.pid,'SIGKILL');}catch{}});
     child.on('close',code=>finish(code));
   });
 }

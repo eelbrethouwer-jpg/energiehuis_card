@@ -167,7 +167,10 @@ test('enabled approval endpoint rejects cross-site shapes and duplicates, and on
     assert.equal((await post(s.base,good,'{oops')).status,409);
     assert.equal(s.store.data.approvals.length,0);
     assert.equal((await post(s.base,good)).status,200);
-    assert.equal((await post(s.base,good)).status,409);
+    // CORE-01: herhalen is idempotent (geen tweede record); omkeren wordt geweigerd.
+    assert.equal((await post(s.base,good)).status,200);
+    assert.equal(s.store.data.approvals.length,1);
+    assert.equal((await post(s.base,good,{id:'p1',choice:'rejected'})).status,409);
     const status=await (await fetch(s.base+'/status')).json();
     assert.equal(status.advice[0].review,'approved');assert.equal(status.approvalsEnabled,true);
   }finally{await s.close();}

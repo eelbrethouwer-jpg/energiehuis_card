@@ -1,7 +1,8 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const {writeJsonAtomic,readJson}=require('./core/store.cjs');
+const {writeJsonAtomic,readJson,checkState,preserve,list,StateError}=require('./core/store.cjs');
+const {acquire,withLock}=require('./core/lock.cjs');
 const {AuditLog}=require('./core/audit.cjs');
 const approvalEngine=require('./core/approvals.cjs');
 const {Scheduler}=require('./core/scheduler.cjs');
@@ -72,71 +73,106 @@ function analyze(states,config,now=Date.now()){
   const knownMonthly=costMonth===null?null:costMonth+(gasMonth===null?0:gasMonth)+config.fixedMonthlyEur;
   return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth,fixedMonth:config.fixedMonthlyEur,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
 }
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const entry=v=>object(v)&&typeof v.id==='string';
+const agentState=()=>({status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null});
+const SHAPE={agent:{empty:agentState,valid:object},observations:list(),decisions:list(entry),approvals:list(entry),outcomes:list(entry),memory:{empty:()=>({}),valid:object}};
+// Velden die oudere versies niet schreven; hun ontbreken is geen beschadiging.
+const OPTIONAL=new Set(['approvals','outcomes','memory']);
+const union=(disk,mine,key)=>{const seen=new Map(disk.map(x=>[key(x),x]));for(const item of mine){const known=seen.get(key(item));if(!known)seen.set(key(item),item);else if(item.supersededBy&&!known.supersededBy)known.supersededBy=item.supersededBy;}return [...seen.values()];};
+const approvalKey=x=>`${x.id}|${x.choice}|${x.at}`;
+// Alle schrijfacties lopen via één transactie onder een bestandslock: lezen, samenvoegen, schrijven.
+// Lijsten op schijf zijn leidend, zodat de service en een apart reviewproces elkaar niet overschrijven.
 class JsonStore{
   constructor(file){this.file=path.resolve(file);this.data=null;}
+  #read(){
+    const none={};
+    const raw=readJson(this.file,none);
+    if(raw===none)return null;
+    const checked=checkState(raw,{schema:1,shape:SHAPE,label:'state'});
+    if(checked.invalid.length)throw new StateError('Invalid state: '+checked.invalid.join(', '),'invalid');
+    return checked;
+  }
   load(){
-    this.data=readJson(this.file,null);
-    if(this.data===null)this.data={schema:1,agent:{status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null},observations:[],decisions:[],approvals:[]};
-    if(this.data.schema!==1)throw Error('Unsupported state schema');
-    this.data.decisions ||= [];
-    this.data.observations ||= [];
-    this.data.approvals ||= [];
-    this.data.outcomes ||= [];
-    this.data.memory ||= {};
+    const checked=this.#read();
+    this.data=checked?checked.data:checkState({schema:1},{schema:1,shape:SHAPE,label:'state'}).data;
     return this.data;
   }
-  // Alleen de achtergrondservice gebruikt dit: een beschadigd bestand wordt apart gezet in plaats van eindeloos te falen.
+  // Alleen de achtergrondservice gebruikt dit: beschadigde of onvolledige opslag wordt bewaard en hersteld.
+  // Een onbekend (toekomstig) schema wordt nooit aangeraakt.
   loadOrRecover(clock=()=>Date.now()){
-    try{return this.load();}
-    catch(error){
-      if(!(error instanceof SyntaxError))throw error;
-      fs.renameSync(this.file,`${this.file}.corrupt-${clock()}`);
-      this.load();this.data.agent.recoveredFromCorruptStateAt=new Date(clock()).toISOString();return this.data;
-    }
+    return withLock(this.file+'.txn',()=>{
+      let recovered=null,checked=null;
+      const none={};let raw=none;
+      try{raw=readJson(this.file,none);}
+      catch(error){
+        if(!(error instanceof SyntaxError))throw error;
+        fs.renameSync(this.file,`${this.file}.corrupt-${clock()}`);recovered='recoveredFromCorruptStateAt';
+      }
+      if(raw!==none){
+        checked=checkState(raw,{schema:1,shape:SHAPE,label:'state'});
+        if(checked.invalid.length||checked.missing.some(key=>!OPTIONAL.has(key))){preserve(this.file,'invalid',clock);recovered='recoveredFromInvalidStateAt';}
+      }
+      this.data=checked?checked.data:checkState({schema:1},{schema:1,shape:SHAPE,label:'state'}).data;
+      if(recovered){this.data.agent={...agentState(),...this.data.agent,[recovered]:new Date(clock()).toISOString()};writeJsonAtomic(this.file,this.data);}
+      return this.data;
+    });
   }
-  // Een beoordeling uit een ander proces (run.cjs review) mag niet door een latere save verdwijnen.
-  mergeApprovals(){
-    let disk;try{disk=readJson(this.file,null);}catch{return;}
-    for(const record of disk?.approvals||[])if(!this.data.approvals.some(x=>x.id===record.id&&x.choice===record.choice&&x.at===record.at))this.data.approvals.push(record);
+  // change(data) past de actuele toestand aan. Scalaire velden van dit proces blijven van dit proces.
+  #commit(change){
+    return withLock(this.file+'.txn',assertOwned=>{
+      const disk=this.#read()?.data;
+      if(disk){
+        const mine=this.data;
+        const approvals=[...disk.approvals];
+        for(const record of mine.approvals)if(!approvals.some(x=>approvalKey(x)===approvalKey(record))&&!approvals.some(x=>x.id===record.id&&x.choice!=='later'))approvals.push(record);
+        mine.approvals=approvals;
+        mine.decisions=union(disk.decisions,mine.decisions,x=>x.id).slice(-200);
+        mine.outcomes=union(disk.outcomes,mine.outcomes,x=>x.id).slice(-200);
+        mine.observations=union(disk.observations,mine.observations,x=>JSON.stringify(x)).slice(-500);
+      }
+      const result=change?change(this.data):undefined;
+      assertOwned();
+      writeJsonAtomic(this.file,this.data);
+      return result;
+    });
   }
-  save(){this.mergeApprovals();writeJsonAtomic(this.file,this.data);}
-  addObservation(item){this.data.observations.push(item);this.data.observations=this.data.observations.slice(-500);this.save();}
-  addDecision(item){this.data.decisions.push(item);this.data.decisions=this.data.decisions.slice(-200);this.save();}
+  save(){this.#commit();}
+  addObservation(item){this.#commit(data=>{data.observations=[...data.observations,item].slice(-500);});}
+  addDecision(item){this.#commit(data=>{data.decisions=[...data.decisions,item].slice(-200);});}
   addDecisionOnce(item){
-    if(this.data.decisions.some(x=>x.id===item.id))return false;
-    if(item.slotKey){
-      const current=this.data.decisions.filter(x=>x.slotKey===item.slotKey&&!x.supersededBy).at(-1);
-      // Kleine prijsverschillen leveren geen nieuwe versie van hetzelfde voorstel op.
-      if(current&&Math.abs(current.expectedCostEur-item.expectedCostEur)<0.1)return false;
-      if(current)current.supersededBy=item.id;
-    }
-    this.addDecision(item);return true;
+    return this.#commit(data=>{
+      if(data.decisions.some(x=>x.id===item.id))return false;
+      if(item.slotKey){
+        const current=data.decisions.filter(x=>x.slotKey===item.slotKey&&!x.supersededBy).at(-1);
+        // Kleine prijsverschillen leveren geen nieuwe versie van hetzelfde voorstel op.
+        if(current&&Math.abs(current.expectedCostEur-item.expectedCostEur)<0.1)return false;
+        if(current)current.supersededBy=item.id;
+      }
+      data.decisions=[...data.decisions,item].slice(-200);
+      return true;
+    });
   }
-  addOutcome(item){if(this.data.outcomes.some(x=>x.id===item.id))return false;this.data.outcomes.push(item);this.data.outcomes=this.data.outcomes.slice(-200);this.save();return true;}
+  addOutcome(item){
+    return this.#commit(data=>{
+      if(data.outcomes.some(x=>x.id===item.id))return false;
+      data.outcomes=[...data.outcomes,item].slice(-200);return true;
+    });
+  }
+  // Een beoordeling schrijft uitsluitend de beoordeling: de rest van het bestand blijft zoals op schijf.
   review(id,choice,at=Date.now()){
-    this.mergeApprovals();
-    const record=approvalEngine.review(this.data,id,choice,at);this.save();return record;
+    return withLock(this.file+'.txn',assertOwned=>{
+      const data=this.#read()?.data??this.data;
+      const before=data.approvals.length;
+      const record=approvalEngine.review(data,id,choice,at);
+      if(data.approvals.length!==before){assertOwned();writeJsonAtomic(this.file,data);}
+      if(this.data&&this.data!==data){this.data.approvals=data.approvals;this.data.decisions=data.decisions;}
+      return record;
+    });
   }
 }
-function acquireLock(stateFile){
-  const file=path.resolve(stateFile)+'.lock';
-  fs.mkdirSync(path.dirname(file),{recursive:true});
-  for(let attempt=0;attempt<2;attempt++){
-    try{
-      const handle=fs.openSync(file,'wx',0o600);
-      fs.writeFileSync(handle,String(process.pid));fs.closeSync(handle);
-      let released=false;
-      return ()=>{if(released)return;released=true;try{if(fs.readFileSync(file,'utf8')===String(process.pid))fs.unlinkSync(file);}catch(error){if(error.code!=='ENOENT')throw error;}};
-    }catch(error){
-      if(error.code!=='EEXIST')throw error;
-      let pid=null;try{pid=Number(fs.readFileSync(file,'utf8'));}catch(_){}
-      if(!Number.isInteger(pid)||pid<=0)throw Error('Agent lock is held');
-      if(Number.isInteger(pid)&&pid>0){try{process.kill(pid,0);throw Error(`Agent already running (PID ${pid})`);}catch(e){if(e.code!=='ESRCH')throw e;}}
-      if(attempt===1)throw Error('Agent lock is held');
-      try{fs.unlinkSync(file);}catch(e){if(e.code!=='ENOENT')throw e;}
-    }
-  }
-}
+// Eén service per statebestand; een levende eigenaar wordt nooit verdrongen.
+function acquireLock(stateFile){return acquire(path.resolve(stateFile)+'.lock').release;}
 class HomeAssistantReader{
   constructor(url,token,fetcher=fetch,{timeoutMs=20000,retryDelayMs=1000}={}){this.url=url.replace(/\/$/,'');this.token=token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
   // Recorderhistorie, uitsluitend GET. Eén dag per aanvraag.
