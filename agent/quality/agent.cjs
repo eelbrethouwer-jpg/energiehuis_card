@@ -1,0 +1,131 @@
+'use strict';
+// Quality Agent (niveau 4): test een exacte commit in een wegwerpmap en legt het bewijs lokaal vast.
+// Mergt niet, pusht niet en plaatst niets.
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {writeJsonAtomic,readJson}=require('../core/store.cjs');
+const {ToolRegistry}=require('../core/policy.cjs');
+const {AuditLog}=require('../core/audit.cjs');
+const processRunner=require('./process.cjs');
+const {commandVerdict,overall}=require('./verdict.cjs');
+
+const NAME=/^[A-Za-z0-9_.-]+$/,SLUG=/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,REF=/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/,ENV_KEY=/^[A-Z][A-Z0-9_]*$/;
+const SECRET_KEY=/TOKEN|SECRET|PASSWORD|KEY|CREDENTIAL/;
+function validateConfig(raw){
+  const c={stateDir:'./output',allowUnattended:false,...raw};
+  if(!Array.isArray(c.repositories)||!c.repositories.length)throw Error('repositories required');
+  const names=new Set();
+  c.repositories=c.repositories.map(r=>{
+    if(!NAME.test(r.name||'')||/^\.+$/.test(r.name)||names.has(r.name))throw Error('Invalid or duplicate repository name');
+    names.add(r.name);
+    if(Boolean(r.github)===Boolean(r.path))throw Error(`${r.name}: use either github or path`);
+    if(r.github&&(!SLUG.test(r.github)||r.github.split('/').some(p=>/^\.+$/.test(p))))throw Error(`${r.name}: github must be owner/name`);
+    if(r.path&&!path.isAbsolute(r.path))throw Error(`${r.name}: path must be absolute`);
+    const ref=r.ref||'main';
+    if(!REF.test(ref)||ref.includes('..'))throw Error(`${r.name}: invalid ref`);
+    if(!Array.isArray(r.commands)||!r.commands.length)throw Error(`${r.name}: commands required`);
+    const ids=new Set();
+    const commands=r.commands.map(k=>{
+      if(!NAME.test(k.id||'')||ids.has(k.id))throw Error(`${r.name}: invalid or duplicate command id`);
+      ids.add(k.id);
+      if(!Array.isArray(k.argv)||!k.argv.length||k.argv.some(a=>typeof a!=='string'||!a))throw Error(`${r.name}/${k.id}: argv must be a list of strings`);
+      const env=k.env||{};
+      for(const [key,value] of Object.entries(env))if(!ENV_KEY.test(key)||SECRET_KEY.test(key)||typeof value!=='string')throw Error(`${r.name}/${k.id}: env may not carry secrets`);
+      const timeoutSeconds=k.timeoutSeconds??600;
+      if(!Number.isFinite(timeoutSeconds)||timeoutSeconds<=0||timeoutSeconds>3600)throw Error(`${r.name}/${k.id}: timeoutSeconds must be 1..3600`);
+      return {id:k.id,argv:k.argv,env,timeoutSeconds,kind:k.kind||'exit',requiresFile:k.requiresFile||null};
+    });
+    return {...r,ref,commands};
+  });
+  return c;
+}
+class QualityAgent{
+  constructor({config,clock=()=>Date.now(),logger=console,runner=processRunner}){
+    this.config=config;this.clock=clock;this.logger=logger;this.runner=runner;this.inflight=new Map();
+    this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'quality-state.json');
+    this.state=readJson(this.stateFile,{schema:1,runs:[]},{recoverCorrupt:true,clock});
+    if(this.state.schema!==1)throw Error('Unsupported state schema');
+    this.audit=new AuditLog(path.join(this.dir,'quality-audit.jsonl'),{clock});
+    this.tools=new ToolRegistry({agentId:'quality',audit:this.audit});
+    this.tools.register('git.checkout',{effect:'read',description:'Exacte commit in een wegwerpmap zetten',run:(repo,dir)=>this.#checkout(repo,dir)});
+    this.tools.register('tests.run',{effect:'local_write',description:'Geconfigureerd testcommando in de wegwerpmap draaien',run:(argv,options)=>this.runner.run(argv,options)});
+  }
+  async #git(args,cwd,home){
+    const result=await this.runner.run(['git','-c','credential.helper=','-c','core.autocrlf=false','-c','core.hooksPath=',...args],{cwd,env:this.runner.cleanEnv(home),timeoutMs:300000});
+    if(result.code!==0)throw Error(`git ${args[0]} mislukt: ${result.output.trim().split('\n').at(-1)||result.error}`);
+    return result.output.trim();
+  }
+  async #checkout(repo,dir){
+    const source=repo.github?`https://github.com/${repo.github}.git`:repo.path,work=path.join(dir,'work');
+    await this.#git(['clone','-q','--no-checkout','--',source,work],dir,dir);
+    const isSha=/^[0-9a-f]{40}$/.test(repo.ref);
+    const sha=await this.#git(['rev-parse','--verify','--end-of-options',(isSha?repo.ref:'origin/'+repo.ref)+'^{commit}'],work,dir);
+    await this.#git(['checkout','-q','--detach',sha],work,dir);
+    return {work,sha};
+  }
+  assess(name,{force=false}={}){
+    const repo=this.config.repositories.find(r=>r.name===name);
+    if(!repo)return Promise.reject(Error('Unknown repository: '+name));
+    if(this.inflight.has(name))return this.inflight.get(name);
+    const job=this.#assess(repo,force).finally(()=>this.inflight.delete(name));
+    this.inflight.set(name,job);
+    return job;
+  }
+  async #assess(repo,force){
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'quality-'));
+    try{
+      const {work,sha}=await this.tools.invoke('git.checkout',repo,root);
+      // Zelfde commit en zelfde commando's: hetzelfde oordeel, tenzij opnieuw draaien is gevraagd.
+      const fingerprint=JSON.stringify(repo.commands);
+      const known=this.state.runs.filter(r=>r.name===repo.name&&r.sha===sha&&r.fingerprint===fingerprint).at(-1);
+      if(known&&!force&&known.status!=='INCOMPLETE')return {...known,reused:true};
+      const results=[];
+      for(const command of repo.commands)results.push(await this.#command(command,work,root));
+      const run={name:repo.name,ref:repo.ref,sha,fingerprint,at:new Date(this.clock()).toISOString(),status:overall(results),environment:{node:process.version,platform:`${os.platform()} ${os.release()}`},results};
+      this.#record(run);
+      return run;
+    }finally{
+      try{fs.rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
+      catch(error){this.logger.error('Quality Agent: wegwerpmap niet verwijderd:',error.message);}
+    }
+  }
+  async #command(command,work,root){
+    const base={id:command.id,argv:command.argv};
+    if(command.requiresFile&&!fs.existsSync(path.resolve(work,command.requiresFile)))return {...base,verdict:'not_run',reason:'Vereist bestand ontbreekt: '+command.requiresFile,ms:0};
+    const once=async attempt=>{
+      const home=path.join(root,`home-${command.id}-${attempt}`);
+      const result=await this.tools.invoke('tests.run',command.argv,{cwd:work,env:this.runner.cleanEnv(home,command.env),timeoutMs:command.timeoutSeconds*1000});
+      return {...commandVerdict(command,result),ms:result.ms,output:result.output};
+    };
+    const first=await once(1);
+    if(first.verdict!=='failed')return {...base,...first,output:first.verdict==='passed'?undefined:first.output.slice(-4000)};
+    const second=await once(2);
+    // Eén keer herhalen onderscheidt wisselvallig van stuk; wisselvallig is geen geslaagd.
+    if(second.verdict==='passed')return {...base,verdict:'flaky',reason:`Mislukte eerst (${first.reason}), slaagde bij herhaling`,counts:first.counts,ms:first.ms+second.ms,output:first.output.slice(-4000)};
+    return {...base,...first,ms:first.ms+second.ms,output:first.output.slice(-4000)};
+  }
+  #record(run){
+    fs.mkdirSync(this.dir,{recursive:true});
+    const file=path.join(this.dir,`quality-${run.name}-${run.sha.slice(0,7)}.md`);
+    fs.writeFileSync(file,evidence(run,this.flaky(run.name)),{mode:0o600});
+    run.file=file;
+    this.state.runs.push({...run,results:run.results.map(({output,...rest})=>rest)});
+    this.state.runs=this.state.runs.slice(-200);
+    writeJsonAtomic(this.stateFile,this.state);
+    this.audit.append({type:'assessment',agent:'quality',repository:run.name,sha:run.sha,status:run.status});
+  }
+  flaky(name){
+    const counts={};
+    for(const run of this.state.runs.filter(r=>r.name===name))for(const r of run.results)if(r.verdict==='flaky')counts[r.id]=(counts[r.id]||0)+1;
+    return counts;
+  }
+}
+const fence=text=>String(text).replace(/```/g,"'''").replace(/\u001b\[[0-9;]*m/g,'');
+function evidence(run,flakyBefore={}){
+  const rows=run.results.map(r=>`| ${r.id} | ${r.verdict} | ${r.counts?`${r.counts.pass}/${r.counts.tests} geslaagd, ${r.counts.skipped} overgeslagen`:'–'} | ${Math.round(r.ms/1000)} s | ${String(r.reason||'').replace(/\|/g,'/')} |`);
+  const logs=run.results.filter(r=>r.output).map(r=>`\n### ${r.id}\n\n\`\`\`text\n${fence(r.output)}\n\`\`\``);
+  const history=Object.entries(flakyBefore).map(([id,n])=>`${id} (${n}×)`).join(', ');
+  return [`# Testbewijs ${run.name} — ${run.status}`,'',`- Commit: \`${run.sha}\` (ref \`${run.ref}\`)`,`- Uitgevoerd: ${run.at}`,`- Omgeving: Node ${run.environment.node}, ${run.environment.platform}; wegwerpmap, geen sandbox`,`- Eerder wisselvallig: ${history||'geen'}`,'','| Controle | Oordeel | Tests | Duur | Toelichting |','| --- | --- | --- | --- | --- |',...rows,...logs,''].join('\n');
+}
+module.exports={QualityAgent,validateConfig,evidence};
