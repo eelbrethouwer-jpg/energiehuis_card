@@ -1,5 +1,7 @@
 # Agentroadmap 2027
 
+**Stand 13-12-2026:** eerst de herreview van de herstelronde (Energy 0.2.1, Product 0.1.1, Quality 0.2.0, Pitmaster 0.1.1). Geen nieuwe agents tot die is afgerond.
+
 Volgorde: Energy → Product → Quality → Pitmaster → Innovation → Family → Engineering → Construction → Orchestrator.
 Gecontroleerd op 13-12-2026 tegen de standaardbranch van: `energiehuis_card`, `bbq_planner_card`, `Douglas-designer`, `ai-ideeenradar` (publiek), `Familie-Planner`, `HomeHub` (privé). Geen repository gevonden voor TestLab, Bouw Designer of een aparte roadmap-app.
 
