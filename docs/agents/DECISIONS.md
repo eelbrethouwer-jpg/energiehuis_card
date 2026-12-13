@@ -17,4 +17,9 @@
 | D14 | 13-12-2026 | Onbekend of onvolledig is nooit een positieve uitkomst: oude prijzen, onbekende eenheid, onvolledige testtotalen en onbekende zichtbaarheid stoppen advies, GO of publicatie. | Review ENERGY-01, PITMASTER-02, QUALITY-02, PRODUCT-01. |
 | D15 | 13-12-2026 | Quality-oordelen worden alleen in de vastgepinde container hergebruikt. | QUALITY-03: hostafhankelijkheden zijn niet vast te stellen. |
 | D16 | 13-12-2026 | Geen automatische verwijdering van opgeslagen gegevens; opschonen alleen op verzoek (`purge-private`). | Destructieve stappen vragen akkoord. |
+| D17 | 13-12-2026 | Code uitvoeren is een eigen effectklasse `code_execution`, afgedwongen op de uitvoeringsgrens. Onbeheerd pas na bewezen isolatie (voorkeur: TestLab-VM met wegwerpcontainers) en akkoord van de eigenaar. | Herreview, veiligheidsvragen 1 en 2. |
+| D18 | 13-12-2026 | Beoordelen vraagt overal de getoonde voorstelversie. | Herreview, vraag 4. |
+| D19 | 13-12-2026 | DNS-naam is geen beveiligingsgrens; het werkelijke verbindingsadres wordt gecontroleerd. | Herreview, vraag 5. |
+| D20 | 13-12-2026 | Doorverwijzingen van GitHub handmatig en alleen binnen de API. | Herreview, vraag 3. |
+| D21 | 13-12-2026 | Pitmaster-grenzen zijn onzekerheidssignalen, geen eindstanden. Eenheidscontrole in de app is een apart vervolg. | Herreview, vraag 6. |
 | D10 | 13-12-2026 | Quality Agent test onbeheerd niets tot de eigenaar akkoord geeft; wisselvallig telt niet als geslaagd; geen TestLab-koppeling. | Nieuwe commits automatisch testen voert vreemde code uit op de pc. |

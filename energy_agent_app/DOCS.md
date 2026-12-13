@@ -26,6 +26,13 @@ Nuttige extra entiteiten in `entities_json`: `practice` (vermogen praktijkruimte
 - De prognose gaat over de lopende maand, niet over een jaar of termijnbedrag, en kent geen seizoenscorrectie.
 - Dagwaarden die vóór versie 0.2.1 zijn opgeslagen kunnen te hoog zijn (dalingen werden genegeerd); ze worden niet herschreven en verdwijnen na 90 dagen.
 
+## Wijzigingen in 0.2.2
+- Een laadadvies heet "onzeker" als de prijssensor niet meldt wanneer de verwachting is gepubliceerd; een aantoonbaar oude verwachting geeft geen advies.
+- Uurprijzen zonder eindtijd worden niet meer als volledige dekking tot vertrek gepresenteerd.
+- Vastgehouden recorderwaarden tellen niet mee als gemeten verbruik.
+- Een maand is pas "compleet" met een stand in het laatste kwartier.
+- HTTP naar Home Assistant werkt alleen als het adres bij het verbinden in je eigen netwerk ligt.
+
 ## Gegevens
 In `/data`: `agent-state.json` (status, voorstellen, beoordelingen), `agent-state.history.json` (uurhistorie, 90 dagen) en `agent-state.audit.jsonl` (auditlog). Ze verlaten je systeem niet. Er is geen externe AI-verbinding.
 

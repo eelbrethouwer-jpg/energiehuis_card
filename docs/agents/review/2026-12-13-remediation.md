@@ -1,38 +1,38 @@
 # Herstel na onafhankelijke review — traceerbaarheid (13-12-2026)
 
-Basis van de review: `energiehuis_card` `6e300b8..3fd4d3f`, `bbq_planner_card` `831466a..c895eed`. Alle 27 bevindingen zijn met een falende test op de oude code gereproduceerd en daarna hersteld. **Geen enkele bevinding is onafhankelijk geverifieerd.**
+Basis van de review: `energiehuis_card` `6e300b8..3fd4d3f`, `bbq_planner_card` `831466a..c895eed`. Alle 27 bevindingen zijn met een falende test op de oude code gereproduceerd en daarna hersteld. **Herreview (ChatGPT, 13-12):** 8 statisch geverifieerd, 19 opnieuw geopend; tweede herstelronde hieronder.
 
 Testcommando en resultaat: zie [bewijsbestand](../evidence/2026-12-13-remediation-evidence.md). Regelnummers gelden voor de genoemde commit en tonen alle wijzigingen van die commit in het bestand.
 
-| ID | Ernst | Status | Commit |
-| --- | --- | --- | --- |
-| QUALITY-01 | BLOCKER | REVIEW_READY (praktijkbewijs isolatie BLOCKED) | `0b4073b` |
-| CORE-01 | HOOG | REVIEW_READY | `0b4073b` |
-| CORE-02 | MIDDEL | REVIEW_READY | `0b4073b` |
-| CORE-03 | MIDDEL | REVIEW_READY | `0b4073b` |
-| ENERGY-01 | HOOG | REVIEW_READY | `2875cb3` |
-| ENERGY-02 | HOOG | REVIEW_READY | `2875cb3` |
-| ENERGY-03 | HOOG | REVIEW_READY | `2875cb3` |
-| ENERGY-04 | HOOG | REVIEW_READY | `2875cb3` |
-| ENERGY-09 | HOOG | REVIEW_READY | `2875cb3` |
-| ENERGY-10 | MIDDEL | REVIEW_READY | `2875cb3` |
-| PITMASTER-01 | HOOG | REVIEW_READY | `1297235` |
-| PITMASTER-02 | HOOG | REVIEW_READY | `1297235` |
-| PITMASTER-03 | MIDDEL | REVIEW_READY | `1297235` |
-| PITMASTER-04 | MIDDEL | REVIEW_READY | `1297235` |
-| PITMASTER-05 | MIDDEL | REVIEW_READY | `1297235` |
-| QUALITY-02 | HOOG | REVIEW_READY | `bebc2e8` |
-| QUALITY-03 | HOOG | REVIEW_READY | `bebc2e8` |
-| QUALITY-04 | MIDDEL | REVIEW_READY | `bebc2e8` |
-| QUALITY-05 | MIDDEL | REVIEW_READY | `bebc2e8` |
-| ENERGY-05 | MIDDEL | REVIEW_READY | `c52a8c5` |
-| ENERGY-06 | MIDDEL | REVIEW_READY | `c52a8c5` |
-| ENERGY-07 | MIDDEL | REVIEW_READY | `c52a8c5` |
-| ENERGY-08 | LAAG | REVIEW_READY | `c52a8c5` |
-| PRODUCT-01 | MIDDEL | REVIEW_READY | `107e8ae` |
-| PRODUCT-02 | MIDDEL | REVIEW_READY | `107e8ae` |
-| PRODUCT-03 | MIDDEL | REVIEW_READY | `107e8ae` |
-| PRODUCT-04 | MIDDEL | REVIEW_READY | `107e8ae` |
+| ID | Ernst | Status | Commit ronde 1 | Commit ronde 2 |
+| --- | --- | --- | --- | --- |
+| QUALITY-01 | BLOCKER | OPEN — code aangevuld, isolatie BLOCKED | `0b4073b` | `b2e99d7` |
+| CORE-01 | HOOG | REVIEW_READY (tweede ronde) | `0b4073b` | `b2e99d7` |
+| CORE-02 | MIDDEL | REVIEW_READY (tweede ronde) | `0b4073b` | `b2e99d7` |
+| CORE-03 | MIDDEL | REVIEW_READY (tweede ronde) | `0b4073b` | `b2e99d7` |
+| ENERGY-01 | HOOG | REVIEW_READY (tweede ronde) | `2875cb3` | `eb80d2b` |
+| ENERGY-02 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – |
+| ENERGY-03 | HOOG | REVIEW_READY (tweede ronde) | `2875cb3` | `eb80d2b` |
+| ENERGY-04 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – |
+| ENERGY-09 | HOOG | REVIEW_READY (tweede ronde) | `2875cb3` | `eb80d2b` |
+| ENERGY-10 | MIDDEL | REVIEW_READY (tweede ronde) | `2875cb3` | `eb80d2b` |
+| PITMASTER-01 | HOOG | REVIEW_READY (tweede ronde) | `1297235` | `d55da20` |
+| PITMASTER-02 | HOOG | VERIFIED (statisch, herreview) | `1297235` | – |
+| PITMASTER-03 | MIDDEL | REVIEW_READY (tweede ronde) | `1297235` | `d55da20` |
+| PITMASTER-04 | MIDDEL | REVIEW_READY (tweede ronde) | `1297235` | `d55da20` |
+| PITMASTER-05 | MIDDEL | REVIEW_READY (tweede ronde) | `1297235` | `d55da20` |
+| QUALITY-02 | HOOG | REVIEW_READY (tweede ronde) | `bebc2e8` | `a0b42f2` |
+| QUALITY-03 | HOOG | VERIFIED (statisch, herreview) | `bebc2e8` | – |
+| QUALITY-04 | MIDDEL | VERIFIED (statisch, herreview) | `bebc2e8` | – |
+| QUALITY-05 | MIDDEL | REVIEW_READY (tweede ronde) | `bebc2e8` | `a0b42f2` |
+| ENERGY-05 | MIDDEL | REVIEW_READY (tweede ronde) | `c52a8c5` | `eb80d2b` |
+| ENERGY-06 | MIDDEL | REVIEW_READY (tweede ronde) | `c52a8c5` | `eb80d2b` |
+| ENERGY-07 | MIDDEL | REVIEW_READY (tweede ronde) | `c52a8c5` | `eb80d2b` |
+| ENERGY-08 | LAAG | VERIFIED (statisch, herreview) | `c52a8c5` | – |
+| PRODUCT-01 | MIDDEL | REVIEW_READY (tweede ronde) | `107e8ae` | `a0b42f2` |
+| PRODUCT-02 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – |
+| PRODUCT-03 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – |
+| PRODUCT-04 | MIDDEL | REVIEW_READY (tweede ronde) | `107e8ae` | `a0b42f2` |
 
 ### QUALITY-01 — Uitvoering van testcode zonder sandbox
 
@@ -384,3 +384,161 @@ Testcommando en resultaat: zie [bewijsbestand](../evidence/2026-12-13-remediatio
 - **Commando:** `node --test tests/remediation-product.test.cjs` · **Resultaat na herstel:** geslaagd
 - **Commit:** `107e8ae068dddd3da92d952e12dbb511a6c3ae1d`
 - **Restrisico:** Zonder ingeplande host gebeurt de herhaling alleen bij handmatig draaien.
+
+## Tweede herstelronde (na herreview)
+
+De secties hierboven beschrijven ronde 1; hun status is vervangen door de tabel. Van de acht geverifieerde oplossingen is in ronde 2 wel omliggende code gewijzigd bij ENERGY-02 (validatie van historie), PRODUCT-02 (rapportfilter), PRODUCT-03 (doorverwijzingen) en QUALITY-03 (vingerafdruk is nu een hash, regelversie 3); hun tests slagen.
+
+Reproductie vóór herstel: `evidence/herstel2/*-before.txt` (Pitmaster: `bbq_planner_card` `docs/agents-evidence/`). Alle nieuwe tests faalden op de oude code, behalve twee bewakingstests (verzonnen testtekst bij QUALITY-02 en overname van oude Pitmaster-opslag).
+
+### QUALITY-01 (ronde 2)
+
+- **Ernst:** BLOCKER · **Status:** OPEN — code aangevuld, isolatie BLOCKED · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Proef vereist exitcode 0 zonder timeout en precies één rapport; mislukte opruiming stopt de ronde; `tests.run` is effect `code_execution` met toestemming op de uitvoeringsgrens.
+- **Tests:** `tests/herstel2-uitvoering.test.cjs`
+- **Commit:** `b2e99d79134c5cba87fc34ae6822cc080b5966ca`
+- **Restrisico:** Echte container- of VM-isolatie niet bewezen: **bevinding blijft open** (TestLab).
+
+### CORE-01 (ronde 2)
+
+- **Ernst:** HOOG · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Levende eigenaar wordt nooit op leeftijd verdrongen; procesidentiteit (Linux starttick, elders starttijd) herkent hergebruikte PID’s; overname per lock-token.
+- **Tests:** `tests/herstel2-opslag.test.cjs`
+- **Commit:** `b2e99d79134c5cba87fc34ae6822cc080b5966ca`
+- **Restrisico:** Is de identiteit niet te bepalen, dan stoppen wachtenden met `ELOCKED`; de melding noemt het lockbestand.
+
+### CORE-02 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Toevoegen en roteren onder dezelfde lock, met eigendomscontrole vóór schrijven.
+- **Tests:** `tests/herstel2-opslag.test.cjs`
+- **Commit:** `b2e99d79134c5cba87fc34ae6822cc080b5966ca`
+- **Restrisico:** Geen.
+
+### CORE-03 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Geneste velden gevalideerd voor historie, agent-, product- en quality-opslag; origineel bewaard.
+- **Tests:** `tests/herstel2-opslag.test.cjs`
+- **Commit:** `b2e99d79134c5cba87fc34ae6822cc080b5966ca`
+- **Restrisico:** Ongeldige onderdelen vallen uit de werkdata; het origineel blijft als `.invalid-*`.
+
+### ENERGY-01 (ronde 2)
+
+- **Ernst:** HOOG · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Publicatie- en geldigheidstijd van de prijsverwachting; zonder die informatie is het advies zichtbaar onzeker.
+- **Tests:** `tests/herstel2-energy.test.cjs`
+- **Commit:** `eb80d2b6ab3b171b9d49c3c6e185ca6a95127ec3`
+- **Restrisico:** Welke attributen de echte prijssensor meldt is niet gecontroleerd.
+
+### ENERGY-03 (ronde 2)
+
+- **Ernst:** HOOG · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Aangehouden recorderwaarden tellen standaard niet mee voor verbruik (prijs wel).
+- **Tests:** `tests/herstel2-energy.test.cjs`
+- **Commit:** `eb80d2b6ab3b171b9d49c3c6e185ca6a95127ec3`
+- **Restrisico:** Na een recorderimport zijn er minder bruikbare uren, ook bij werkelijk constante waarden.
+
+### ENERGY-05 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Marge niet-negatief; ondergrens ≤ prognose ≤ bovengrens, ook negatief.
+- **Tests:** `tests/herstel2-energy.test.cjs`
+- **Commit:** `eb80d2b6ab3b171b9d49c3c6e185ca6a95127ec3`
+- **Restrisico:** Geen.
+
+### ENERGY-06 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Compleet alleen met een stand in het laatste kwartier; anders `partial` met tussenstand en tijdstip.
+- **Tests:** `tests/herstel2-energy.test.cjs`
+- **Commit:** `eb80d2b6ab3b171b9d49c3c6e185ca6a95127ec3`
+- **Restrisico:** Een sensor die minder vaak meldt, levert nooit een complete maand.
+
+### ENERGY-07 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Vakduur uit eindtijd of duur van de bron; afgeleide vakken langer dan een kwartier geven geen volledigheidsclaim.
+- **Tests:** `tests/herstel2-energy.test.cjs`
+- **Commit:** `eb80d2b6ab3b171b9d49c3c6e185ca6a95127ec3`
+- **Restrisico:** Uurprijzen zonder eindtijd heten niet meer volledig. Twee bestaande fixtures kregen daarom een eindtijd.
+
+### ENERGY-09 (ronde 2)
+
+- **Ernst:** HOOG · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Voorstelversie verplicht in de gedeelde functie (ook CLI); antwoord noemt `validity` actueel, verlopen of vervangen.
+- **Tests:** `tests/herstel2-energy.test.cjs`
+- **Commit:** `eb80d2b6ab3b171b9d49c3c6e185ca6a95127ec3`
+- **Restrisico:** CLI-aanroep wijzigt: `review <config> <id> <keuze> <versie>`.
+
+### ENERGY-10 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** HTTP controleert het adres van de werkelijke verbinding; geen doorverwijzingen.
+- **Tests:** `tests/herstel2-energy.test.cjs`
+- **Commit:** `eb80d2b6ab3b171b9d49c3c6e185ca6a95127ec3`
+- **Restrisico:** Een ander apparaat in het eigen netwerk dat de naam kaapt, wordt hiermee niet herkend. `allowInsecureHosts` staat geen openbaar adres meer toe.
+
+### PITMASTER-01 (ronde 2)
+
+- **Ernst:** HOOG · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Alleen `last_changed` na de start telt; `assessDish()` controleert dit zelf.
+- **Tests:** `tests/pitmaster-herstel2.mjs` (bbq_planner_card)
+- **Commit:** `d55da207b41269f5cd574261f44048373133421e`
+- **Restrisico:** Een ongewijzigde temperatuur na de start geeft tot de eerste verandering geen waarde.
+
+### PITMASTER-03 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Inactieve sessie niet gevolgd; overschrijding = onzeker zonder advies; onderbroken reeks herleeft niet.
+- **Tests:** `tests/pitmaster-herstel2.mjs` (bbq_planner_card)
+- **Commit:** `d55da207b41269f5cd574261f44048373133421e`
+- **Restrisico:** Eén foutieve lage meting onderbreekt tot opnieuw koppelen.
+
+### PITMASTER-04 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Iedere nieuwe koppeling begint een nieuwe reeks; oude reeksen apart.
+- **Tests:** `tests/pitmaster-herstel2.mjs` (bbq_planner_card)
+- **Commit:** `d55da207b41269f5cd574261f44048373133421e`
+- **Restrisico:** Heen-en-terug wisselen terwijl de agent niet draait is niet te zien.
+
+### PITMASTER-05 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Integratietest: echte kaart en app naast de agent op dezelfde ruwe toestanden; verschillen vastgelegd.
+- **Tests:** `tests/pitmaster-app-integratie.mjs` (bbq_planner_card)
+- **Commit:** `d55da207b41269f5cd574261f44048373133421e`
+- **Restrisico:** **App-gebrek:** de kaart stuurt de eenheid niet door; °F wordt als °C gelezen. Niet in deze PR hersteld. Test niet in CI.
+
+### QUALITY-02 (ronde 2)
+
+- **Ernst:** HOOG · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Alleen gehele, unieke totalen; bij `node --test` een eigen reporter met eenmalig kenmerk; `requiredTests`.
+- **Tests:** `tests/herstel2-quality-product.test.cjs`
+- **Commit:** `a0b42f2679a687c9c81ec2e1431e371dbfb9284c`
+- **Restrisico:** Een test-GO is geen beveiligingsbewijs. Andere testprogramma’s houden de tekstsamenvatting.
+
+### QUALITY-05 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Geheimen in argumenten geweigerd; alle opslag opgeschoond; configuratie als hash; oude opslag alsnog opgeschoond.
+- **Tests:** `tests/herstel2-quality-product.test.cjs`
+- **Commit:** `a0b42f2679a687c9c81ec2e1431e371dbfb9284c`
+- **Restrisico:** Alleen herkenbare of aan de agent bekende geheimen worden gevonden.
+
+### PRODUCT-01 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Laatst bekende zichtbaarheid gaat voor in rapport, status en momentopnamen.
+- **Tests:** `tests/herstel2-quality-product.test.cjs`
+- **Commit:** `a0b42f2679a687c9c81ec2e1431e371dbfb9284c`
+- **Restrisico:** Eerder opgeslagen gegevens blijven tot `purge-private` (D16).
+
+### PRODUCT-04 (ronde 2)
+
+- **Ernst:** MIDDEL · **Status:** REVIEW_READY (tweede ronde) · **Onafhankelijke verificatie:** nog niet
+- **Oplossing:** Gedeeltelijk resultaat = gedegradeerd met begrensde herhaling, ook na herstart. Extra: doorverwijzingen alleen binnen de GitHub-API.
+- **Tests:** `tests/herstel2-quality-product.test.cjs`
+- **Commit:** `a0b42f2679a687c9c81ec2e1431e371dbfb9284c`
+- **Restrisico:** Geen.
