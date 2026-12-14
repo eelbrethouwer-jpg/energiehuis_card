@@ -13,7 +13,8 @@ const [command='once',configArg,only]=args.filter(a=>!a.startsWith('--'));
   const config=validateConfig(JSON.parse(fs.readFileSync(file,'utf8')));
   config.stateDir=path.resolve(path.dirname(file),config.stateDir);
   if(command==='verify'){
-    const proof=await attest(createAdapter(config.isolation));
+    const adapter=createAdapter(config.isolation);
+    const proof=adapter?await adapter.exclusive(()=>attest(adapter)):await attest(adapter);
     console.log(JSON.stringify(proof,null,2));
     if(!proof.ok)process.exitCode=2;
     return;
@@ -22,7 +23,7 @@ const [command='once',configArg,only]=args.filter(a=>!a.startsWith('--'));
   if(command==='start'&&config.allowUnattended!==true)throw Error('Onbeheerd testen staat uit. Zet allowUnattended alleen aan na toestemming: dit voert nieuwe code automatisch uit.');
   const agent=new QualityAgent({config,hostExecution,unattended:command==='start'});
   // Vóór het plannen al stoppen als onbeheerd draaien niet veilig kan.
-  if(command==='start')await agent.gate();
+  if(command==='start')await agent.startupCheck();
   const release=acquireLock(agent.stateFile);
   const names=only?[only]:config.repositories.map(r=>r.name);
   const sweep=async()=>{

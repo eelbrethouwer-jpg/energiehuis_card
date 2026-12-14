@@ -8,6 +8,10 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const net=require('node:net');
 const processRunner=require('./process.cjs');
+const {acquire}=require('../core/lock.cjs');
+// Eén beoordeling tegelijk per worker: de opruimronde verwijdert alles met ons label en mag geen lopende raken.
+const queues=new Map();
+const WORKER_WAIT_MS=2*3600000;
 
 const IMAGE=/^[a-z0-9][a-z0-9._\/:-]*@sha256:[0-9a-f]{64}$/;
 const LABEL='eh-quality=1';
@@ -40,13 +44,40 @@ class ContainerAdapter{
     for(const key of ['DOCKER_HOST','XDG_RUNTIME_DIR'])if(process.env[key])env[key]=process.env[key];
     return this.runner.run([...this.runtimeArgv,...args],{cwd:home,env,timeoutMs:60000,...options});
   }
+  // Voert `fn` uit terwijl deze worker voor niemand anders is: in dit proces op volgorde, tussen processen met een lock.
+  async exclusive(fn){
+    const key=this.config.runtime,previous=queues.get(key)||Promise.resolve();
+    let done;const mine=new Promise(resolve=>{done=resolve;});
+    queues.set(key,previous.then(()=>mine));
+    await previous;
+    try{
+      const file=path.join(os.tmpdir(),`eh-quality-worker-${key}.lock`),deadline=Date.now()+WORKER_WAIT_MS;
+      let lock=null;
+      while(!lock){
+        try{lock=acquire(file);}
+        catch(error){
+          if(error.code!=='ELOCKED'||Date.now()>deadline)throw new IsolationError('Testworker bezet: '+error.message);
+          await new Promise(resolve=>setTimeout(resolve,1000));
+        }
+      }
+      try{return await fn();}finally{lock.release();}
+    }finally{done();}
+  }
   // Ruimt resten van een onderbroken ronde op en controleert dat de runtime antwoordt.
   async prepare(home){
     fs.mkdirSync(home,{recursive:true});
     const list=await this.#cli(['ps','-aq','--filter','label='+LABEL],home);
     if(list.error||list.code!==0)throw new IsolationError(`Isolatie niet beschikbaar: ${this.config.runtime} antwoordt niet (${list.error||'exit '+list.code})`);
     const ids=list.output.split(/\s+/).filter(x=>/^[0-9a-f]{6,64}$/.test(x));
-    if(ids.length)await this.#cli(['rm','-f',...ids],home);
+    if(!ids.length)return;
+    const removed=await this.#cli(['rm','-f',...ids],home);
+    if(removed.error||removed.code!==0)throw new IsolationError('Resten van een eerdere ronde opruimen mislukt');
+  }
+  // Weg is pas weg als de runtime dat bevestigt; anders draait er mogelijk nog code.
+  async #remove(name,home){
+    await this.#cli(['rm','-f',name],home);
+    const left=await this.#cli(['ps','-aq','--filter',`name=^${name}$`],home);
+    if(left.error||left.code!==0||/[0-9a-f]{6,64}/.test(left.output))throw new IsolationError('Container opruimen mislukt: '+name);
   }
   async run(argv,{source,env={},timeoutMs,home}){
     fs.mkdirSync(home,{recursive:true});
@@ -61,7 +92,7 @@ class ContainerAdapter{
       return result.code===125?{...result,error:'container niet gestart'}:result;
     }finally{
       // Beëindigt ook alles wat in de container is achtergebleven, ook na een tijdslimiet.
-      await this.#cli(['rm','-f',name],home);
+      await this.#remove(name,home);
     }
   }
 }
@@ -98,19 +129,25 @@ async function attest(adapter,{timeoutMs=60000}={}){
     const nonce=crypto.randomBytes(16).toString('hex'),home=path.join(root,'home');
     await adapter.prepare(home);
     const result=await adapter.run(['node','-e',PROBE,'--',nonce,secret,drop,String(server.address().port)],{source,timeoutMs,home});
-    const line=String(result.output||'').split('\n').find(l=>l.startsWith('EHPROBE '));
-    if(!line)return {ok:false,failures:['proef niet uitgevoerd: '+(result.error||(result.timedOut?'tijdslimiet':'exit '+result.code))],report:null};
-    const report=JSON.parse(line.slice(8)),failures=[];
+    // Een net rapport uit een mislukt, afgebroken of vastgelopen proces bewijst niets.
+    const broken=result.error||(result.timedOut?'tijdslimiet':result.code!==0?'exit '+result.code:null);
+    if(broken)return {ok:false,failures:['proef niet geslaagd: '+broken],report:null};
+    const lines=String(result.output||'').split('\n').filter(l=>l.startsWith('EHPROBE '));
+    if(lines.length!==1)return {ok:false,failures:['proef niet uitgevoerd: geen eenduidig rapport'],report:null};
+    const report=JSON.parse(lines[0].slice(8)),failures=[];
+    if(!report||typeof report!=='object'||Array.isArray(report))return {ok:false,failures:['ongeldig proefrapport'],report:null};
     if(report.proof!==crypto.createHash('sha256').update(nonce).digest('hex'))failures.push('antwoord hoort niet bij deze proef');
     if(report.hostSecretRead!==false)failures.push('hostbestand leesbaar');
     if(fs.existsSync(drop))failures.push('schrijven op de host mogelijk');
     if(report.credential!==false)failures.push('omgevingsgeheim zichtbaar');
     if(report.interfaces!==0)failures.push('netwerkinterface aanwezig');
     if(report.connected!==false)failures.push('verbinding met hostdienst mogelijk');
-    if(!(report.uid>0))failures.push('draait als root of onbekende gebruiker');
+    // Niet 'een limiet' maar de ingestelde: getallen, niet ruimer dan de configuratie.
+    const wanted=adapter.profile(),within=(value,max)=>Number.isInteger(value)&&value>0&&value<=max;
+    if(!(Number.isInteger(report.uid)&&report.uid>0&&report.uid===Number(wanted.user.split(':')[0])))failures.push('andere gebruiker dan ingesteld, root of onbekend');
     if(report.rootWritable!==false)failures.push('rootbestandssysteem beschrijfbaar');
-    if(!(report.memoryLimit>0))failures.push('geen aantoonbare geheugenlimiet');
-    if(!(report.pidsLimit>0))failures.push('geen aantoonbare proceslimiet');
+    if(!within(report.memoryLimit,wanted.memoryMb*1048576))failures.push('geheugenlimiet ontbreekt of is ruimer dan ingesteld');
+    if(!within(report.pidsLimit,wanted.pids))failures.push('proceslimiet ontbreekt of is ruimer dan ingesteld');
     return {ok:!failures.length,failures,report};
   }catch(error){
     return {ok:false,failures:[error.message],report:null};

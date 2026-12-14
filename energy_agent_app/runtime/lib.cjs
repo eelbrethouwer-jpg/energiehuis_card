@@ -1,6 +1,9 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const net = require('node:net');
+const http = require('node:http');
+const dns = require('node:dns');
 const {writeJsonAtomic,readJson,checkState,preserve,list,StateError}=require('./core/store.cjs');
 const {acquire,withLock}=require('./core/lock.cjs');
 const {AuditLog}=require('./core/audit.cjs');
@@ -23,6 +26,35 @@ function trustedLocalHost(host){
   const ip=/^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
   if(ip){const [a,b]=[Number(ip[1]),Number(ip[2])];return a===10||a===127||(a===192&&b===168)||(a===172&&b>=16&&b<=31)||(a===169&&b===254)||(a===100&&b>=64&&b<=127);}
   return !host.includes('.')||/\.(local|lan|localhost|home\.arpa)$/.test(host);
+}
+// Controle van de werkelijke verbinding: een naam zegt niets, het adres waarheen verbonden wordt wel.
+function privateAddress(address){
+  const mapped=/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
+  if(mapped)return privateAddress(mapped[1]);
+  if(net.isIPv4(address))return trustedLocalHost(address);
+  return address==='::1'||/^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):/i.test(address);
+}
+const outside=()=>Object.assign(Error('Home Assistant-adres ligt niet in het eigen netwerk; geen token verzonden over HTTP'),{name:'DestinationError'});
+// HTTP naar Home Assistant: de naam wordt bij het verbinden opgezocht en alleen een eigen adres wordt gebruikt.
+// Doorverwijzingen worden door node:http nooit gevolgd.
+function guardedFetch(lookup=dns.lookup){
+  const guard=(host,options,callback)=>lookup(host,{...options,all:true},(error,found,family)=>{
+    if(error)return callback(error);
+    const list=Array.isArray(found)?found:[{address:found,family}];
+    if(!list.length||list.some(x=>!privateAddress(x.address)))return callback(outside());
+    return options?.all?callback(null,list):callback(null,list[0].address,list[0].family);
+  });
+  return (url,{method,headers,signal})=>new Promise((resolve,reject)=>{
+    const target=new URL(url),host=target.hostname.replace(/^\[|\]$/g,'');
+    if(net.isIP(host)&&!privateAddress(host))return reject(outside());
+    const fail=error=>reject(error.name==='DestinationError'||error.name==='AbortError'||error.name==='TimeoutError'?error:new TypeError('fetch failed: '+(error.code||error.message)));
+    const request=http.request(target,{method,headers,signal,lookup:guard,agent:false},response=>{
+      const chunks=[];
+      response.on('data',chunk=>chunks.push(chunk)).on('error',fail).on('end',()=>resolve({
+        ok:response.statusCode>=200&&response.statusCode<300,status:response.statusCode,json:async()=>JSON.parse(Buffer.concat(chunks).toString('utf8'))}));
+    });
+    request.on('error',fail);request.end();
+  });
 }
 function checkHomeAssistantUrl(value,allowInsecureHosts=[]){
   let url;try{url=new URL(value);}catch{throw Error('homeAssistantUrl required');}
@@ -90,9 +122,16 @@ function analyze(states,config,now=Date.now()){
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const entry=v=>object(v)&&typeof v.id==='string';
 const agentState=()=>({status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null});
-const SHAPE={agent:{empty:agentState,valid:object},observations:list(),decisions:list(entry),approvals:list(entry),outcomes:list(entry),memory:{empty:()=>({}),valid:object}};
+// Geneste velden waarop de code vertrouwt, worden mee gecontroleerd.
+const text=v=>v===undefined||v===null||typeof v==='string';
+const decisionEntry=v=>entry(v)&&text(v.createdAt)&&text(v.expiresAt)&&text(v.departAt)&&(v.kind!=='charge_plan'||(Array.isArray(v.blocks)&&v.blocks.every(b=>object(b)&&typeof b.start==='string'&&typeof b.end==='string')));
+const approvalEntry=v=>entry(v)&&approvalEngine.CHOICES.includes(v.choice)&&typeof v.at==='string';
+const memoryShape={empty:()=>({}),valid:v=>object(v)&&(v.forecasts===undefined||(object(v.forecasts)&&Object.values(v.forecasts).every(object))),
+  keep:v=>{if(!object(v))return {};const {forecasts,...rest}=v;return object(forecasts)?{...rest,forecasts:Object.fromEntries(Object.entries(forecasts).filter(([,x])=>object(x)))}:rest;}};
+const latestShape={empty:()=>undefined,valid:v=>object(v)&&(v.observations===undefined||(Array.isArray(v.observations)&&v.observations.every(object))),keep:()=>undefined};
+const SHAPE={latest:latestShape,agent:{empty:agentState,valid:object},observations:list(),decisions:list(decisionEntry),approvals:list(approvalEntry),outcomes:list(entry),memory:memoryShape};
 // Velden die oudere versies niet schreven; hun ontbreken is geen beschadiging.
-const OPTIONAL=new Set(['approvals','outcomes','memory']);
+const OPTIONAL=new Set(['approvals','outcomes','memory','latest']);
 const union=(disk,mine,key)=>{const seen=new Map(disk.map(x=>[key(x),x]));for(const item of mine){const known=seen.get(key(item));if(!known)seen.set(key(item),item);else if(item.supersededBy&&!known.supersededBy)known.supersededBy=item.supersededBy;}return [...seen.values()];};
 const approvalKey=x=>`${x.id}|${x.choice}|${x.at}`;
 // Alle schrijfacties lopen via één transactie onder een bestandslock: lezen, samenvoegen, schrijven.
@@ -188,7 +227,7 @@ class JsonStore{
 // Eén service per statebestand; een levende eigenaar wordt nooit verdrongen.
 function acquireLock(stateFile){return acquire(path.resolve(stateFile)+'.lock').release;}
 class HomeAssistantReader{
-  constructor(url,token,fetcher=fetch,{timeoutMs=20000,retryDelayMs=1000}={}){this.url=url.replace(/\/$/,'');this.token=typeof token==='string'?token.trim():token;this.fetcher=fetcher;this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
+  constructor(url,token,fetcher=null,{timeoutMs=20000,retryDelayMs=1000,lookup}={}){this.url=url.replace(/\/$/,'');this.token=typeof token==='string'?token.trim():token;this.fetcher=fetcher||(/^http:/i.test(url)?guardedFetch(lookup):fetch);this.timeoutMs=timeoutMs;this.retryDelayMs=retryDelayMs;}
   #check(){
     if(!this.token)throw Error('HA_TOKEN is required');
     // Een token met spaties of regeleinden zou letterlijk in de foutmelding van de HTTP-laag belanden.

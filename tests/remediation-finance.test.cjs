@@ -65,7 +65,7 @@ const later=(memory,history)=>trackAccuracy(memory,{},history,at(2026,7,2),'2026
 test('ENERGY-06 forecast and realisation are compared on the same components',()=>{
   const memory={};made(memory,30);
   const entry=later(memory,completedMonth());
-  assert.equal(entry.actualEur,100+50+30);assert.deepEqual(entry.components,['electricity','gas','fixed']);
+  assert.equal(entry.estimatedActualEur,100+50+30);assert.equal(entry.realisation,'estimated_final');assert.equal(entry.actualEur,undefined);assert.deepEqual(entry.components,['electricity','gas','fixed']);
 });
 test('ENERGY-06 incomplete realisations give no accuracy figure, also after a restart',()=>{
   for(const options of [{gas:false},{lastDay:false}]){
@@ -85,7 +85,7 @@ test('ENERGY-07 spring and autumn: nonexistent and doubled clock times',()=>{
 });
 const NOW=Date.parse('2026-12-13T10:00:00Z');
 const entity=records=>({state:'0.2',last_updated:iso(NOW),attributes:{unit_of_measurement:'€/kWh',forecast:records}});
-const series=(step,count,skip=[])=>Array.from({length:count},(_,i)=>({start:iso(NOW+i*step),price:0.2})).filter((_,i)=>!skip.includes(i));
+const series=(step,count,skip=[])=>Array.from({length:count},(_,i)=>({start:iso(NOW+i*step),end:iso(NOW+(i+1)*step),price:0.2})).filter((_,i)=>!skip.includes(i));
 const settings={enabled:true,maxChargeKw:7,departureTime:'18:00',sessionKwh:[30],efficiency:0.9};
 test('ENERGY-07 a gap inside the window means coverage is not complete',()=>{
   const full=planSessions({priceEntity:entity(series(HOUR,12)),settings,now:NOW});

@@ -1,0 +1,16 @@
+✔ QUALITY-02 decimal, duplicate and missing totals are never a pass (2.7345ms)
+✔ QUALITY-02 the totals come from a controlled reporter, not from text the tests print (2255.4338ms)
+✔ QUALITY-02 required tests must have run and passed, skips stay limited (5575.6292ms)
+✔ QUALITY-05 secrets in arguments or environment are refused up front (7.9717ms)
+✔ QUALITY-05 nothing written to disk contains a secret, also from output and older state (3125.6632ms)
+✔ PRODUCT-01 once private, an outage never brings the old public data back (93.3654ms)
+✔ PRODUCT-04 a partial result is retried, also after a restart (47.7276ms)
+✔ GitHub redirects are followed only to the GitHub API, and the token goes nowhere else (2.7508ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11320.3795

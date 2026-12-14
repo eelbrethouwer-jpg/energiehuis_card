@@ -1,4 +1,6 @@
 'use strict';
+const {versionOf}=require('../agent/core/approvals.cjs');
+const current=(store,id)=>({version:versionOf(store.data.decisions.find(d=>d.id===id))});
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -44,10 +46,10 @@ test('a review from another process survives a later save by the running agent',
   try{
     const file=path.join(dir,'state.json');
     const running=new JsonStore(file);running.load();running.addDecision({id:'x'});
-    const cli=new JsonStore(file);cli.load();cli.review('x','approved',time);
+    const cli=new JsonStore(file);cli.load();cli.review('x','approved',time,current(cli,'x'));
     running.save();
     assert.equal(new JsonStore(file).load().approvals.length,1);
-    assert.throws(()=>running.review('x','rejected',time),/Already reviewed/);
+    assert.throws(()=>running.review('x','rejected',time,current(cli,'x')),/Already reviewed/);
   }finally{clean(dir);}
 });
 test('no agent at any autonomy level can touch devices, Home Assistant writes, paid AI or data export',()=>{
@@ -85,7 +87,8 @@ test('review state distinguishes open, later, final and expired',()=>{
   const d={id:'a',expiresAt:new Date(time+1000).toISOString()};
   assert.equal(reviewState(d,[],time),'open');
   assert.equal(reviewState(d,[{id:'a',choice:'later'}],time),'later');
-  assert.equal(reviewState(d,[{id:'a',choice:'rejected'}],time+5000),'rejected');
+  // ENERGY-09: na verlopen is de actuele stand 'expired'; de oude keuze blijft apart zichtbaar.
+  assert.equal(reviewState(d,[{id:'a',choice:'rejected'}],time+5000),'expired');
   assert.equal(reviewState(d,[],time+5000),'expired');
 });
 test('scheduler never overlaps a job and backs off after failures',async()=>{

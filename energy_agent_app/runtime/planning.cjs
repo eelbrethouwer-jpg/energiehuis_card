@@ -13,8 +13,9 @@ function estimateCosts({electricityMonth,gasMonth,fixedMonthly=0,target=200,asOf
   // Verstreken tijd, niet het aantal begonnen dagen.
   const elapsed=parts.day-1+(parts.hour*60+parts.minute)/1440;
   const monthlyForecast=variable*daysInMonth/elapsed+Number(fixedMonthly);
-  const uncertainty=Math.max(monthlyForecast*0.2,variable/daysInMonth*3);
-  return {quality:'indicative',basis:'measured_month_to_date_extrapolation',daysObserved:parts.day,monthlyForecast,rangeEur:[Math.max(0,monthlyForecast-uncertainty),monthlyForecast+uncertainty],targetEur:target,onTrack:monthlyForecast+uncertainty<target?true:monthlyForecast-uncertainty>target?false:null};
+  // Een marge is nooit negatief; bij negatieve kosten blijft de ondergrens dus onder de prognose.
+  const uncertainty=Math.max(Math.abs(monthlyForecast)*0.2,Math.abs(variable)/daysInMonth*3);
+  return {quality:'indicative',basis:'measured_month_to_date_extrapolation',daysObserved:parts.day,monthlyForecast,rangeEur:[monthlyForecast-uncertainty,monthlyForecast+uncertainty],targetEur:target,onTrack:monthlyForecast+uncertainty<target?true:monthlyForecast-uncertainty>target?false:null};
 }
 function normalizeSlots(raw,departAt,now,opts){
   if(!Array.isArray(raw))throw Error('slots must be an array');

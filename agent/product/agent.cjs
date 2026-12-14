@@ -22,7 +22,16 @@ class ProductAgent{
     this.config=config;this.sleep=sleep;this.clock=clock;this.logger=logger;this.inflight=null;
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'product-state.json');
     const optional=valid=>({empty:()=>null,valid:v=>v===null||valid(v)});
-    this.state=loadState(this.stateFile,{clock,shape:{snapshot:optional(isObject),previous:optional(isObject),lastReportAt:optional(v=>typeof v==='string'),status:{empty:()=>'idle',valid:v=>typeof v==='string'},repos:{empty:()=>({}),valid:isObject},limitedUntil:optional(v=>typeof v==='string')}}).data;
+    const snapshotEntry=v=>isObject(v)&&Array.isArray(v.pulls);
+    const stored=v=>isObject(v)&&(!v.data||(isObject(v.data)&&(v.data.excluded===true||(isObject(v.data.head)&&Array.isArray(v.data.pulls)&&v.data.pulls.every(isObject)))));
+    const snapshotMap=v=>isObject(v)&&Object.values(v).every(snapshotEntry);
+    const only=(v,item)=>isObject(v)?Object.fromEntries(Object.entries(v).filter(([,x])=>item(x))):{};
+    this.state=loadState(this.stateFile,{clock,shape:{
+      snapshot:{...optional(snapshotMap),keep:v=>only(v,snapshotEntry)},
+      previous:optional(v=>isObject(v)&&snapshotMap(v.snapshot)),lastReportAt:optional(v=>typeof v==='string'),status:{empty:()=>'idle',valid:v=>typeof v==='string'},
+      // Een onleesbare opgeslagen momentopname vervalt; de rest van het record blijft.
+      repos:{empty:()=>({}),valid:v=>isObject(v)&&Object.values(v).every(stored),keep:v=>isObject(v)?Object.fromEntries(Object.entries(v).flatMap(([k,x])=>isObject(x)?[[k,stored(x)?x:{...x,data:null}]]:[])):{}},
+      limitedUntil:optional(v=>typeof v==='string')}}).data;
     this.audit=new AuditLog(path.join(this.dir,'product-audit.jsonl'),{clock});
     this.tools=new ToolRegistry({agentId:'product',audit:this.audit});
     this.tools.register('github.repository',{effect:'read',description:'Repository lezen (GET)',run:(name,files)=>reader.repository(name,files,{includePrivate:config.includePrivate})});
@@ -57,26 +66,31 @@ class ProductAgent{
     let limitedUntil=null,limited=false;
     for(const name of this.config.repositories){
       const before=repos[name]||{failures:0};
-      let failure=null;
+      let failure=null,seen;
       if(limited)failure='overgeslagen wegens GitHub-limiet';
       else{
         try{
           const data=await this.#fetch(name);
           entries.push({name,data,private:data.private});
-          repos[name]={failures:0,lastSuccess:stamp,lastFailure:before.lastFailure||null,error:null,nextAttempt:null,private:data.private,data:data.excluded?before.data||null:data};
           if(data.limitedUntil){limited=true;limitedUntil=data.limitedUntil;}
+          // Een gedeeltelijk resultaat is bruikbaar maar niet klaar: begrensd opnieuw proberen.
+          const partial=data.excluded?null:data.incomplete||null,failures=partial?(before.failures||0)+1:0;
+          const retryAt=partial?Math.max(now+BACKOFF_HOURS[Math.min(failures,BACKOFF_HOURS.length)-1]*3600000,data.limitedUntil||0):null;
+          // Eerder bewaarde gegevens worden niet ongevraagd gewist (purge-private), maar ook niet meer gebruikt.
+          repos[name]={failures,lastSuccess:stamp,lastFailure:partial?stamp:before.lastFailure||null,error:partial,nextAttempt:retryAt&&new Date(retryAt).toISOString(),private:data.private,data:data.excluded?before.data||null:data};
           continue;
         }catch(error){
           if(error.name==='PolicyError')throw error;
-          failure=error.message;
+          failure=error.message;seen=error.private;
           if(error.limited===true){limited=true;limitedUntil=error.reset||now+3600000;}
         }
       }
       const failures=(before.failures||0)+1;
+      const known=typeof seen==='boolean'?{private:seen}:{};
       const wait=BACKOFF_HOURS[Math.min(failures,BACKOFF_HOURS.length)-1]*3600000;
-      repos[name]={...before,failures,lastFailure:stamp,error:failure,nextAttempt:new Date(Math.max(now+wait,limitedUntil||0)).toISOString()};
+      repos[name]={...before,...known,failures,lastFailure:stamp,error:failure,nextAttempt:new Date(Math.max(now+wait,limitedUntil||0)).toISOString()};
       // Laatst geslaagde gegevens tonen, met hun leeftijd. Privégegevens alleen met toestemming (rapportfilter).
-      entries.push({name,error:failure,private:before.private,...(before.data?{data:before.data,stale:before.lastSuccess}:{})});
+      entries.push({name,error:failure,private:known.private??before.private,...(before.data?{data:before.data,stale:before.lastSuccess}:{})});
     }
     const fresh=entries.filter(e=>e.data&&!e.stale);
     const waiting=limitedUntil?new Date(limitedUntil).toISOString():null;
@@ -94,8 +108,11 @@ class ProductAgent{
     const text=buildReport({entries,previous:base?.snapshot,previousAt:base?.at,now,includePrivate:this.config.includePrivate,thresholds:this.config});
     const file=path.join(this.dir,`product-report-${day}.md`);
     this.tools.invoke('report.write',file,text);
-    // Een niet-opgehaalde repository houdt haar vorige momentopname.
-    this.state={schema:1,previous:base||null,snapshot:{...this.state.snapshot,...snapshot(entries)},lastReportAt:stamp,status:entries.some(e=>e.error)?'degraded':'ok',repos,limitedUntil:waiting};
+    // Een niet-opgehaalde repository houdt haar vorige momentopname. De laatst bekende zichtbaarheid geldt overal.
+    const kept={...this.state.snapshot,...snapshot(entries)},previous=base&&{...base,snapshot:{...base.snapshot}};
+    for(const [name,record] of Object.entries(repos))if(record.private===true)for(const map of [kept,previous?.snapshot])if(map?.[name])map[name]={...map[name],private:true};
+    const degraded=entries.some(e=>e.error||(e.data&&!e.data.excluded&&e.data.incomplete));
+    this.state={schema:1,previous:previous||null,snapshot:kept,lastReportAt:stamp,status:degraded?'degraded':'ok',repos,limitedUntil:waiting};
     writeJsonAtomic(this.stateFile,this.state);
     this.audit.append({type:'report_written',agent:'product',status:this.state.status,repositories:fresh.length});
     return {file,text,status:this.state.status};

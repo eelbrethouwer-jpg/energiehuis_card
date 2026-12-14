@@ -35,29 +35,35 @@ function historyForecast({history,costs,now,target,fixedMonthly=0,fixedIncluded=
   const complete=gasUsable;
   const components=['electricity',...(gas===null?[]:['gas']),...(fixed>0||fixedIncluded?['fixed']:[])];
   return {quality:complete?'indicative':'lower_bound',basis:'measured_month_plus_daily_median',period:'month',daysAvailable:daily.length,monthlyForecast:mid,rangeEur:[low,high],targetEur:target,headroomEur:target-mid,status:goalStatus(low,high,target,complete),
-    components,missing:complete?[]:['gas'],fixedEur:fixed,
+    components,missing:complete?[]:['gas'],fixedEur:fixed,fixedIncluded,
     limitations:['Maandkosten; geen jaarverwachting en geen termijnbedrag.','Geen correctie voor seizoen of weer: gebaseerd op de laatste 14 volledige dagen.']};
 }
 // Eerste prognose per maand bewaren en na afloop vergelijken met dezelfde kostendelen uit een volledige maandstand.
 function trackAccuracy(memory,forecast,history,now,monthKey){
   memory.forecasts||={};
-  if(forecast.monthlyForecast!=null&&!memory.forecasts[monthKey]&&localParts(now).day<=20)memory.forecasts[monthKey]={madeAt:new Date(now).toISOString(),forecastEur:forecast.monthlyForecast,complete:forecast.quality==='indicative',components:forecast.components,fixedEur:forecast.fixedEur};
+  if(forecast.monthlyForecast!=null&&!memory.forecasts[monthKey]&&localParts(now).day<=20)memory.forecasts[monthKey]={madeAt:new Date(now).toISOString(),forecastEur:forecast.monthlyForecast,complete:forecast.quality==='indicative',components:forecast.components,fixedEur:forecast.fixedEur,fixedIncluded:forecast.fixedIncluded};
   for(const [key,entry] of Object.entries(memory.forecasts)){
     const month=history.data.months[key];
     if(key>=monthKey||entry.actualEur!==undefined||!month)continue;
     // Zonder vastgelegde kostendelen of zonder gas in de voorspelling is er niets gelijkwaardigs te vergelijken.
-    if(!entry.components||!entry.complete){entry.realisation='not_comparable';continue;}
+    // Is de betekenis van de sensoren sindsdien veranderd (vaste kosten wel of niet inbegrepen), dan niet vergelijken.
+    const redefined=typeof entry.fixedIncluded==='boolean'&&typeof forecast.fixedIncluded==='boolean'&&entry.fixedIncluded!==forecast.fixedIncluded;
+    if(!entry.components||!entry.complete||redefined){entry.realisation='not_comparable';delete entry.estimatedActualEur;delete entry.estimatedAsOf;continue;}
     const complete=field=>Number.isFinite(month[field])&&endOfMonth(month[field+'At'],key);
-    if(!complete('electricityMonth')||(entry.components.includes('gas')&&!complete('gasMonth'))){entry.realisation='partial';continue;}
-    entry.actualEur=month.electricityMonth+(entry.components.includes('gas')?month.gasMonth:0)+(entry.fixedEur||0);
-    entry.realisation='complete';
+    const fields=['electricityMonth',...(entry.components.includes('gas')?['gasMonth']:[])];
+    if(!fields.every(field=>Number.isFinite(month[field]))){entry.realisation='partial';continue;}
+    const sum=fields.reduce((total,field)=>total+month[field],0)+(entry.fixedEur||0),asOf=fields.map(field=>month[field+'At']).sort()[0];
+    // Geen enkele bron bevestigt dat een maand is afgesloten. Een stand uit het laatste kwartier is daarom hooguit
+    // een schatting van de eindstand, anders een tussenstand.
+    delete entry.partialActualEur;delete entry.partialAsOf;delete entry.estimatedActualEur;delete entry.estimatedAsOf;
+    Object.assign(entry,fields.every(complete)?{realisation:'estimated_final',estimatedActualEur:sum,estimatedAsOf:asOf}:{realisation:'partial',partialActualEur:sum,partialAsOf:asOf});
   }
   for(const key of Object.keys(memory.forecasts).sort().slice(0,-24))delete memory.forecasts[key];
   return Object.entries(memory.forecasts).map(([month,e])=>({month,...e}));
 }
-// De laatste stand moet uit het laatste uur van de maand komen.
+// De laatste stand moet uit het laatste kwartier van de maand komen.
 function endOfMonth(stamp,key){
   const t=Date.parse(stamp||'');
-  return Number.isFinite(t)&&dateKey(t).startsWith(key)&&!dateKey(t+3600000).startsWith(key);
+  return Number.isFinite(t)&&dateKey(t).startsWith(key)&&!dateKey(t+900000).startsWith(key);
 }
 module.exports={historyForecast,trackAccuracy,goalStatus,monthInfo};

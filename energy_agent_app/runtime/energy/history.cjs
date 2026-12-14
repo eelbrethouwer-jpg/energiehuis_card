@@ -1,7 +1,7 @@
 'use strict';
 // Persistente uurhistorie: per uur vier kwartiermetingen per kanaal en per lokale dag de dagtellers.
 // Ontbrekende metingen blijven null; ze tellen nooit als nul.
-const {writeJsonAtomic,loadState,map}=require('../core/store.cjs');
+const {writeJsonAtomic,loadState,isObject}=require('../core/store.cjs');
 const {dateKey,localParts}=require('./time.cjs');
 
 const HOUR=3600000,QUARTER=900000;
@@ -15,7 +15,40 @@ const RESET_HOURS=2;
 // en alleen zonder die sensor de berekende waarde. Nooit door elkaar.
 const houseValue=result=>(result.readings?.house?.quality??'not_configured')==='not_configured'?result.powerW?.house:result.powerW?.houseTemplate;
 const empty=()=>({schema:1,hours:{},days:{},months:{},backfilledAt:null});
-const SHAPE={hours:map(),days:map(),months:map(),backfilledAt:{empty:()=>null,valid:v=>v===null||typeof v==='string'}};
+// Geneste inhoud wordt per onderdeel gecontroleerd: wat niet klopt valt weg, de rest blijft. Het origineel wordt
+// door loadState bewaard.
+const isStamp=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
+const cell=v=>v===null||Number.isFinite(v),label=v=>v===null||typeof v==='string';
+const quarters=(v,item)=>Array.isArray(v)&&v.length===4&&v.every(item);
+const sanitizeHour=hour=>{
+  if(!isObject(hour))return null;
+  const out={};
+  for(const channel of CHANNELS)if(quarters(hour[channel],cell))out[channel]=hour[channel];
+  const origin=isObject(hour.origin)?Object.fromEntries(Object.entries(hour.origin).filter(([k,v])=>CHANNELS.includes(k)&&quarters(v,label))):{};
+  // Zonder leesbare herkomst is niet vast te stellen of een waarde gemeten is; dan telt het kanaal niet mee.
+  if(hour.origin!==undefined)for(const channel of Object.keys(isObject(hour.origin)?hour.origin:out))if(!origin[channel])delete out[channel];
+  if(Object.keys(origin).length)out.origin=origin;
+  return out;
+};
+const sanitizeTotals=(entry,fields)=>{
+  if(!isObject(entry))return null;
+  const out={};
+  // Oudere versies schreven niet altijd een tijdstip of uur; aanwezige waarden moeten wel kloppen.
+  for(const field of fields){
+    if(!Number.isFinite(entry[field]))continue;
+    out[field]=entry[field];
+    if(isStamp(entry[field+'At']))out[field+'At']=entry[field+'At'];
+    if(Number.isInteger(entry[field+'Hour']))out[field+'Hour']=entry[field+'Hour'];
+  }
+  return out;
+};
+const records=(keyOk,sanitize)=>({empty:()=>({}),
+  valid:v=>isObject(v)&&Object.entries(v).every(([k,x])=>keyOk(k)&&JSON.stringify(sanitize(x))!==undefined&&same(sanitize(x),x)),
+  keep:v=>isObject(v)?Object.fromEntries(Object.entries(v).flatMap(([k,x])=>{const clean=keyOk(k)?sanitize(x):null;return clean?[[k,clean]]:[];})):{}});
+// Gelijk ongeacht de volgorde van de velden.
+const same=(a,b)=>a===b||(a!==null&&b!==null&&typeof a==='object'&&typeof b==='object'&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>same(a[k],b[k])));
+const SHAPE={hours:records(isStamp,sanitizeHour),days:records(k=>/^\d{4}-\d{2}-\d{2}$/.test(k),d=>sanitizeTotals(d,DAY_FIELDS)),
+  months:records(k=>/^\d{4}-\d{2}$/.test(k),m=>sanitizeTotals(m,['electricityMonth','gasMonth'])),backfilledAt:{empty:()=>null,valid:v=>v===null||isStamp(v)}};
 function historyFile(stateFile){return stateFile.replace(/\.json$/i,'')+'.history.json';}
 class History{
   constructor(file,{retentionDays=90,clock=()=>Date.now()}={}){this.clock=clock;this.savedAt=null;this.file=file;this.retentionDays=retentionDays;this.data=file?loadState(file,{shape:SHAPE,label:'history',clock}).data:empty();this.dirty=false;}
@@ -61,12 +94,14 @@ class History{
     day[field]=value;day[field+'Hour']=hour;day[field+'At']=new Date(measured).toISOString();this.dirty=true;
   }
   // Uurwaarden: gemiddelde van minstens `minQuarters` gemeten kwartieren.
-  hourly(channel,from,to,{minQuarters=1}={}){
+  // Aangehouden recorderwaarden zijn schattingen en tellen niet als meting; een prijs die gelijk blijft wel.
+  hourly(channel,from,to,{minQuarters=1,includeHeld=channel==='price'}={}){
     const out=[];
     for(const [key,hour] of Object.entries(this.data.hours)){
       const t=Date.parse(key);
       if(t<from||t>=to)continue;
-      const values=(hour[channel]||[]).filter(v=>v!==null);
+      const origin=hour.origin?.[channel];
+      const values=(hour[channel]||[]).filter((v,q)=>v!==null&&(includeHeld||origin?.[q]!=='recorder_held'));
       if(values.length>=minQuarters)out.push({t,value:values.reduce((a,b)=>a+b,0)/values.length,quarters:values.length});
     }
     return out.sort((a,b)=>a.t-b.t);

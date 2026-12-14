@@ -17,12 +17,13 @@ class AuditLog{
   constructor(file,{clock=()=>Date.now(),maxBytes=2_000_000}={}){this.file=path.resolve(file);this.clock=clock;this.maxBytes=maxBytes;}
   // Vorige hash lezen, roteren en toevoegen is één transactie; anders breken twee schrijvers de keten.
   append(event){
-    return withLock(this.file+'.lock',()=>{
+    return withLock(this.file+'.lock',assertOwned=>{
       const current=text(this.file);
       const prev=lastHash(current.split('\n').filter(Boolean))??lastHash(lines(this.file+'.1'))??'';
       const body={at:new Date(this.clock()).toISOString(),...event,prev};
       const record={...body,hash:hashOf(body)};
       const rotate=Buffer.byteLength(current)>this.maxBytes;
+      assertOwned();
       if(rotate)fs.renameSync(this.file,this.file+'.1');
       // Een afgebroken laatste regel mag het volgende record niet meeslepen.
       const lead=!rotate&&current&&!current.endsWith('\n')?'\n':'';

@@ -1,0 +1,16 @@
+✔ ENERGY-06 a reading at 23:45 with the rest missing is an estimate, never a closed month (7.7044ms)
+✔ ENERGY-06 a changed cost definition makes forecast and reading incomparable (0.4261ms)
+✔ ENERGY-09 an old approval is shown as history, not as the current state (1.3399ms)
+✔ ENERGY-09 command line status shows validity and the historic choice separately (553.4944ms)
+✔ QUALITY-01 parallel assessments share one worker without removing each other's containers (9272.149ms)
+✔ QUALITY-01 the probe compares the real limits and user with the configuration (3542.0784ms)
+✔ CORE-03 every store keeps the original and survives nested damage (25.3935ms)
+✔ PRODUCT-01 a failure after the visibility check still records that it is private (47.4015ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13824.0593

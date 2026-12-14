@@ -8,7 +8,7 @@ node agent/quality/run.cjs verify mijn-config.json
 ```
 
 - Oordeel: `GO` (alles geslaagd), `NO_GO` (mislukt of tijdslimiet), `INCOMPLETE` (niet uitgevoerd, niet te starten, wisselvallig of meer overgeslagen dan toegestaan). Niet uitgevoerd is nooit geslaagd.
-- `node-test` vraagt een complete, kloppende samenvatting (tests = pass + fail + skipped + cancelled + todo). Per commando: `allowedSkips` (standaard 0) en `minTests`. In de voorbeeldconfiguratie mag de UTC-suite 2 zomertijdtests overslaan; die draaien in de Amsterdam-suite.
+- `node-test` vraagt een complete, kloppende samenvatting (tests = pass + fail + skipped + cancelled + todo). Per commando: `allowedSkips` (standaard 0), `minTests` en `requiredTests` (namen van tests of suites die geslaagd moeten zijn). Bij `node --test` telt een eigen reporter; tekst die tests zelf afdrukken telt niet. Geheimen in `argv` of `env` worden geweigerd. In de voorbeeldconfiguratie mag de UTC-suite 2 zomertijdtests overslaan; die draaien in de Amsterdam-suite.
 - Een `GO` zegt dat deze controles slaagden, niet dat de geteste code betrouwbaar is: code kan haar eigen testuitvoer beïnvloeden.
 - Een mislukt commando wordt één keer herhaald vanaf een verse kopie van de schone checkout; slaagt het dan, dan is het `flaky`. Is de bron intussen gewijzigd, dan is het `error`.
 - Iedere controle krijgt een eigen kopie: commando's delen geen bestanden. Een voorbereidende stap hoort in hetzelfde commando.

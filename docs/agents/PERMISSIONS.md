@@ -25,8 +25,8 @@ Niveaus ongewijzigd; `core/policy.cjs` is niet aangepast. Er is geen agent die e
 | --- | --- |
 | Tool registry | `external_write`, `physical`, `paid`, `data_export` geblokkeerd; `charger.control` geweigerd. |
 | Buiten de registry | Opslag, audit en statusserver schrijven alleen eigen bestanden. Pitmaster (andere repository) gebruikt de registry niet; alleen-lezen door een vaste lijst WebSocket-commando's. |
-| Subprocessen | Alleen Quality (testcommando's, git, container) en de app-starter. Zonder bewezen isolatie draait niets onbeheerd. `tests.run` staat als `local_write` geregistreerd hoewel het code uitvoert; de isolatiepoort is de echte grens. |
-| Netwerk | HA: GET, geen redirects, HTTP alleen lokaal. Product: GET naar api.github.com. Quality-container: geen netwerk. Pitmaster: lezen via WebSocket. |
+| Subprocessen | Alleen Quality (testcommando's, git, container) en de app-starter. Zonder bewezen isolatie draait niets onbeheerd. `tests.run` is effect `code_execution` (alleen Quality) met toestemming die op de uitvoeringsgrens wordt gecontroleerd; de isolatie zelf is niet bewezen. |
+| Netwerk | HA: GET, geen redirects, HTTP alleen naar een adres dat bij het verbinden in het eigen netwerk ligt. Product: GET, doorverwijzingen alleen binnen api.github.com. Quality-container: geen netwerk. Pitmaster: lezen via WebSocket. |
 | Bestanden | Eigen uitvoermappen; Quality in een wegwerpmap. Op de host (handmatig) is er geen bestandsafscherming. |
 | Goedkeuren | Voert niets uit; browser vraagt de getoonde versie; standaard uit. |
 | Configuratie | Komt van de eigenaar, nooit uit de geteste of gelezen repository. |
