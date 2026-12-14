@@ -3,7 +3,7 @@
 **Gecontroleerde basis:** `main` `3e0be1e` (13-12-2026). **Kandidaat:** `fix/agents-herstel-2`; Pitmaster: `bbq_planner_card` `claude/pitmaster-review-herstel` `d55da20` (PR #75).
 
 ## Stand
-Herreview: 8 VERIFIED (statisch), 19 opnieuw geopend. Tweede herstelronde gedaan: 18 REVIEW_READY, QUALITY-01 open. Niet gemerged, getagd, gepubliceerd of geïnstalleerd.
+Nachtreview 1: 19 VERIFIED (statisch). Derde ronde gedaan: 7 REVIEW_READY, QUALITY-01 open (plan: [TESTLAB_QUALITY.md](TESTLAB_QUALITY.md)). Niet gemerged, getagd, gepubliceerd of geïnstalleerd.
 
 - Matrix: [review/2026-12-13-remediation.md](review/2026-12-13-remediation.md)
 - Bewijs: [evidence/2026-12-13-herstel2.md](evidence/2026-12-13-herstel2.md)

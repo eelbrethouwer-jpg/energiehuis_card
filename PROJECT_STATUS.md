@@ -2,7 +2,7 @@
 
 ## Tweede herstelronde agentprogramma — 13 december 2026 · REVIEW_READY, niet gemerged
 
-- Branch `fix/agents-herstel-2` vanaf `main` `3e0be1e`, na herreview (8 VERIFIED, 19 opnieuw geopend). 18 REVIEW_READY, QUALITY-01 open (isolatie niet bewezen). Energy Agent-app 0.2.2; kaart en bundel ongewijzigd.
+- Branch `fix/agents-herstel-2` vanaf `main` `3e0be1e`, na herreview (8 VERIFIED, 19 opnieuw geopend). Na nachtreview 1 (14-12): 19 VERIFIED (statisch), 7 REVIEW_READY, QUALITY-01 open (isolatie niet bewezen). Energy Agent-app 0.2.2; kaart en bundel ongewijzigd.
 - Getest: 748/748 (Amsterdam), 746 + 2 overgeslagen (UTC), agentpagina-browsertests; niet: echte HA, iPhone, Docker, TestLab. Details in `docs/agents/`.
 
 ## Herstel agentprogramma — 13 december 2026 · REVIEW_READY, niet gemerged

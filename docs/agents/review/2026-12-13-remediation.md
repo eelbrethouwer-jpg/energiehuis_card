@@ -4,35 +4,35 @@ Basis van de review: `energiehuis_card` `6e300b8..3fd4d3f`, `bbq_planner_card` `
 
 Testcommando en resultaat: zie [bewijsbestand](../evidence/2026-12-13-remediation-evidence.md). Regelnummers gelden voor de genoemde commit en tonen alle wijzigingen van die commit in het bestand.
 
-| ID | Ernst | Status | Commit ronde 1 | Commit ronde 2 |
-| --- | --- | --- | --- | --- |
-| QUALITY-01 | BLOCKER | OPEN — code aangevuld, isolatie BLOCKED | `0b4073b` | `b2e99d7` |
-| CORE-01 | HOOG | REVIEW_READY (tweede ronde) | `0b4073b` | `b2e99d7` |
-| CORE-02 | MIDDEL | REVIEW_READY (tweede ronde) | `0b4073b` | `b2e99d7` |
-| CORE-03 | MIDDEL | REVIEW_READY (tweede ronde) | `0b4073b` | `b2e99d7` |
-| ENERGY-01 | HOOG | REVIEW_READY (tweede ronde) | `2875cb3` | `eb80d2b` |
-| ENERGY-02 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – |
-| ENERGY-03 | HOOG | REVIEW_READY (tweede ronde) | `2875cb3` | `eb80d2b` |
-| ENERGY-04 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – |
-| ENERGY-09 | HOOG | REVIEW_READY (tweede ronde) | `2875cb3` | `eb80d2b` |
-| ENERGY-10 | MIDDEL | REVIEW_READY (tweede ronde) | `2875cb3` | `eb80d2b` |
-| PITMASTER-01 | HOOG | REVIEW_READY (tweede ronde) | `1297235` | `d55da20` |
-| PITMASTER-02 | HOOG | VERIFIED (statisch, herreview) | `1297235` | – |
-| PITMASTER-03 | MIDDEL | REVIEW_READY (tweede ronde) | `1297235` | `d55da20` |
-| PITMASTER-04 | MIDDEL | REVIEW_READY (tweede ronde) | `1297235` | `d55da20` |
-| PITMASTER-05 | MIDDEL | REVIEW_READY (tweede ronde) | `1297235` | `d55da20` |
-| QUALITY-02 | HOOG | REVIEW_READY (tweede ronde) | `bebc2e8` | `a0b42f2` |
-| QUALITY-03 | HOOG | VERIFIED (statisch, herreview) | `bebc2e8` | – |
-| QUALITY-04 | MIDDEL | VERIFIED (statisch, herreview) | `bebc2e8` | – |
-| QUALITY-05 | MIDDEL | REVIEW_READY (tweede ronde) | `bebc2e8` | `a0b42f2` |
-| ENERGY-05 | MIDDEL | REVIEW_READY (tweede ronde) | `c52a8c5` | `eb80d2b` |
-| ENERGY-06 | MIDDEL | REVIEW_READY (tweede ronde) | `c52a8c5` | `eb80d2b` |
-| ENERGY-07 | MIDDEL | REVIEW_READY (tweede ronde) | `c52a8c5` | `eb80d2b` |
-| ENERGY-08 | LAAG | VERIFIED (statisch, herreview) | `c52a8c5` | – |
-| PRODUCT-01 | MIDDEL | REVIEW_READY (tweede ronde) | `107e8ae` | `a0b42f2` |
-| PRODUCT-02 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – |
-| PRODUCT-03 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – |
-| PRODUCT-04 | MIDDEL | REVIEW_READY (tweede ronde) | `107e8ae` | `a0b42f2` |
+| ID | Ernst | Status | Commit ronde 1 | Commit ronde 2 | Na nachtreview 1 |
+| --- | --- | --- | --- | --- | --- |
+| QUALITY-01 | BLOCKER | OPEN — isolatie BLOCKED | `0b4073b` | `b2e99d7` | `1242bae` |
+| CORE-01 | HOOG | VERIFIED (statisch, nachtreview 1) | `0b4073b` | `b2e99d7` | – |
+| CORE-02 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `0b4073b` | `b2e99d7` | – |
+| CORE-03 | MIDDEL | REVIEW_READY (derde ronde) | `0b4073b` | `b2e99d7` | `1242bae` |
+| ENERGY-01 | HOOG | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – |
+| ENERGY-02 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – | – |
+| ENERGY-03 | HOOG | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – |
+| ENERGY-04 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – | – |
+| ENERGY-09 | HOOG | REVIEW_READY (derde ronde) | `2875cb3` | `eb80d2b` | `1242bae` |
+| ENERGY-10 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – |
+| PITMASTER-01 | HOOG | REVIEW_READY (derde ronde) | `1297235` | `d55da20` | `78b7e67` |
+| PITMASTER-02 | HOOG | VERIFIED (statisch, herreview) | `1297235` | – | – |
+| PITMASTER-03 | MIDDEL | REVIEW_READY (derde ronde) | `1297235` | `d55da20` | `78b7e67` |
+| PITMASTER-04 | MIDDEL | REVIEW_READY (derde ronde) | `1297235` | `d55da20` | `78b7e67` |
+| PITMASTER-05 | MIDDEL | REVIEW_READY (derde ronde) | `1297235` | `d55da20` | `78b7e67` |
+| QUALITY-02 | HOOG | VERIFIED (statisch, nachtreview 1) | `bebc2e8` | `a0b42f2` | – |
+| QUALITY-03 | HOOG | VERIFIED (statisch, herreview) | `bebc2e8` | – | – |
+| QUALITY-04 | MIDDEL | VERIFIED (statisch, herreview) | `bebc2e8` | – | – |
+| QUALITY-05 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `bebc2e8` | `a0b42f2` | – |
+| ENERGY-05 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `c52a8c5` | `eb80d2b` | – |
+| ENERGY-06 | MIDDEL | REVIEW_READY (derde ronde) | `c52a8c5` | `eb80d2b` | `1242bae` |
+| ENERGY-07 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `c52a8c5` | `eb80d2b` | – |
+| ENERGY-08 | LAAG | VERIFIED (statisch, herreview) | `c52a8c5` | – | – |
+| PRODUCT-01 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `107e8ae` | `a0b42f2` | – |
+| PRODUCT-02 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – | – |
+| PRODUCT-03 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – | – |
+| PRODUCT-04 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `107e8ae` | `a0b42f2` | – |
 
 ### QUALITY-01 — Uitvoering van testcode zonder sandbox
 
@@ -542,3 +542,14 @@ Reproductie vóór herstel: `evidence/herstel2/*-before.txt` (Pitmaster: `bbq_pl
 - **Tests:** `tests/herstel2-quality-product.test.cjs`
 - **Commit:** `a0b42f2679a687c9c81ec2e1431e371dbfb9284c`
 - **Restrisico:** Geen.
+
+## Nachtreview 1 (14-12, 01:00) en derde ronde
+
+Uitslag: 11 nieuw statisch VERIFIED (samen met de eerdere 8: 19 van 27), 7 CHANGES_REQUESTED, CORE-03 niet volledig beoordeeld. Bron: issue #116. Testen: `tests/herstel3.test.cjs` (vóór 0/8, `evidence/herstel3/`) en `bbq_planner_card` `tests/pitmaster-herstel3.mjs` (vóór 0/3).
+
+- **ENERGY-06:** een afgelopen maand is nooit `complete`: `estimated_final` (stand in het laatste kwartier) of `partial`; gewijzigde definitie van vaste kosten = `not_comparable`.
+- **ENERGY-09:** `reviewState` geeft eerst vervangen/verlopen; de oude keuze staat apart in `choice`.
+- **CORE-03:** ook `latest` gevalideerd. Gevalideerde opslag: agent-toestand (observaties, voorstellen, beoordelingen, uitkomsten, geheugen, latest), historie, Product-toestand, Quality-toestand. Het auditlog (JSONL) wordt per regel gelezen; onleesbare regels blijven staan.
+- **QUALITY-01:** een beoordeling tegelijk per worker; de proef vergelijkt de ingestelde limieten en gebruiker. Plan voor de echte proef: `TESTLAB_QUALITY.md`.
+- **PRODUCT-01 (aanvullend risico):** de zichtbaarheid gaat mee met een fout ná de privacycontrole.
+- **PITMASTER-01/03/04/05:** zie `bbq_planner_card` PR #75.

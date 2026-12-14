@@ -9,4 +9,4 @@
 | Pitmaster Agent (`bbq_planner_card`) | 0.1 | 0.1.2 (PR #75) | NO-GO merge (0.1.1) | nee |
 | Overige agents | roadmap | – | uitstellen | – |
 
-Reviewstatus: 8 bevindingen VERIFIED (statisch), 18 REVIEW_READY na ronde 2, QUALITY-01 open. Zie [review/2026-12-13-remediation.md](review/2026-12-13-remediation.md). Geen productie-GO.
+Reviewstatus (na nachtreview 1): 19 bevindingen VERIFIED (statisch), 7 REVIEW_READY na de derde ronde (waaronder CORE-03, nog niet volledig beoordeeld), QUALITY-01 open. Zie [review/2026-12-13-remediation.md](review/2026-12-13-remediation.md). Geen productie-GO.
