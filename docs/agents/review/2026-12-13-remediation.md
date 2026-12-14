@@ -581,3 +581,16 @@ Uitslag van de reviewer (genoemd in de opdracht): **25 van 27 statisch VERIFIED*
 | PITMASTER-06 (nieuw, HOOG) | REVIEW_READY | `bbq_planner_card` `claude/pitmaster-herstel-5` | zie BBQ-bewijs |
 | PITMASTER-07 (nieuw, MIDDEL) | REVIEW_READY | idem | idem |
 | PLATFORM-01..08 (nieuw) | ontwerp + RC1 | `docs/platform/`, `platform/` (branch `claude/platform-rc1`) | zie `docs/platform/ARCHITECTUUR.md` §10 |
+
+## Review ronde 5 (14-12, 17:51) en zesde ronde
+
+De reviewer: 26/27 oorspronkelijke statisch voorlopig VERIFIED, QUALITY-01 open. **Nieuwe bevindingen apart van de 27.**
+
+| ID | Status na ronde 6 | Herstel | Bewijs |
+| --- | --- | --- | --- |
+| PRODUCT-05 (MIDDEL) | REVIEW_READY | beschadigde `nextAttempt` bij fout/mislukkingen → gecontroleerde nieuwe poging met backoff; privacy bij ontbrekende/ongeldige classificatie getest | `tests/herstel6.test.cjs` |
+| ENERGY-11 (MIDDEL) | REVIEW_READY | ook lopende/toekomstige `actualEur` → `legacy_unconfirmed`, nergens rauw in uitvoer; test op directe lezers | idem |
+| PLATFORM-14 (HOOG) | REVIEW_READY (code) — praktijk blijft BLOCKER | preflight: pin en dedicated-verklaring verplicht, andere containers blokkeren, strikte daemon-identiteit | `tests/testlab-package.test.cjs` |
+| PLATFORM-09/10/11/12/13 | REVIEW_READY (RC2, fixtures) | branch `claude/platform-rc2`: commitgebonden vrijgave vóór fork, claim/restart/overdracht, proceslock, externe getuige, herstelmarkering, HA-leesproxy, veilige back-up | `platform/tests/platform.test.cjs` |
+| PITMASTER-06 (HOOG) | REVIEW_READY | `bbq_planner_card` `claude/pitmaster-herstel-6` | BBQ-bewijs |
+| QUALITY-01 | OPEN — BLOCKER | echte isolatie niet uitgevoerd | — |
