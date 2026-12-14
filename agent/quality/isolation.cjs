@@ -8,6 +8,10 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const net=require('node:net');
 const processRunner=require('./process.cjs');
+const {acquire}=require('../core/lock.cjs');
+// Eén beoordeling tegelijk per worker: de opruimronde verwijdert alles met ons label en mag geen lopende raken.
+const queues=new Map();
+const WORKER_WAIT_MS=2*3600000;
 
 const IMAGE=/^[a-z0-9][a-z0-9._\/:-]*@sha256:[0-9a-f]{64}$/;
 const LABEL='eh-quality=1';
@@ -39,6 +43,25 @@ class ContainerAdapter{
     const env=this.runner.cleanEnv(home);
     for(const key of ['DOCKER_HOST','XDG_RUNTIME_DIR'])if(process.env[key])env[key]=process.env[key];
     return this.runner.run([...this.runtimeArgv,...args],{cwd:home,env,timeoutMs:60000,...options});
+  }
+  // Voert `fn` uit terwijl deze worker voor niemand anders is: in dit proces op volgorde, tussen processen met een lock.
+  async exclusive(fn){
+    const key=this.config.runtime,previous=queues.get(key)||Promise.resolve();
+    let done;const mine=new Promise(resolve=>{done=resolve;});
+    queues.set(key,previous.then(()=>mine));
+    await previous;
+    try{
+      const file=path.join(os.tmpdir(),`eh-quality-worker-${key}.lock`),deadline=Date.now()+WORKER_WAIT_MS;
+      let lock=null;
+      while(!lock){
+        try{lock=acquire(file);}
+        catch(error){
+          if(error.code!=='ELOCKED'||Date.now()>deadline)throw new IsolationError('Testworker bezet: '+error.message);
+          await new Promise(resolve=>setTimeout(resolve,1000));
+        }
+      }
+      try{return await fn();}finally{lock.release();}
+    }finally{done();}
   }
   // Ruimt resten van een onderbroken ronde op en controleert dat de runtime antwoordt.
   async prepare(home){
@@ -119,10 +142,12 @@ async function attest(adapter,{timeoutMs=60000}={}){
     if(report.credential!==false)failures.push('omgevingsgeheim zichtbaar');
     if(report.interfaces!==0)failures.push('netwerkinterface aanwezig');
     if(report.connected!==false)failures.push('verbinding met hostdienst mogelijk');
-    if(!(report.uid>0))failures.push('draait als root of onbekende gebruiker');
+    // Niet 'een limiet' maar de ingestelde: getallen, niet ruimer dan de configuratie.
+    const wanted=adapter.profile(),within=(value,max)=>Number.isInteger(value)&&value>0&&value<=max;
+    if(!(Number.isInteger(report.uid)&&report.uid>0&&report.uid===Number(wanted.user.split(':')[0])))failures.push('andere gebruiker dan ingesteld, root of onbekend');
     if(report.rootWritable!==false)failures.push('rootbestandssysteem beschrijfbaar');
-    if(!(report.memoryLimit>0))failures.push('geen aantoonbare geheugenlimiet');
-    if(!(report.pidsLimit>0))failures.push('geen aantoonbare proceslimiet');
+    if(!within(report.memoryLimit,wanted.memoryMb*1048576))failures.push('geheugenlimiet ontbreekt of is ruimer dan ingesteld');
+    if(!within(report.pidsLimit,wanted.pids))failures.push('proceslimiet ontbreekt of is ruimer dan ingesteld');
     return {ok:!failures.length,failures,report};
   }catch(error){
     return {ok:false,failures:[error.message],report:null};

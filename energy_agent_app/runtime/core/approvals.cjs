@@ -4,13 +4,13 @@ const crypto=require('node:crypto');
 const CHOICES=Object.freeze(['approved','rejected','later']);
 // Vingerafdruk van de inhoud waarover beslist wordt; 'vervangen door' hoort daar niet bij.
 const versionOf=({supersededBy,...content})=>crypto.createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0,16);
+// De eerder gemaakte definitieve keuze, los van de vraag of het voorstel nog geldt.
+const pastChoice=(decision,approvals)=>approvals.find(x=>x.id===decision.id&&x.choice!=='later')?.choice??null;
+// De actuele stand: een vervangen of verlopen voorstel is dat, ook als het eerder is goedgekeurd.
 function reviewState(decision,approvals,now){
-  const mine=approvals.filter(x=>x.id===decision.id);
-  const final=mine.find(x=>x.choice!=='later');
-  if(final)return final.choice;
   if(decision.supersededBy)return 'superseded';
   if(decision.expiresAt&&Date.parse(decision.expiresAt)<=now)return 'expired';
-  return mine.length?'later':'open';
+  return pastChoice(decision,approvals)??(approvals.some(x=>x.id===decision.id)?'later':'open');
 }
 // data = {decisions:[], approvals:[]}
 function review(data,id,choice,now,{version=null}={}){
@@ -35,4 +35,4 @@ function review(data,id,choice,now,{version=null}={}){
   data.approvals.push(record);
   return answer(record);
 }
-module.exports={CHOICES,reviewState,review,versionOf};
+module.exports={CHOICES,reviewState,pastChoice,review,versionOf};

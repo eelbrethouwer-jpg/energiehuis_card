@@ -66,7 +66,7 @@ class ProductAgent{
     let limitedUntil=null,limited=false;
     for(const name of this.config.repositories){
       const before=repos[name]||{failures:0};
-      let failure=null;
+      let failure=null,seen;
       if(limited)failure='overgeslagen wegens GitHub-limiet';
       else{
         try{
@@ -81,15 +81,16 @@ class ProductAgent{
           continue;
         }catch(error){
           if(error.name==='PolicyError')throw error;
-          failure=error.message;
+          failure=error.message;seen=error.private;
           if(error.limited===true){limited=true;limitedUntil=error.reset||now+3600000;}
         }
       }
       const failures=(before.failures||0)+1;
+      const known=typeof seen==='boolean'?{private:seen}:{};
       const wait=BACKOFF_HOURS[Math.min(failures,BACKOFF_HOURS.length)-1]*3600000;
-      repos[name]={...before,failures,lastFailure:stamp,error:failure,nextAttempt:new Date(Math.max(now+wait,limitedUntil||0)).toISOString()};
+      repos[name]={...before,...known,failures,lastFailure:stamp,error:failure,nextAttempt:new Date(Math.max(now+wait,limitedUntil||0)).toISOString()};
       // Laatst geslaagde gegevens tonen, met hun leeftijd. Privégegevens alleen met toestemming (rapportfilter).
-      entries.push({name,error:failure,private:before.private,...(before.data?{data:before.data,stale:before.lastSuccess}:{})});
+      entries.push({name,error:failure,private:known.private??before.private,...(before.data?{data:before.data,stale:before.lastSuccess}:{})});
     }
     const fresh=entries.filter(e=>e.data&&!e.stale);
     const waiting=limitedUntil?new Date(limitedUntil).toISOString():null;

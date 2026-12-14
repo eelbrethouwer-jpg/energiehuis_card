@@ -92,7 +92,8 @@ class QualityAgent{
     const repo=this.config.repositories.find(r=>r.name===name);
     if(!repo)return Promise.reject(Error('Unknown repository: '+name));
     if(this.inflight.has(name))return this.inflight.get(name);
-    const job=this.#assess(repo,force).finally(()=>this.inflight.delete(name));
+    const work=()=>this.#assess(repo,force);
+    const job=(this.adapter?.exclusive?this.adapter.exclusive(work):work()).finally(()=>this.inflight.delete(name));
     this.inflight.set(name,job);
     return job;
   }

@@ -87,7 +87,8 @@ test('review state distinguishes open, later, final and expired',()=>{
   const d={id:'a',expiresAt:new Date(time+1000).toISOString()};
   assert.equal(reviewState(d,[],time),'open');
   assert.equal(reviewState(d,[{id:'a',choice:'later'}],time),'later');
-  assert.equal(reviewState(d,[{id:'a',choice:'rejected'}],time+5000),'rejected');
+  // ENERGY-09: na verlopen is de actuele stand 'expired'; de oude keuze blijft apart zichtbaar.
+  assert.equal(reviewState(d,[{id:'a',choice:'rejected'}],time+5000),'expired');
   assert.equal(reviewState(d,[],time+5000),'expired');
 });
 test('scheduler never overlaps a job and backs off after failures',async()=>{

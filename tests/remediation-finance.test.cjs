@@ -65,7 +65,7 @@ const later=(memory,history)=>trackAccuracy(memory,{},history,at(2026,7,2),'2026
 test('ENERGY-06 forecast and realisation are compared on the same components',()=>{
   const memory={};made(memory,30);
   const entry=later(memory,completedMonth());
-  assert.equal(entry.actualEur,100+50+30);assert.deepEqual(entry.components,['electricity','gas','fixed']);
+  assert.equal(entry.estimatedActualEur,100+50+30);assert.equal(entry.realisation,'estimated_final');assert.equal(entry.actualEur,undefined);assert.deepEqual(entry.components,['electricity','gas','fixed']);
 });
 test('ENERGY-06 incomplete realisations give no accuracy figure, also after a restart',()=>{
   for(const options of [{gas:false},{lastDay:false}]){

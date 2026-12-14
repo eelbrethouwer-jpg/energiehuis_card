@@ -4,7 +4,7 @@ const path=require('node:path');
 const {validateConfig,JsonStore,acquireLock,HomeAssistantReader,EnergyAgent}=require('./lib.cjs');
 const {createStatusServer}=require('./status-server.cjs');
 const {AuditLog}=require('./core/audit.cjs');
-const {versionOf,reviewState}=require('./core/approvals.cjs');
+const {versionOf,reviewState,pastChoice}=require('./core/approvals.cjs');
 const [command='start',configPath='config.json',id,choice,version]=process.argv.slice(2);
 try{
   const file=path.resolve(configPath);
@@ -13,7 +13,7 @@ try{
   const store=new JsonStore(config.stateFile);
   if(command==='start')store.loadOrRecover();else store.load();
   if(command==='status'){
-    process.stdout.write(JSON.stringify({agent:store.data.agent,latest:store.data.latest||null,observations:store.data.observations.slice(-20),decisions:store.data.decisions.slice(-20).map(x=>({...x,version:versionOf(x),review:reviewState(x,store.data.approvals,Date.now())}))},null,2)+'\n');
+    process.stdout.write(JSON.stringify({agent:store.data.agent,latest:store.data.latest||null,observations:store.data.observations.slice(-20),decisions:store.data.decisions.slice(-20).map(x=>({...x,version:versionOf(x),review:reviewState(x,store.data.approvals,Date.now()),choice:pastChoice(x,store.data.approvals)}))},null,2)+'\n');
   }else if(command==='review'){
     const record=store.review(id,choice,Date.now(),{version});
     new AuditLog(config.stateFile.replace(/\.json$/i,'')+'.audit.jsonl').append({type:'review',agent:'energy',id,choice,via:'cli'});

@@ -115,14 +115,14 @@ test('ENERGY-05 the range contains the forecast for negative, zero and positive 
 });
 test('ENERGY-06 a month is only complete with a reading at its end',()=>{
   const forecast={monthlyForecast:100,quality:'indicative',components:['electricity'],fixedEur:0};
-  for(const [at,expected] of [['2026-10-31T22:01:00Z','partial'],['2026-10-31T22:55:00Z','complete']]){
+  for(const [at,expected] of [['2026-10-31T22:01:00Z','partial'],['2026-10-31T22:55:00Z','estimated_final']]){
     // 31 oktober in Amsterdam loopt tot 23:00 UTC (wintertijd).
     const memory={forecasts:{'2026-10':{madeAt:iso(NOW),forecastEur:100,complete:true,components:['electricity'],fixedEur:0}}};
     const history={data:{months:{'2026-10':{electricityMonth:95,electricityMonthAt:at}}}};
     const [entry]=trackAccuracy(memory,forecast,history,Date.parse('2026-11-02T10:00:00Z'),'2026-11');
     assert.equal(entry.realisation,expected,at);
     if(expected==='partial'){assert.equal(entry.actualEur,undefined);assert.equal(entry.partialActualEur,95);assert.equal(entry.partialAsOf,at);}
-    else{assert.equal(entry.actualEur,95);assert.equal(entry.actualAsOf,at);}
+    else{assert.equal(entry.estimatedActualEur,95);assert.equal(entry.estimatedAsOf,at);assert.equal(entry.actualEur,undefined);}
   }
 });
 

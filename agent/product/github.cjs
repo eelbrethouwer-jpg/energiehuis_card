@@ -50,6 +50,11 @@ class GitHubReader{
     // Onbekende zichtbaarheid geldt als privé. Zonder toestemming wordt dan niets verder opgehaald.
     const isPrivate=repo.private!==false;
     if(isPrivate&&!includePrivate)return {private:true,excluded:true};
+    // Mislukt iets hierna, dan is de zichtbaarheid al bekend; die gaat met de fout mee.
+    try{return await this.#details(repo,base,statusFiles,isPrivate);}
+    catch(error){error.private=isPrivate;throw error;}
+  }
+  async #details(repo,base,statusFiles,isPrivate){
     const commit=await this.get(`${base}/commits/${encodeURIComponent(repo.default_branch)}`);
     const pulls=await this.pages(`${base}/pulls?state=open`);
     const releases=await this.get(`${base}/releases?per_page=1`);

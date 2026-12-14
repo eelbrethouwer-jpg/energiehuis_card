@@ -13,7 +13,8 @@ const [command='once',configArg,only]=args.filter(a=>!a.startsWith('--'));
   const config=validateConfig(JSON.parse(fs.readFileSync(file,'utf8')));
   config.stateDir=path.resolve(path.dirname(file),config.stateDir);
   if(command==='verify'){
-    const proof=await attest(createAdapter(config.isolation));
+    const adapter=createAdapter(config.isolation);
+    const proof=adapter?await adapter.exclusive(()=>attest(adapter)):await attest(adapter);
     console.log(JSON.stringify(proof,null,2));
     if(!proof.ok)process.exitCode=2;
     return;

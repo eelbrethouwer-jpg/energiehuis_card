@@ -16,9 +16,9 @@ process.stdin.on('data',d=>bytes+=d.length);
 process.stdin.on('end',()=>{
   fs.appendFileSync(log,JSON.stringify(['stdin',bytes])+'\n');
   if(mode==='hang')return setInterval(()=>{},1000);
-  if(['sealed','exit1','slow','rmfail'].includes(mode)){
-    if(inner[2]?.includes('EHPROBE'))console.log('EHPROBE '+JSON.stringify({proof:crypto.createHash('sha256').update(inner[4]).digest('hex'),hostSecretRead:false,dropped:false,credential:false,interfaces:0,uid:1000,rootWritable:false,memoryLimit:2147483648,pidsLimit:512,connected:false}));
-    else console.log('gesimuleerde worker');
+  if(['sealed','exit1','slow','rmfail','strings','busy'].includes(mode)){
+    if(inner[2]?.includes('EHPROBE'))console.log('EHPROBE '+JSON.stringify({proof:crypto.createHash('sha256').update(inner[4]).digest('hex'),hostSecretRead:false,dropped:false,credential:false,interfaces:0,uid:1000,rootWritable:false,memoryLimit:2147483648,pidsLimit:mode==='strings'?'512':512,connected:false}));
+    else{console.log('gesimuleerde worker');if(mode==='busy')Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1500);}
     if(mode==='exit1')process.exitCode=1;
     if(mode==='slow')setInterval(()=>{},1000);
     return;

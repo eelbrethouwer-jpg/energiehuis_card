@@ -149,7 +149,7 @@ test('forecast accuracy is recorded once and compared after the month',()=>{
   const monthEnd='2026-12-31T22:45:00Z';
   history.data.months['2026-12']={electricityMonth:120,gasMonth:40,electricityMonthAt:monthEnd,gasMonthAt:monthEnd};
   const [entry]=trackAccuracy(state,{},history,now+31*DAY,'2027-01');
-  assert.equal(entry.forecastEur,150);assert.equal(entry.actualEur,160);
+  assert.equal(entry.forecastEur,150);assert.equal(entry.estimatedActualEur,160);assert.equal(entry.actualEur,undefined);
 });
 const plan=(id,created,extra={})=>({id,kind:'charge_plan',createdAt:iso(created),departAt:iso(now),kwh:30,blocks:[{start:iso(now-4*HOUR),end:iso(now-2*HOUR)}],...extra});
 test('one outcome per departure, judged on measured charger power and price',()=>{

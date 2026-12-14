@@ -1,0 +1,196 @@
+✖ ENERGY-06 a reading at 23:45 with the rest missing is an estimate, never a closed month (4.7332ms)
+✖ ENERGY-06 a changed cost definition makes forecast and reading incomparable (0.6154ms)
+✖ ENERGY-09 an old approval is shown as history, not as the current state (0.5894ms)
+✖ ENERGY-09 command line status shows validity and the historic choice separately (227.4109ms)
+✖ QUALITY-01 parallel assessments share one worker without removing each other's containers (8100.4481ms)
+✖ QUALITY-01 the probe compares the real limits and user with the configuration (1461.0115ms)
+✖ CORE-03 every store keeps the original and survives nested damage (21.693ms)
+✖ PRODUCT-01 a failure after the visibility check still records that it is private (3.0499ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 0
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10105.8575
+
+✖ failing tests:
+
+test at tests\herstel3.test.cjs:26:1
+✖ ENERGY-06 a reading at 23:45 with the rest missing is an estimate, never a closed month (4.7332ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'complete'
+  - 'estimated_final'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:29:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.start (node:internal/test_runner/test:1307:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'complete',
+    expected: 'estimated_final',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel3.test.cjs:33:1
+✖ ENERGY-06 a changed cost definition makes forecast and reading incomparable (0.6154ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'complete'
+  - 'not_comparable'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:35:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'complete',
+    expected: 'not_comparable',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel3.test.cjs:39:1
+✖ ENERGY-09 an old approval is shown as history, not as the current state (0.5894ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'approved'
+  - 'expired'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:42:10)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'approved',
+    expected: 'expired',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel3.test.cjs:45:1
+✖ ENERGY-09 command line status shows validity and the historic choice separately (227.4109ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'approved'
+  - 'expired'
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:56:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'approved',
+    expected: 'expired',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel3.test.cjs:68:1
+✖ QUALITY-01 parallel assessments share one worker without removing each other's containers (8100.4481ms)
+  AssertionError [ERR_ASSERTION]: opruimronde tijdens een lopende container
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:85:78)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel3.test.cjs:89:1
+✖ QUALITY-01 the probe compares the real limits and user with the configuration (1461.0115ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:96:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel3.test.cjs:103:1
+✖ CORE-03 every store keeps the original and survives nested damage (21.693ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   observations: 'x'
+  + }
+  - undefined
+  
+      at TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:110:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+      at Test.run (node:internal/test_runner/test:1447:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+      at Test.postRun (node:internal/test_runner/test:1587:19)
+      at Test.run (node:internal/test_runner/test:1512:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { observations: 'x' },
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\herstel3.test.cjs:117:1
+✖ PRODUCT-01 a failure after the visibility check still records that it is private (3.0499ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  Error: GitHub HTTP 403
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:120:3)
+      at async Test.run (node:internal/test_runner/test:1454:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: GitHub HTTP 403
+        at GitHubReader.get (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\product\github.cjs:28:27)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async GitHubReader.repository (C:\Users\eelbr\Documents\Claude\energiehuis_card\agent\product\github.cjs:53:18)
+        at async waitForActual (node:assert:615:5)
+        at async strict.rejects (node:assert:738:25)
+        at async TestContext.<anonymous> (C:\Users\eelbr\Documents\Claude\energiehuis_card\tests\herstel3.test.cjs:120:3)
+        at async Test.run (node:internal/test_runner/test:1454:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:1019:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
