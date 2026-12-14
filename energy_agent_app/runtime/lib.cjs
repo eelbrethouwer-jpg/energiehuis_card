@@ -5,6 +5,7 @@ const net = require('node:net');
 const http = require('node:http');
 const dns = require('node:dns');
 const {writeJsonAtomic,readJson,checkState,preserve,list,StateError}=require('./core/store.cjs');
+const {forecastEntry,forecastMonthKey}=require('./energy/forecast.cjs');
 const {acquire,withLock}=require('./core/lock.cjs');
 const {AuditLog}=require('./core/audit.cjs');
 const approvalEngine=require('./core/approvals.cjs');
@@ -122,14 +123,18 @@ function analyze(states,config,now=Date.now()){
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const entry=v=>object(v)&&typeof v.id==='string';
 const agentState=()=>({status:'stopped',heartbeat:null,lastAnalysis:null,nextAnalysis:null,error:null});
+const maybe=v=>v===undefined||v===null||typeof v==='string';
+const agentOk=v=>object(v)&&(v.status===undefined||typeof v.status==='string')&&['heartbeat','lastAnalysis','nextAnalysis','error','recoveredFromCorruptStateAt','recoveredFromInvalidStateAt'].every(k=>maybe(v[k]));
+const outcomeOk=v=>entry(v)&&['actualCostEur','chargedKwh'].every(k=>v[k]===undefined||v[k]===null||Number.isFinite(v[k]))&&['followed','reason','departAt'].every(k=>maybe(v[k]));
 // Geneste velden waarop de code vertrouwt, worden mee gecontroleerd.
 const text=v=>v===undefined||v===null||typeof v==='string';
 const decisionEntry=v=>entry(v)&&text(v.createdAt)&&text(v.expiresAt)&&text(v.departAt)&&(v.kind!=='charge_plan'||(Array.isArray(v.blocks)&&v.blocks.every(b=>object(b)&&typeof b.start==='string'&&typeof b.end==='string')));
 const approvalEntry=v=>entry(v)&&approvalEngine.CHOICES.includes(v.choice)&&typeof v.at==='string';
-const memoryShape={empty:()=>({}),valid:v=>object(v)&&(v.forecasts===undefined||(object(v.forecasts)&&Object.values(v.forecasts).every(object))),
-  keep:v=>{if(!object(v))return {};const {forecasts,...rest}=v;return object(forecasts)?{...rest,forecasts:Object.fromEntries(Object.entries(forecasts).filter(([,x])=>object(x)))}:rest;}};
+const forecastOk=([key,x])=>forecastMonthKey(key)&&forecastEntry(x);
+const memoryShape={empty:()=>({}),valid:v=>object(v)&&(v.forecasts===undefined||(object(v.forecasts)&&Object.entries(v.forecasts).every(forecastOk))),
+  keep:v=>{if(!object(v))return {};const {forecasts,...rest}=v;return object(forecasts)?{...rest,forecasts:Object.fromEntries(Object.entries(forecasts).filter(forecastOk))}:rest;}};
 const latestShape={empty:()=>undefined,valid:v=>object(v)&&(v.observations===undefined||(Array.isArray(v.observations)&&v.observations.every(object))),keep:()=>undefined};
-const SHAPE={latest:latestShape,agent:{empty:agentState,valid:object},observations:list(),decisions:list(decisionEntry),approvals:list(approvalEntry),outcomes:list(entry),memory:memoryShape};
+const SHAPE={latest:latestShape,agent:{empty:agentState,valid:agentOk},observations:list(),decisions:list(decisionEntry),approvals:list(approvalEntry),outcomes:list(outcomeOk),memory:memoryShape};
 // Velden die oudere versies niet schreven; hun ontbreken is geen beschadiging.
 const OPTIONAL=new Set(['approvals','outcomes','memory','latest']);
 const union=(disk,mine,key)=>{const seen=new Map(disk.map(x=>[key(x),x]));for(const item of mine){const known=seen.get(key(item));if(!known)seen.set(key(item),item);else if(item.supersededBy&&!known.supersededBy)known.supersededBy=item.supersededBy;}return [...seen.values()];};

@@ -22,14 +22,21 @@ class ProductAgent{
     this.config=config;this.sleep=sleep;this.clock=clock;this.logger=logger;this.inflight=null;
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'product-state.json');
     const optional=valid=>({empty:()=>null,valid:v=>v===null||valid(v)});
-    const snapshotEntry=v=>isObject(v)&&Array.isArray(v.pulls);
-    const stored=v=>isObject(v)&&(!v.data||(isObject(v.data)&&(v.data.excluded===true||(isObject(v.data.head)&&Array.isArray(v.data.pulls)&&v.data.pulls.every(isObject)))));
+    // Alleen velden waarop het rapport vertrouwt, met hun type. Beschadigde delen vervallen; het origineel blijft bewaard.
+    const str=v=>typeof v==='string',maybeStr=v=>v===undefined||v===null||str(v);
+    const snapshotEntry=v=>isObject(v)&&str(v.sha)&&Array.isArray(v.pulls)&&v.pulls.every(Number.isInteger)&&(v.release===null||v.release===undefined||str(v.release))
+      &&(v.complete===undefined||typeof v.complete==='boolean')&&(v.private===undefined||typeof v.private==='boolean');
+    const pullOk=p=>isObject(p)&&Number.isInteger(p.number)&&maybeStr(p.title)&&maybeStr(p.createdAt)&&maybeStr(p.updatedAt)&&(p.draft===undefined||typeof p.draft==='boolean');
+    const storedData=d=>isObject(d)&&(d.excluded===true||(isObject(d.head)&&str(d.head.sha)&&maybeStr(d.head.date)&&Array.isArray(d.pulls)&&d.pulls.every(pullOk)&&maybeStr(d.branch)
+      &&(d.release===null||d.release===undefined||(isObject(d.release)&&str(d.release.tag)&&maybeStr(d.release.date)))
+      &&(d.status===null||d.status===undefined||(isObject(d.status)&&str(d.status.text)&&maybeStr(d.status.file)))));
+    const stored=v=>isObject(v)&&(!v.data||storedData(v.data));
     const snapshotMap=v=>isObject(v)&&Object.values(v).every(snapshotEntry);
     const only=(v,item)=>isObject(v)?Object.fromEntries(Object.entries(v).filter(([,x])=>item(x))):{};
     this.state=loadState(this.stateFile,{clock,shape:{
       snapshot:{...optional(snapshotMap),keep:v=>only(v,snapshotEntry)},
-      previous:optional(v=>isObject(v)&&snapshotMap(v.snapshot)),lastReportAt:optional(v=>typeof v==='string'),status:{empty:()=>'idle',valid:v=>typeof v==='string'},
-      // Een onleesbare opgeslagen momentopname vervalt; de rest van het record blijft.
+      previous:optional(v=>isObject(v)&&snapshotMap(v.snapshot)&&(v.at===undefined||v.at===null||str(v.at))),lastReportAt:optional(v=>typeof v==='string'&&Number.isFinite(Date.parse(v))),status:{empty:()=>'idle',valid:v=>typeof v==='string'},
+      // Onleesbare opgeslagen gegevens vervallen; de rest van het record blijft.
       repos:{empty:()=>({}),valid:v=>isObject(v)&&Object.values(v).every(stored),keep:v=>isObject(v)?Object.fromEntries(Object.entries(v).flatMap(([k,x])=>isObject(x)?[[k,stored(x)?x:{...x,data:null}]]:[])):{}},
       limitedUntil:optional(v=>typeof v==='string')}}).data;
     this.audit=new AuditLog(path.join(this.dir,'product-audit.jsonl'),{clock});

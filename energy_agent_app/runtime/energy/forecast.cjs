@@ -66,4 +66,11 @@ function endOfMonth(stamp,key){
   const t=Date.parse(stamp||'');
   return Number.isFinite(t)&&dateKey(t).startsWith(key)&&!dateKey(t+900000).startsWith(key);
 }
-module.exports={historyForecast,trackAccuracy,goalStatus,monthInfo};
+// Opgeslagen prognose: alleen velden waarop trackAccuracy vertrouwt. Een beschadigd record vervalt (het origineel
+// blijft door de opslag bewaard); oudere records zonder componenten zijn geldig en 'niet vergelijkbaar'.
+const number=v=>v===undefined||Number.isFinite(v),stamp=v=>v===undefined||(typeof v==='string'&&Number.isFinite(Date.parse(v)));
+const forecastEntry=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&stamp(v.madeAt)&&Number.isFinite(v.forecastEur)&&(v.complete===undefined||typeof v.complete==='boolean')
+  &&(v.components===undefined||(Array.isArray(v.components)&&v.components.every(c=>typeof c==='string')))&&number(v.fixedEur)&&(v.fixedIncluded===undefined||typeof v.fixedIncluded==='boolean')
+  &&number(v.actualEur)&&number(v.estimatedActualEur)&&number(v.partialActualEur)&&stamp(v.estimatedAsOf)&&stamp(v.partialAsOf)&&(v.realisation===undefined||typeof v.realisation==='string');
+const forecastMonthKey=k=>/^\d{4}-\d{2}$/.test(k);
+module.exports={historyForecast,trackAccuracy,goalStatus,monthInfo,forecastEntry,forecastMonthKey};
