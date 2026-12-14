@@ -4,7 +4,7 @@
 const os=require('node:os');
 const RISKY_ENV=/^(SUPERVISOR_TOKEN|HASSIO_TOKEN|HA_TOKEN|HOMEASSISTANT_TOKEN|GITHUB_TOKEN|GH_TOKEN|ENERGY_AGENT_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY)$/;
 // run(args) → {status, stdout, stderr, error}
-function preflight({isolation,run,env=process.env,nodeVersion=process.versions.node,uid=process.getuid?process.getuid():null,daemonId=null,platform=process.platform}){
+function preflight({isolation,run,dedicated=false,env=process.env,nodeVersion=process.versions.node,uid=process.getuid?process.getuid():null,daemonId=null,platform=process.platform}){
   const checks=[];
   const add=(id,ok,detail,blocking=true)=>checks.push({id,ok:Boolean(ok),detail,blocking});
   add('P1',Number(nodeVersion.split('.')[0])>=22,`Node ${nodeVersion} (22 of nieuwer vereist)`);
@@ -22,18 +22,23 @@ function preflight({isolation,run,env=process.env,nodeVersion=process.versions.n
     const raw=run(['info','--format','{{json .}}']);
     try{info=JSON.parse(raw.stdout);}catch{}
   }
-  const id=info?.ID||info?.Host?.Id||null,name=info?.Name||info?.Host?.Hostname||null;
-  add('P7',Boolean(info),info?`Daemon: ${name||'?'} (id ${String(id||'?').slice(0,12)})`:'Daemon-identiteit niet vast te stellen');
-  if(daemonId)add('P8',Boolean(id)&&String(id)===String(daemonId)||Boolean(name)&&String(name)===String(daemonId),`Verwachte TestLab-daemon "${daemonId}", gevonden "${name||id||'onbekend'}"`);
-  else add('P8',false,'Geen testlabDaemonId in de configuratie: pin de daemon-identiteit om een verkeerde daemon uit te sluiten (aanbevolen)',false);
-  const rootless=info?(info.Host?.Security?.Rootless===true||(info.SecurityOptions||[]).some(o=>/rootless/.test(o))):null;
+  // Identiteit: docker levert ID/Name, podman host.hostname. Een willekeurig object of leeg antwoord is geen identiteit.
+  const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const pick=(...vals)=>vals.find(v=>typeof v==='string'&&/^[A-Za-z0-9:._-]{6,128}$/.test(v))||null;
+  const id=isObj(info)?pick(info.ID,info.host?.hostname,info.Host?.Hostname):null,name=isObj(info)?pick(info.Name,info.host?.hostname,info.Host?.Hostname):null;
+  add('P7',Boolean(id||name),id||name?`Daemon: ${name||'?'} (id ${String(id||'?').slice(0,12)})`:'Daemon-identiteit niet vast te stellen (geen herkenbaar ID/Name/hostname in de runtime-uitvoer)');
+  // PLATFORM-14: de daemon MOET worden vastgepind en exact overeenkomen; zonder pin geen praktijkproef.
+  const pinOk=typeof daemonId==='string'&&daemonId.length>=6;
+  add('P8',pinOk&&(String(id)===daemonId||String(name)===daemonId),!pinOk?'testlabDaemonId ontbreekt of is te kort (≥ 6 tekens): pin de TestLab-daemon; zonder pin kan de proef op een productie-daemon draaien':`Verwacht TestLab-daemon "${daemonId}", gevonden "${name||id||'onbekend'}"`);
+  add('P12',dedicated===true,dedicated===true?'Eigenaar verklaart een exclusieve, dedicated TestLab-worker (testlabDedicated: true)':'testlabDedicated: true ontbreekt: de worker moet exclusief voor de TestLab zijn (geen gedeelde daemon)');
+  const rootless=isObj(info)?(info.host?.security?.rootless===true||info.Host?.Security?.Rootless===true||(Array.isArray(info.SecurityOptions)&&info.SecurityOptions.some(o=>/rootless/.test(o)))):null;
   add('P9',rootless!==false,rootless===null?'Rootless onbekend':rootless?'Rootless runtime':'Rootful runtime: lidmaatschap van de docker-groep is root-gelijkwaardig; gebruik een wegwerp-VM',false);
   const images=daemonUp?run(['image','inspect',isolation.image,'--format','{{.Id}}']):{status:1};
   add('P10',images.status===0,images.status===0?'Image lokaal aanwezig (digest vastgezet)':`Image ontbreekt lokaal: ${isolation.runtime} pull ${isolation.image}`);
   const others=daemonUp?run(['ps','-q']):{status:1,stdout:''};
   const running=String(others.stdout||'').split(/\s+/).filter(Boolean).length;
-  add('P11',running===0,running===0?'Geen andere containers actief op deze daemon':`${running} andere container(s) actief: dit lijkt geen dedicated TestLab-daemon`,false);
+  add('P11',running===0,running===0?'Geen andere containers actief op deze daemon':`${running} andere container(s) actief: geen dedicated TestLab-daemon; proef geweigerd`);
   const blocking=checks.filter(c=>!c.ok&&c.blocking);
-  return {ok:blocking.length===0,checks,blocking:blocking.map(c=>c.id),warnings:checks.filter(c=>!c.ok&&!c.blocking).map(c=>c.id),daemon:{name,id:id?String(id).slice(0,12):null,rootless}};
+  return {ok:blocking.length===0,checks,blocking:blocking.map(c=>c.id),warnings:checks.filter(c=>!c.ok&&!c.blocking).map(c=>c.id),daemon:{name,id:id?String(id).slice(0,12):null,rootless:typeof rootless==='boolean'?rootless:null}};
 }
 module.exports={preflight,RISKY_ENV};

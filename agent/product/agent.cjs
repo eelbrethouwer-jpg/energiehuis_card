@@ -39,8 +39,14 @@ class ProductAgent{
     const mend=x=>{
       const out={...x};
       if(!(out.failures===undefined||(Number.isInteger(out.failures)&&out.failures>=0&&out.failures<=1000)))out.failures=0;
+      const hadBadAttempt=!stamp(out.nextAttempt);
       for(const k of ['lastSuccess','lastFailure','nextAttempt'])if(!stamp(out[k]))out[k]=null;
       if(!maybeStr(out.error))out.error=null;
+      // PRODUCT-05: een beschadigde planning mag een lopende herhaalpoging niet laten verdwijnen. Heeft de repository een fout of
+      // eerdere mislukkingen, dan wordt een gecontroleerde nieuwe poging gepland volgens de normale backoff vanaf nu.
+      if((hadBadAttempt||out.nextAttempt===null)&&hadBadAttempt&&(out.error||out.failures>0)){
+        const n=Math.max(1,Math.min(out.failures||1,BACKOFF_HOURS.length));out.failures=Math.max(out.failures||0,1);out.nextAttempt=new Date(clock()+BACKOFF_HOURS[n-1]*3600000).toISOString();
+      }
       if(!(out.private===undefined||typeof out.private==='boolean'))out.private=true;
       if(out.data&&!storedData(out.data))out.data=null;
       return out;

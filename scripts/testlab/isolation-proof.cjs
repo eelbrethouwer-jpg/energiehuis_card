@@ -35,7 +35,7 @@ if(isolation.provider!=='container')fail(3,'Configuratie moet isolation.provider
 const out=path.resolve(args.out||path.join(os.tmpdir(),'quality-isolation-proof-'+Date.now()));
 const runtime=isolation.runtime,cli=(...a)=>spawnSync(runtime,a,{encoding:'utf8',timeout:60000});
 const cli0=(a)=>spawnSync(isolation.runtime,a,{encoding:'utf8',timeout:60000});
-const pre=preflight({isolation,run:cli0,daemonId:raw.testlabDaemonId||null});
+const pre=preflight({isolation,run:cli0,daemonId:raw.testlabDaemonId||null,dedicated:raw.testlabDedicated===true});
 if(args.preflight){console.log(pre.checks.map(c=>(c.ok?'OK       ':c.blocking?'GEBLOKKEERD':'LET OP    ')+' '+c.id+' '+c.detail).join('\n'));process.exit(pre.ok?0:3);}
 if(!pre.ok&&!args['dry-run'])fail(3,'Preflight mislukt: '+pre.checks.filter(c=>!c.ok&&c.blocking).map(c=>c.id+' '+c.detail).join('; '));
 const ctx={uid:Number(isolation.user.split(':')[0]),memoryMb:isolation.memoryMb,pids:isolation.pids,diskMb:isolation.diskMb,cpus:isolation.cpus};

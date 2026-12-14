@@ -68,7 +68,7 @@ const good=(over={})=>args=>{
   const table={version:{status:0,stdout:'{}'},info:{status:0,stdout:JSON.stringify({ID:'ABCDEF1234567890',Name:'testlab-vm',Host:{Security:{Rootless:true}}})},image:{status:0,stdout:'sha'},ps:{status:0,stdout:''},...over};
   return table[key]||{status:1};
 };
-const base={isolation:iso,env:{PATH:'/usr/bin'},nodeVersion:'22.1.0',uid:1000,platform:'linux'};
+const base={isolation:iso,env:{PATH:'/usr/bin'},nodeVersion:'22.1.0',uid:1000,platform:'linux',dedicated:true};
 test('preflight: een geschikte omgeving slaagt en toont de daemon-identiteit',()=>{
   const r=preflight({...base,run:good(),daemonId:'testlab-vm'});
   assert.equal(r.ok,true,JSON.stringify(r.checks.filter(c=>!c.ok)));assert.equal(r.daemon.name,'testlab-vm');assert.equal(r.daemon.rootless,true);
@@ -81,9 +81,31 @@ test('preflight negatief: elke tekortkoming blokkeert',()=>{
     assert.equal(r.ok,false,label);assert.ok(r.blocking.includes(id),`${label}: ${r.blocking}`);
   }
 });
-test('preflight: een niet-dedicated of rootful daemon geeft een waarschuwing, geen stilzwijgende goedkeuring',()=>{
-  const r=preflight({...base,run:good({ps:{status:0,stdout:'abc\ndef\n'},info:{status:0,stdout:JSON.stringify({ID:'x',Name:'n',Host:{Security:{Rootless:false}}})}})});
-  assert.equal(r.ok,true);assert.deepEqual(r.warnings.sort(),['P11','P8','P9']);
+test('PLATFORM-14 zonder pin, zonder dedicated-verklaring of met andere containers is de proef geblokkeerd (geen waarschuwing)',()=>{
+  const cases=[['geen pin',{daemonId:null},'P8'],['te korte pin',{daemonId:'abc'},'P8'],['pin ontbreekt, runtime zegt wel iets',{daemonId:undefined},'P8'],['niet dedicated verklaard',{daemonId:'testlab-vm',dedicated:false},'P12'],
+    ['andere containers actief',{daemonId:'testlab-vm',run:good({ps:{status:0,stdout:'abc\ndef\n'}})},'P11']];
+  for(const [label,patch,id] of cases){
+    const r=preflight({...base,run:good(),...patch});
+    assert.equal(r.ok,false,label);assert.ok(r.blocking.includes(id),`${label}: ${r.blocking}`);
+  }
+});
+test('PLATFORM-14 een willekeurig of leeg info-antwoord is geen daemon-identiteit',()=>{
+  for(const [label,stdout] of [['leeg object','{}'],['array','[1,2]'],['geen JSON','dit is geen json'],['alleen getallen',JSON.stringify({ID:12345,Name:7})],['te korte waarden',JSON.stringify({ID:'a',Name:'b'})],['vreemde tekens',JSON.stringify({ID:'x y;rm -rf /',Name:'a b c d e f'})]]){
+    const r=preflight({...base,run:good({info:{status:0,stdout}}),daemonId:'testlab-vm'});
+    assert.equal(r.ok,false,label);assert.ok(r.blocking.includes('P7'),`${label}: ${r.blocking}`);assert.ok(r.blocking.includes('P8'),label+': pin kan niet kloppen zonder identiteit');
+  }
+  // Een pin die alleen op een andere waarde dan ID/Name/hostname lijkt te slagen, slaagt niet.
+  const wrong=preflight({...base,run:good(),daemonId:'ABCDEF1234567891'});assert.ok(wrong.blocking.includes('P8'));
+  // Podman-vorm met hostname wordt wel herkend.
+  const pod=preflight({...base,run:good({info:{status:0,stdout:JSON.stringify({host:{hostname:'testlab-podman',security:{rootless:true}}})}}),daemonId:'testlab-podman'});assert.equal(pod.ok,true,JSON.stringify(pod.checks.filter(c=>!c.ok)));
+});
+test('PLATFORM-14 het harnas weigert zonder pin en zonder dedicated-verklaring, ook in --preflight',()=>{
+  const script=path.join(__dirname,'..','scripts','testlab','isolation-proof.cjs'),cfg=path.join(require('node:os').tmpdir(),'tl-pin-'+process.pid+'.json');
+  try{
+    fs.writeFileSync(cfg,JSON.stringify({isolation:{provider:'container',runtime:'podman',image:'node@sha256:'+'a'.repeat(64)}}));
+    const r=spawnSync(process.execPath,[script,'--config='+cfg,'--i-am-on-a-disposable-testlab','--preflight'],{encoding:'utf8',env:{PATH:process.env.PATH}});
+    assert.equal(r.status,3);assert.match(r.stdout,/GEBLOKKEERD\s+P8/);assert.match(r.stdout,/GEBLOKKEERD\s+P12/);
+  }finally{fs.rmSync(cfg,{force:true});}
 });
 test('het harnas heeft de nieuwe proeven (parallel, onbeheerde hostuitvoering) en een GO/NO-GO-uitslag',()=>{
   const text=fs.readFileSync(path.join(__dirname,'..','scripts','testlab','isolation-proof.cjs'),'utf8');

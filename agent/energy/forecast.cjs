@@ -46,7 +46,8 @@ function trackAccuracy(memory,forecast,history,now,monthKey){
     const month=history.data.months[key];
     // Een eerder opgeslagen definitieve realisatie (actualEur) heeft geen bronbewijs van maandafsluiting: onbevestigd (legacy).
     // De oorspronkelijke waarde blijft staan; hij wordt alleen niet meer als definitief getoond.
-    if(entry.actualEur!==undefined){if(key<monthKey)entry.realisation='legacy_unconfirmed';continue;}
+    // Ook voor de lopende of een toekomstige maand: een opgeslagen actualEur is nooit bewezen definitief (ENERGY-11).
+    if(entry.actualEur!==undefined){entry.realisation='legacy_unconfirmed';continue;}
     if(key>=monthKey||!month)continue;
     // Zonder vastgelegde kostendelen of zonder gas in de voorspelling is er niets gelijkwaardigs te vergelijken.
     // Is de betekenis van de sensoren sindsdien veranderd (vaste kosten wel of niet inbegrepen), dan niet vergelijken.

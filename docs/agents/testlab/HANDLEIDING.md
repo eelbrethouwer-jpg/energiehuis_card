@@ -20,9 +20,9 @@
 | Node 22+, `git`, rootless Podman (voorkeur) of Docker | harnas en runtime | P1, P6, P9 |
 | Testgebruiker zonder sudo, niet root | geen verhoogde rechten | P3 |
 | Geen tokens/geheimen in de omgeving, geen `DOCKER_HOST` naar een andere machine | geen productiecredentials, geen externe daemon | P4, P5 |
-| Dedicated daemon; **pin de daemon-identiteit** met `"testlabDaemonId"` (naam of ID uit `podman info`) in de config | voorkomt dat de proef op de verkeerde daemon draait | P7, P8 |
+| **Verplicht** (blokkerend): pin de daemon-identiteit met `"testlabDaemonId"` (ID/Name uit `docker info` of hostname uit `podman info`, ≥ 6 tekens) en verklaar `"testlabDedicated": true` | zonder pin of verklaring kan de proef op een productie-daemon draaien | P7, P8, P12 |
 | Image op digest, lokaal aanwezig; ≥ 2 vCPU, 4 GB RAM, 10 GB vrij | `--pull never`, limieten | P10 |
-| Geen andere containers op de daemon | opruiming raakt alleen het eigen label, maar dedicated is veiliger | P11 |
+| Geen andere containers op de daemon (**blokkerend**) | een exclusieve worker; opruiming raakt alleen het eigen label | P11 |
 
 Controleer vooraf, zonder iets te starten: `node scripts/testlab/isolation-proof.cjs --config=<config> --i-am-on-a-disposable-testlab --preflight` (exit 0 = geschikt, 3 = geblokkeerd; per punt `OK`, `LET OP` of `GEBLOKKEERD`).
 
@@ -32,7 +32,7 @@ git clone https://github.com/eelbrethouwer-jpg/energiehuis_card && cd energiehui
 git checkout <exacte commit uit issue #116>          # noteer de SHA in het bewijs
 podman pull docker.io/library/node:22-slim            # eenmalig; noteer daarna de digest:
 podman image inspect --format '{{index .RepoDigests 0}}' docker.io/library/node:22-slim
-scripts/testlab/run.sh podman <naam@sha256:digest> ~/proef-$(date +%F)
+scripts/testlab/run.sh podman <naam@sha256:digest> <daemon-id> --dedicated ~/proef-$(date +%F)
 ```
 `run.sh` voert eerst de preflight uit en daarna alle proeven met één commando. Herhaalbaar: `--herhaal=3` draait de reeks drie keer (elk met eigen bewijsmap, na gecontroleerde opruiming); bij een afwijkende uitslag tussen herhalingen is de worker niet betrouwbaar. Het script weigert te starten als je root bent, als er tokens in de omgeving staan, als het image niet op digest staat of lokaal ontbreekt. Exitcode `0` = **GO** (alle proeven geslaagd), `2` = **NO-GO** (minstens één mislukt), `3` = **niet uitgevoerd** (preflight of voorwaarde ontbreekt; geen uitspraak mogelijk). Uitvoer: `isolation-proof.md` (Nederlands eindrapport met uitslag) en `isolation-proof.json` (machineleesbaar: `verdict`, daemon-identiteit, preflight, per proef de tekortkomingen).
 

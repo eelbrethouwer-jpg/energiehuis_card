@@ -100,7 +100,8 @@ test('ENERGY-06 een oude actualEur wordt als legacy/onbevestigd getoond, de oors
   const old=out.find(x=>x.month==='2026-09');
   assert.equal(old.realisation,'legacy_unconfirmed');assert.equal(old.confirmed,false);assert.equal(old.actualEur,undefined,'niet als definitief getoond');assert.equal(old.legacyActualEur,97);
   assert.equal(memory.forecasts['2026-09'].actualEur,97,'oorspronkelijke waarde bewaard');
-  assert.equal(out.find(x=>x.month==='2026-12').realisation,undefined,'lopende maand niet als legacy gemarkeerd');
+  // (ronde 6, ENERGY-11: ook de lopende maand is een onbevestigde legacy-claim; zie herstel6.test.cjs)
+  assert.equal(out.find(x=>x.month==='2026-12').realisation,'legacy_unconfirmed');
 });
 test('ENERGY-06 een afgelopen maand wordt nooit "definitief": alleen geschat, gedeeltelijk of niet vergelijkbaar',()=>{
   const memory={forecasts:{'2026-10':{madeAt:'2026-10-05T00:00:00Z',forecastEur:100,complete:true,components:['electricity'],fixedEur:0}}};
