@@ -97,6 +97,8 @@ class QualityAgent{
     this.inflight.set(name,job);
     return job;
   }
+  // Controle vooraf (bij start): wacht op de worker, anders ruimt ze de container van een lopende ronde op.
+  startupCheck(){return this.adapter?.exclusive?this.adapter.exclusive(()=>this.gate()):this.gate();}
   // Fail-closed: zonder aangetoonde afscherming draait er niets, tenzij de eigenaar het handmatig toestaat.
   async gate(){
     if(this.adapter){

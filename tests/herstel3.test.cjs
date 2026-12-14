@@ -131,3 +131,24 @@ test('PRODUCT-01 a failure after the visibility check still records that it is p
     assert.equal(agent.state.repos['o/r'].private,true);
   }finally{clean(dir);}
 });
+
+test('QUALITY-01 the start-up check waits for the worker instead of cleaning up under a running test',async()=>{
+  const dir=temp();
+  try{
+    const log=path.join(dir,'log');
+    const agent=name=>new QualityAgent({adapter:adapterFor('busy',log),logger:{error(){}},
+      config:qualityConfig({stateDir:path.join(dir,'out-'+name),repositories:[{name,path:repository(dir,name),commands:[{id:'t',argv:['node','t.cjs']}]}]})});
+    const running=agent('een').assess('een');
+    while(!(fs.existsSync(log)&&fs.readFileSync(log,'utf8').includes('"t.cjs"')))await new Promise(r=>setTimeout(r,25));
+    const [proof]=await Promise.all([agent('twee').startupCheck(),running]);
+    assert.equal(proof.isolated,true);
+    let open=0;
+    for(const call of fs.readFileSync(log,'utf8').trim().split('\n').map(JSON.parse)){
+      if(call[0]==='run')open++;
+      if(call[0]==='rm')open--;
+      if(call[0]==='ps'&&call.some(a=>String(a).startsWith('label=')))assert.equal(open,0,'opruimronde tijdens een lopende container');
+    }
+    assert.match(fs.readFileSync(path.join(root,'agent/quality/run.cjs'),'utf8'),/agent\.startupCheck\(\)/);
+    assert.doesNotMatch(fs.readFileSync(path.join(root,'agent/quality/run.cjs'),'utf8'),/agent\.gate\(\)/);
+  }finally{clean(dir);}
+});
