@@ -79,3 +79,15 @@ Het platform is een **zelfstandige applicatie** met een gedocumenteerde API (INT
 | PLATFORM-07 | Hardware-inventarisatie | `scripts/platform/Inventarisatie-ASUS.ps1` | syntaxis gecontroleerd met PowerShell 7.4 en doorlopen met nagebootste CIM-uitvoer; niet op echte Windows |
 | PLATFORM-08 | AI Gateway | [AI_GATEWAY.md](AI_GATEWAY.md) | alleen ontwerp |
 RC1-code en Control Center: [../../platform/README.md](../../platform/README.md); schermafdrukken in `screenshots/` (testdata).
+
+### Aanvullende reviewbevindingen (ronde 5–6; apart van de 27)
+| ID | Onderwerp | Uitwerking RC3 |
+| --- | --- | --- |
+| PLATFORM-09 | Vrijgave vóór start | commit- én artifactgebonden `GateStore`, fixture-only RC |
+| PLATFORM-10 | Eigenaarschap | per-agent getuige, lease (`runId`), bewezen overdracht, proceslock |
+| PLATFORM-11 | Herstelquarantaine | marker vóór extractie, staging + promotie, alleen geverifieerd te bevestigen |
+| PLATFORM-12 | HA-leestoegang | per-agent token + allowlist, gefilterde bulk, WS-transport, streaminglimiet |
+| PLATFORM-13 | Back-ups | quiesce-protocol, limieten overal, unieke paden, atomisch |
+| PLATFORM-14 | TestLab-preflight | zie branch `claude/herstel-7` (fail-closed) |
+| PLATFORM-15 | Intrekken tijdens uitvoering | afdwinging per hartslag/timer en bij elke write |
+| PLATFORM-16 | Agent-API | geen effect van onbevoegde aanvragen; TOCTOU-hercontrole |
