@@ -139,3 +139,45 @@ test('CORE-03 Quality: een uitvoering met beschadigde resultaten wordt hersteld 
     assert.equal(files.length,1);assert.equal(fs.readFileSync(path.join(dir,files[0]),'utf8'),raw);
   }finally{clean(dir);}
 });
+
+// QUALITY-01 (voorbereiding op de echte proef): opruimen alleen onder de werkerlock en alleen van de eigen eigenaar.
+const {ContainerAdapter,validateIsolation,attest}=require('../agent/quality/isolation.cjs');
+const fixture=path.join(__dirname,'fixtures-agent','fake-runtime.cjs');
+const IMAGE='node@sha256:'+'a'.repeat(64);
+const adapterFor=(mode,log,owner)=>new ContainerAdapter(validateIsolation({provider:'container',image:IMAGE}),{runtimeArgv:[process.execPath,fixture,mode,log],owner});
+const commands=log=>fs.readFileSync(log,'utf8').trim().split('\n').map(l=>JSON.parse(l));
+
+test('QUALITY-01 de destructieve opruimstap weigert buiten de werkerlock',async()=>{
+  const dir=temp();
+  try{
+    const log=path.join(dir,'log'),adapter=adapterFor('sealed',log,'agent-a');
+    await assert.rejects(adapter.prepare(path.join(dir,'home')),/buiten de werkerlock/);
+    assert.equal(fs.existsSync(log),false,'geen enkele runtime-opdracht uitgevoerd');
+    await adapter.exclusive(()=>adapter.prepare(path.join(dir,'home')));
+    assert.ok(commands(log).some(c=>c[0]==='ps'),'binnen de lock wel');
+  }finally{clean(dir);}
+});
+
+test('QUALITY-01 attest en een tweede exclusive-aanroep binnen de lock wachten niet op zichzelf',async()=>{
+  const dir=temp();
+  try{
+    const adapter=adapterFor('sealed',path.join(dir,'log'),'agent-a');
+    const inner=await adapter.exclusive(()=>adapter.exclusive(async()=>'binnen'));
+    assert.equal(inner,'binnen');
+    // attest zonder zelf de lock te nemen werkt (neemt hem zelf) en is geen route om te ruimen zonder lock.
+    const proof=await attest(adapter);
+    assert.equal(proof.ok,true,JSON.stringify(proof.failures));
+  }finally{clean(dir);}
+});
+
+test('QUALITY-01 twee eigenaars op dezelfde daemon ruimen alleen hun eigen containers op',async()=>{
+  const dir=temp();
+  try{
+    const logA=path.join(dir,'a'),logB=path.join(dir,'b'),a=adapterFor('sealed',logA,'agent-a'),b=adapterFor('sealed',logB,'agent-b');
+    assert.notEqual(a.label,b.label);assert.match(a.label,/^eh-quality=[0-9a-f]{12}$/);
+    await a.exclusive(()=>a.prepare(path.join(dir,'ha')));await b.exclusive(()=>b.prepare(path.join(dir,'hb')));
+    const filter=log=>commands(log).find(c=>c[0]==='ps')[3];
+    assert.equal(filter(logA),'label='+a.label);assert.equal(filter(logB),'label='+b.label);
+    assert.notEqual(filter(logA),filter(logB));
+  }finally{clean(dir);}
+});

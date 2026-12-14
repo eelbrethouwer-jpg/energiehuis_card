@@ -57,7 +57,7 @@ class QualityAgent{
   // Toestemming om code te draaien bestaat alleen zolang een beoordeling die door de poort is gekomen loopt.
   #grants=new Set();
   // hostExecution komt alleen van de opdrachtregel (--without-isolation), nooit uit het configuratiebestand.
-  constructor({config,clock=()=>Date.now(),logger=console,runner=processRunner,adapter=createAdapter(config.isolation,{runner}),hostExecution=false,unattended=false,attestor=attest}){
+  constructor({config,clock=()=>Date.now(),logger=console,runner=processRunner,adapter=createAdapter(config.isolation,{runner,owner:path.resolve(config.stateDir)}),hostExecution=false,unattended=false,attestor=attest}){
     this.adapter=adapter;this.attestor=attestor;this.hostExecution=hostExecution===true;this.unattended=unattended===true;
     this.config=config;this.clock=clock;this.logger=logger;this.runner=runner;this.inflight=new Map();
     this.dir=path.resolve(config.stateDir);this.stateFile=path.join(this.dir,'quality-state.json');
@@ -101,6 +101,7 @@ class QualityAgent{
   startupCheck(){return this.adapter?.exclusive?this.adapter.exclusive(()=>this.gate()):this.gate();}
   // Fail-closed: zonder aangetoonde afscherming draait er niets, tenzij de eigenaar het handmatig toestaat.
   async gate(){
+    if(this.adapter?.exclusive&&!this.adapter.holdsLock?.())return this.adapter.exclusive(()=>this.gate());
     if(this.adapter){
       const proof=await this.attestor(this.adapter);
       if(!proof.ok){

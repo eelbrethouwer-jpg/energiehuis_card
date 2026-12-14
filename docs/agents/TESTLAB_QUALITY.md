@@ -2,6 +2,8 @@
 
 **Status: niet uitgevoerd.** Dit plan activeert niets. QUALITY-01 blijft open tot de proeven op een echte worker zijn geslaagd en onafhankelijk beoordeeld. Onbeheerd draaien vraagt daarna apart akkoord van de eigenaar.
 
+> Uitvoerbaar pakket voor deze proeven: [`testlab/HANDLEIDING.md`](testlab/HANDLEIDING.md) en `scripts/testlab/`.
+
 ## Wat de eigenaar beslist vooraf
 1. Op welke hardware de VM draait (capaciteit is niet vastgesteld; HomeHub blijft ongemoeid en de TestLab-branches van Codex worden niet aangeraakt).
 2. Dat er een aparte VM wordt aangemaakt met Docker of Podman.

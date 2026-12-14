@@ -6,15 +6,19 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const crypto=require('node:crypto');
+const {AsyncLocalStorage}=require('node:async_hooks');
 const net=require('node:net');
 const processRunner=require('./process.cjs');
 const {acquire}=require('../core/lock.cjs');
 // Eén beoordeling tegelijk per worker: de opruimronde verwijdert alles met ons label en mag geen lopende raken.
 const queues=new Map();
+// Welke adapter in deze asynchrone keten de werkerlock bezit: de destructieve opruimstap is alleen daaronder bereikbaar.
+const held=new AsyncLocalStorage();
 const WORKER_WAIT_MS=2*3600000;
 
 const IMAGE=/^[a-z0-9][a-z0-9._\/:-]*@sha256:[0-9a-f]{64}$/;
-const LABEL='eh-quality=1';
+const LABEL_KEY='eh-quality';
+const ownerOf=owner=>crypto.createHash('sha256').update(String(owner??'default')).digest('hex').slice(0,12);
 class IsolationError extends Error{constructor(message){super(message);this.name='IsolationError';}}
 function validateIsolation(raw){
   if(raw===undefined||raw===null)return {provider:'none'};
@@ -29,15 +33,17 @@ function validateIsolation(raw){
   return out;
 }
 // Geen mounts, geen netwerk, alleen-lezen rootbestandssysteem; de code komt als tar-stroom binnen.
-function containerArgs(c,name,env,argv){
+function containerArgs(c,name,env,argv,label=`${LABEL_KEY}=1`){
   const set=Object.entries({CI:'1',HOME:'/tmp',...env}).flatMap(([k,v])=>['--env',`${k}=${v}`]);
-  return ['run','--rm','-i','--pull','never','--name',name,'--label',LABEL,'--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
+  return ['run','--rm','-i','--pull','never','--name',name,'--label',label,'--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
     '--user',c.user,'--cpus',String(c.cpus),'--memory',`${c.memoryMb}m`,'--memory-swap',`${c.memoryMb}m`,'--pids-limit',String(c.pids),
     '--tmpfs',`/work:rw,exec,mode=1777,size=${c.diskMb}m`,'--tmpfs',`/tmp:rw,exec,mode=1777,size=${c.diskMb}m`,'--workdir','/work',...set,
     c.image,'sh','-c','tar -xf - && exec "$@"','sh',...argv];
 }
 class ContainerAdapter{
-  constructor(config,{runner=processRunner,runtimeArgv=null}={}){this.config=config;this.runner=runner;this.runtimeArgv=runtimeArgv||[config.runtime];this.isolated=true;}
+  // owner: wie deze worker bestuurt (de stateDir van de agent). Opruimen raakt alleen containers met het label van deze
+  // eigenaar, zodat twee onafhankelijke agents op dezelfde daemon elkaars lopende ronde niet afbreken.
+  constructor(config,{runner=processRunner,runtimeArgv=null,owner=null}={}){this.config=config;this.runner=runner;this.runtimeArgv=runtimeArgv||[config.runtime];this.isolated=true;this.label=`${LABEL_KEY}=${ownerOf(owner)}`;}
   profile(){const c=this.config;return {provider:'container',runtime:c.runtime,image:c.image,cpus:c.cpus,memoryMb:c.memoryMb,pids:c.pids,diskMb:c.diskMb,user:c.user};}
   #cli(args,home,options={}){
     const env=this.runner.cleanEnv(home);
@@ -46,6 +52,8 @@ class ContainerAdapter{
   }
   // Voert `fn` uit terwijl deze worker voor niemand anders is: in dit proces op volgorde, tussen processen met een lock.
   async exclusive(fn){
+    // Reentrant: wie de lock al heeft (bijvoorbeeld startupCheck → gate → attest) wacht niet op zichzelf.
+    if(held.getStore()===this)return fn();
     const key=this.config.runtime,previous=queues.get(key)||Promise.resolve();
     let done;const mine=new Promise(resolve=>{done=resolve;});
     queues.set(key,previous.then(()=>mine));
@@ -60,13 +68,16 @@ class ContainerAdapter{
           await new Promise(resolve=>setTimeout(resolve,1000));
         }
       }
-      try{return await fn();}finally{lock.release();}
+      try{return await held.run(this,fn);}finally{lock.release();}
     }finally{done();}
   }
+  holdsLock(){return held.getStore()===this;}
   // Ruimt resten van een onderbroken ronde op en controleert dat de runtime antwoordt.
   async prepare(home){
+    // Fail-closed: zonder werkerlock kan dit een lopende ronde van een ander proces verwijderen.
+    if(held.getStore()!==this)throw new IsolationError('Opruimen buiten de werkerlock geweigerd');
     fs.mkdirSync(home,{recursive:true});
-    const list=await this.#cli(['ps','-aq','--filter','label='+LABEL],home);
+    const list=await this.#cli(['ps','-aq','--filter','label='+this.label],home);
     if(list.error||list.code!==0)throw new IsolationError(`Isolatie niet beschikbaar: ${this.config.runtime} antwoordt niet (${list.error||'exit '+list.code})`);
     const ids=list.output.split(/\s+/).filter(x=>/^[0-9a-f]{6,64}$/.test(x));
     if(!ids.length)return;
@@ -87,7 +98,7 @@ class ContainerAdapter{
     if(packed.code!==0)return {code:null,error:'tar mislukt',timedOut:false,ms:packed.ms,output:packed.output};
     const name='eh-quality-'+crypto.randomBytes(6).toString('hex');
     try{
-      const result=await this.#cli(containerArgs(this.config,name,env,argv),home,{timeoutMs,stdinFile:archive});
+      const result=await this.#cli(containerArgs(this.config,name,env,argv,this.label),home,{timeoutMs,stdinFile:archive});
       // 125: de runtime zelf faalde; dat is geen testuitslag.
       return result.code===125?{...result,error:'container niet gestart'}:result;
     }finally{
@@ -116,8 +127,11 @@ const s=net.connect({host:'127.0.0.1',port:Number(port)});s.setTimeout(2000,()=>
 s.on('connect',()=>done(true));s.on('error',()=>done(false));
 `;
 // Geeft {ok, failures, report}. Alles wat niet aantoonbaar dicht is, telt als open.
-async function attest(adapter,{timeoutMs=60000}={}){
+async function attest(adapter,options={}){
   if(!adapter?.isolated)return {ok:false,failures:['geen isolatieadapter ingesteld'],report:null};
+  return adapter.exclusive?adapter.exclusive(()=>attestLocked(adapter,options)):attestLocked(adapter,options);
+}
+async function attestLocked(adapter,{timeoutMs=60000}={}){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'quality-probe-'));
   const server=net.createServer(socket=>socket.destroy());
   const previous=process.env.EH_PROBE_CREDENTIAL;
