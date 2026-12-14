@@ -30,6 +30,8 @@ const {startDemo}=require('../demo.cjs');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,hash+' overflow op '+width);
         assert.doesNotMatch(await page.textContent('#app'),/Kan gegevens niet laden/,hash);
       }
+      await page.evaluate(()=>{location.hash='#/versies';});await page.waitForFunction(()=>/kern 1\.0\.0 · commit 0123456/.test(document.querySelector('#app').textContent),{timeout:8000});
+      await page.evaluate(()=>{location.hash='#/planning';});await page.waitForFunction(()=>/elke 15 min/.test(document.querySelector('#app').textContent),{timeout:8000});
       // Detail + pauzeren.
       await page.goto(base+'#/agent/demo-online');await page.waitForSelector('button');
       page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Pauzeren'}).click();

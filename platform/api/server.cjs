@@ -8,7 +8,14 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
 const HEADERS={'x-content-type-options':'nosniff','referrer-policy':'no-referrer','cache-control':'no-store','content-security-policy':"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
-function createApi({supervisor,log,auth=null,controlDir=path.join(__dirname,'..','control'),providers={}}){
+function createApi({supervisor,log,auth=null,controlDir=path.join(__dirname,'..','control'),providers:given={}}){
+  const src=()=>supervisor.list().some(a=>a.source==='fixture')?'fixture':'live';
+  // Standaardbronnen komen uit de supervisor en het centrale log (geen verzonnen gegevens); source zegt of het testdata is.
+  const providers={
+    planning:async()=>({source:src(),items:supervisor.list().map(a=>({agent:a.name,next:a.state==='online'?'over ±'+Math.round(a.schedule.intervalSec/60)+' min':'niet gepland ('+a.stateLabel+')',every:Math.round(a.schedule.intervalSec/60)+' min'}))}),
+    versions:async()=>({source:src(),items:supervisor.list().map(a=>({agent:a.name,version:a.version,note:'kern '+a.coreVersion+(a.commit?' · commit '+a.commit.slice(0,7):'')+' · eigenaar '+(a.owner?a.owner.owner+' (epoch '+a.owner.epoch+')':'nog niet geclaimd')}))}),
+    activity:async()=>({source:src(),items:log.recent(30).reverse().map(l=>({agent:l.agent,title:l.message,at:l.at}))}),
+    ...given};
   const send=(res,code,body,extra={})=>{res.writeHead(code,{'content-type':'application/json; charset=utf-8',...HEADERS,...extra});res.end(JSON.stringify(body));};
   const fail=(res,code,message)=>send(res,code,{code:String(code),message});
   const agentId=u=>decodeURIComponent(u).replace(/[^a-z0-9-]/g,'');

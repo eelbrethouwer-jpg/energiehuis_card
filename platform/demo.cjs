@@ -23,9 +23,6 @@ function startDemo({port=0,quarantine=false}={}){
   const fx=(items,extra={})=>async()=>({source:'fixture',items,...extra});
   const providers={
     approvals:fx([{title:'Voorbeeldvoorstel: laadmoment verschuiven',agent:'Demo-agent',status:'Wacht op beoordeling',note:'Voorbeeldgegevens'}]),
-    activity:fx([{agent:'Demo-agent',title:'Analyse afgerond (voorbeeld)',at:new Date(Date.now()-600000).toISOString()}]),
-    planning:fx([{agent:'Demo-agent',next:'over 14 min',every:'15 min'}]),
-    versions:fx([{agent:'Energy Agent',version:'0.2.2',note:'Voorbeeld: update beschikbaar na review'}]),
     backups:fx([{title:'Laatste back-up (voorbeeld)',note:'Geen echte back-up gemaakt'}]),
     'ai-usage':fx([{title:'AI uit',note:'Standaard geen AI en € 0; voorbeeldregel'}])
   };
