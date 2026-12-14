@@ -66,3 +66,16 @@ Uitbreiding van `core/ai-provider.cjs` (nu `none`/`mock`, budget € 0).
 
 ## 9. HomeHub
 Het platform is een **zelfstandige applicatie** met een gedocumenteerde API (INTEGRATIECONTRACTEN §API). Runtime en Control Center werken zonder HomeHub; HomeHub kan later als toegangspunt dezelfde API consumeren (alleen lezen + goedkeuringen doorsturen), met apart akkoord. HomeHub blijft on hold en ongewijzigd.
+
+## 10. Reviewbevindingen op dit ontwerp (PLATFORM-01..08, apart van de oorspronkelijke 27)
+| ID | Onderwerp | Uitwerking | RC1-bewijs |
+| --- | --- | --- | --- |
+| PLATFORM-01 | Single-writer | [FENCING.md](FENCING.md) | `runtime/ownership.cjs`, supervisor-tests |
+| PLATFORM-02 | Technisch afgedwongen rechten, HA alleen lezen | [RECHTEN.md](RECHTEN.md) | `deploy/compose.yml` (voorbeeld); leesproxy nog te bouwen |
+| PLATFORM-03 | Workerprotocol | [WORKERPROTOCOL.md](WORKERPROTOCOL.md) | alleen ontwerp |
+| PLATFORM-04 | Authenticatie Control Center | [AUTHENTICATIE.md](AUTHENTICATIE.md) | API: CSRF/rollen/herbevestiging getest; passkeys nog te bouwen |
+| PLATFORM-05 | Gedeelde kern | [GEDEELDE_KERN.md](GEDEELDE_KERN.md) | manifest pint exacte `coreVersion` |
+| PLATFORM-06 | Back-ups | [BACKUPS.md](BACKUPS.md) | `runtime/backup.cjs` + tests |
+| PLATFORM-07 | Hardware-inventarisatie | `scripts/platform/Inventarisatie-ASUS.ps1` | syntaxis gecontroleerd met PowerShell 7.4 en doorlopen met nagebootste CIM-uitvoer; niet op echte Windows |
+| PLATFORM-08 | AI Gateway | [AI_GATEWAY.md](AI_GATEWAY.md) | alleen ontwerp |
+RC1-code en Control Center: [../../platform/README.md](../../platform/README.md); schermafdrukken in `screenshots/` (testdata).

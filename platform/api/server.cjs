@@ -1,0 +1,57 @@
+'use strict';
+// Platform-API v1 (zie docs/platform/INTEGRATIECONTRACTEN.md). RC1: zonder echte authenticatie (PLATFORM-04 komt later) is de
+// API fail-closed: alles geeft 401 tenzij de aanroeper een `auth`-functie meegeeft (alleen in tests/lokale demo).
+// Alle mutaties vragen rol eigenaar + CSRF-header + JSON; alles wat schrijft wordt gelogd.
+const http=require('node:http');
+const fs=require('node:fs');
+const path=require('node:path');
+const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
+const HEADERS={'x-content-type-options':'nosniff','referrer-policy':'no-referrer','cache-control':'no-store','content-security-policy':"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
+function createApi({supervisor,log,auth=null,controlDir=path.join(__dirname,'..','control'),providers={}}){
+  const send=(res,code,body,extra={})=>{res.writeHead(code,{'content-type':'application/json; charset=utf-8',...HEADERS,...extra});res.end(JSON.stringify(body));};
+  const fail=(res,code,message)=>send(res,code,{code:String(code),message});
+  const agentId=u=>decodeURIComponent(u).replace(/[^a-z0-9-]/g,'');
+  const system=()=>({
+    dataSource:supervisor.list().some(a=>a.source==='fixture')?'fixture':'live',
+    quarantined:supervisor.ownership.quarantined,agents:supervisor.list().length,
+    states:supervisor.list().reduce((m,a)=>(m[a.state]=(m[a.state]||0)+1,m),{}),at:new Date().toISOString()});
+  async function handle(req,res){
+    const url=new URL(req.url,'http://x'),p=url.pathname;
+    if(p.startsWith('/api/v1/')){
+      const who=auth?auth(req):null;
+      if(!who)return fail(res,401,'Niet aangemeld');
+      const route=p.slice(8).split('/').filter(Boolean);
+      if(req.method==='GET'){
+        if(route[0]==='agents'&&!route[1])return send(res,200,{agents:supervisor.list(),system:system()});
+        if(route[0]==='agents'&&route[1]){const id=agentId(route[1]);return supervisor.agents.has(id)?send(res,200,supervisor.status(id)):fail(res,404,'Onbekende agent');}
+        if(route[0]==='health')return send(res,200,system());
+        if(route[0]==='logs'&&who.role==='eigenaar')return send(res,200,{logs:log.recent(100,{agent:url.searchParams.get('agent')||undefined})});
+        if(route[0]==='logs')return fail(res,403,'Alleen de eigenaar mag logs zien');
+        for(const name of ['activity','approvals','planning','versions','backups','ai-usage','ai-policy']){
+          if(route[0]===name)return send(res,200,providers[name]?await providers[name]():{items:[],note:'Nog geen gegevens (RC1)'});
+        }
+        return fail(res,404,'Onbekend pad');
+      }
+      // Mutaties: eigenaar, CSRF, JSON, Origin.
+      if(who.role!=='eigenaar')return fail(res,403,'Alleen de eigenaar mag wijzigen');
+      if(req.headers['x-csrf']!==who.csrf)return fail(res,403,'CSRF-controle mislukt');
+      if(!String(req.headers['content-type']||'').startsWith('application/json'))return fail(res,415,'JSON vereist');
+      const origin=req.headers.origin;if(origin&&new URL(origin).host!==req.headers.host)return fail(res,403,'Onverwachte herkomst');
+      if(req.method==='POST'&&route[0]==='agents'&&route[1]&&['pause','resume','start','stop'].includes(route[2])){
+        const id=agentId(route[1]);if(!supervisor.agents.has(id))return fail(res,404,'Onbekende agent');
+        if(who.reconfirmedAt===undefined||Date.now()-who.reconfirmedAt>120000)return fail(res,403,'Herbevestiging vereist');
+        supervisor[route[2]](id);log.write('info',id,`Actie ${route[2]} door ${who.role}`,{actor:who.role});
+        return send(res,200,supervisor.status(id));
+      }
+      return fail(res,404,'Onbekend pad');
+    }
+    // Statische Control Center-bestanden (alleen uit controlDir).
+    const rel=p==='/'?'index.html':p.slice(1);
+    const file=path.join(controlDir,path.normalize(rel));
+    if(!file.startsWith(controlDir+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404,HEADERS);return res.end();}
+    res.writeHead(200,{'content-type':TYPES[path.extname(file)]||'application/octet-stream',...HEADERS});res.end(fs.readFileSync(file));
+  }
+  const server=http.createServer((req,res)=>{handle(req,res).catch(e=>{log.write('error','platform','API-fout: '+e.message);fail(res,500,'Interne fout');});});
+  return server;
+}
+module.exports={createApi};
