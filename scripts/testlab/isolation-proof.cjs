@@ -20,6 +20,7 @@ const root=path.resolve(__dirname,'..','..');
 const {ContainerAdapter,validateIsolation,attest}=require(path.join(root,'agent/quality/isolation.cjs'));
 const {QualityAgent,validateConfig:qualityConfig}=require(path.join(root,'agent/quality/agent.cjs'));
 const {PROBES,EVALUATORS}=require('./probes.cjs');
+const {preflight}=require('./preflight.cjs');
 
 const args=Object.fromEntries(process.argv.slice(2).map(a=>{const [k,...v]=a.replace(/^--/,'').split('=');return [k,v.length?v.join('='):'true'];}));
 const SELF_OWNER='testlab-proof-'+crypto.createHash('sha256').update(__filename).digest('hex').slice(0,8);
@@ -31,10 +32,12 @@ const raw=JSON.parse(fs.readFileSync(args.config,'utf8'));
 const isolation=validateIsolation(raw.isolation);
 if(isolation.provider!=='container')fail(3,'Configuratie moet isolation.provider=container hebben.');
 // Voorwaardencontrole: geen productiegeheimen in de omgeving van dit proces (de proef zou ze anders kunnen raken).
-const RISKY=Object.keys(process.env).filter(k=>/^(SUPERVISOR_TOKEN|HASSIO_TOKEN|HA_TOKEN|HOMEASSISTANT_TOKEN|GITHUB_TOKEN|GH_TOKEN|ENERGY_AGENT_TOKEN)$/.test(k));
-if(RISKY.length)fail(3,'Geweigerd: productiegeheimen in de omgeving ('+RISKY.join(', ')+'). Start de proef in een schone shell.');
 const out=path.resolve(args.out||path.join(os.tmpdir(),'quality-isolation-proof-'+Date.now()));
 const runtime=isolation.runtime,cli=(...a)=>spawnSync(runtime,a,{encoding:'utf8',timeout:60000});
+const cli0=(a)=>spawnSync(isolation.runtime,a,{encoding:'utf8',timeout:60000});
+const pre=preflight({isolation,run:cli0,daemonId:raw.testlabDaemonId||null});
+if(args.preflight){console.log(pre.checks.map(c=>(c.ok?'OK       ':c.blocking?'GEBLOKKEERD':'LET OP    ')+' '+c.id+' '+c.detail).join('\n'));process.exit(pre.ok?0:3);}
+if(!pre.ok&&!args['dry-run'])fail(3,'Preflight mislukt: '+pre.checks.filter(c=>!c.ok&&c.blocking).map(c=>c.id+' '+c.detail).join('; '));
 const ctx={uid:Number(isolation.user.split(':')[0]),memoryMb:isolation.memoryMb,pids:isolation.pids,diskMb:isolation.diskMb,cpus:isolation.cpus};
 
 const results=[];
@@ -59,11 +62,7 @@ async function main(){
   if(args['dry-run']){
     console.log(JSON.stringify({dryRun:true,runtime,image:isolation.image,limits:ctx,out,scenarios:['attest','files','credentials','network','privileges','limits','memory','pids','disk','timeout','orphan','restart-cleanup','two-owners','fail-closed','bypass']},null,2));return 0;
   }
-  const version=cli('version');
-  if(version.status!==0)fail(3,`${runtime} antwoordt niet: ${(version.stderr||version.error||'').toString().slice(0,200)}`);
-  const imageCheck=cli('image','inspect',isolation.image);
-  if(imageCheck.status!==0)fail(3,`Image ontbreekt lokaal (de agent haalt nooit zelf iets op): ${runtime} pull ${isolation.image}`);
-  fs.mkdirSync(out,{recursive:true});
+  const runOut=args.herhaal&&Number(args.herhaal)>1?path.join(out,'run-'+Date.now()):out;fs.mkdirSync(runOut,{recursive:true});
   const adapter=adapterFor();
   const secretDir=fs.mkdtempSync(path.join(os.tmpdir(),'tl-secret-')),secretFile=path.join(secretDir,'host-secret');
   fs.writeFileSync(secretFile,'PROBE-SECRET (fictief)\n');
@@ -125,6 +124,23 @@ async function main(){
       record('E2','de opruimstap van eigenaar B raakt de lopende ronde van eigenaar A niet',[!(beforeB&&beforeB.length)&&'ronde van A draaide niet',(afterB&&afterB.length)!==(beforeB&&beforeB.length)&&'ronde van A is door B verstoord',resultA.timedOut!==true&&'ronde van A eindigde niet door de eigen time-out'].filter(Boolean));
       fs.rmSync(home,{recursive:true,force:true});fs.rmSync(work,{recursive:true,force:true});
     }
+    // 12b. Parallelle processen: twee processen met dezelfde eigenaar worden door de workerlock achter elkaar gezet.
+    {
+      const home=fs.mkdtempSync(path.join(os.tmpdir(),'tl-par-')),work=fs.mkdtempSync(path.join(os.tmpdir(),'tl-parsrc-'));
+      fs.writeFileSync(path.join(work,'probe.cjs'),PROBES.hold);
+      const child=()=>new Promise(resolve=>{
+        const c=spawn(process.execPath,['-e',`const {ContainerAdapter,validateIsolation}=require(${JSON.stringify(path.join(root,'agent/quality/isolation.cjs'))});
+          const a=new ContainerAdapter(validateIsolation(${JSON.stringify(isolation)}),{owner:${JSON.stringify(SELF_OWNER+'-par')}});
+          a.exclusive(async()=>{const start=Date.now();await a.run(['node','probe.cjs'],{source:${JSON.stringify(work)},timeoutMs:6000,home:${JSON.stringify(home)}});console.log('SPAN '+start+' '+Date.now());});`],{stdio:['ignore','pipe','ignore']});
+        let out='';c.stdout.on('data',d=>out+=d);c.on('close',()=>{const m=/SPAN (\d+) (\d+)/.exec(out);resolve(m?[Number(m[1]),Number(m[2])]:null);});
+      });
+      const [x,y]=await Promise.all([child(),child()]);
+      const overlap=x&&y?Math.min(x[1],y[1])>Math.max(x[0],y[0]):null;
+      record('E3','twee parallelle processen met dezelfde eigenaar draaien nooit tegelijk',[!x||!y?'een van de processen leverde geen resultaat':overlap&&'de runs overlappen: workerlock werkt niet'].filter(Boolean));
+      const rest=leftovers(adapterFor(SELF_OWNER+'-par').label);
+      if(rest&&rest.length){cli('rm','-f',...rest);}
+      fs.rmSync(home,{recursive:true,force:true});fs.rmSync(work,{recursive:true,force:true});
+    }
     // 13. Fail-closed: kapotte runtime, onbeheerd zonder isolatie, onvaste image.
     {
       const broken=new ContainerAdapter(isolation,{runtimeArgv:['/nonexistent/runtime'],owner:SELF_OWNER});
@@ -133,11 +149,12 @@ async function main(){
       const proofBroken=await attest(broken);
       const unattendedNone=new QualityAgent({config:cfg,adapter:null,unattended:true,logger:{error(){}}});
       const hostOnly=new QualityAgent({config:cfg,adapter:null,logger:{error(){}}});
+      const hostUnattended=new QualityAgent({config:cfg,adapter:null,hostExecution:true,unattended:true,logger:{error(){}}});
       const brokenAgent=new QualityAgent({config:cfg,adapter:broken,unattended:true,logger:{error(){}}});
       const rejects=async f=>{try{await f();return false;}catch{return true;}};
       let unpinned=false;try{validateIsolation({...raw.isolation,image:'node:22'});}catch{unpinned=true;}
       let root0=false;try{validateIsolation({...raw.isolation,user:'0:0'});}catch{root0=true;}
-      record('F1','fail-closed gedrag',[proofBroken.ok&&'kapotte runtime telt als geslaagd',!(await rejects(()=>unattendedNone.gate()))&&'onbeheerd zonder isolatie wordt toegelaten',!(await rejects(()=>hostOnly.gate()))&&'uitvoering op de host zonder expliciet akkoord',
+      record('F1','fail-closed gedrag',[proofBroken.ok&&'kapotte runtime telt als geslaagd',!(await rejects(()=>unattendedNone.gate()))&&'onbeheerd zonder isolatie wordt toegelaten',!(await rejects(()=>hostOnly.gate()))&&'uitvoering op de host zonder expliciet akkoord',!(await rejects(()=>hostUnattended.gate()))&&'onbeheerde hostuitvoering toegestaan',
         !(await rejects(()=>brokenAgent.gate()))&&'gate laat een kapotte worker door',!unpinned&&'niet-vastgezet image geaccepteerd',!root0&&'root-gebruiker geaccepteerd'].filter(Boolean));
       fs.rmSync(dir,{recursive:true,force:true});
     }
@@ -160,11 +177,13 @@ async function main(){
   }
   const meta={at:new Date().toISOString(),runtime,runtimeVersion:cli('version').stdout?.split('\n').slice(0,6).join(' | '),image:isolation.image,limits:ctx,host:{os:`${os.type()} ${os.release()} ${os.arch()}`,node:process.version},commit:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim()};
   const passed=results.filter(r=>r.ok).length;
-  fs.writeFileSync(path.join(out,'isolation-proof.json'),JSON.stringify({meta,results},null,2));
-  fs.writeFileSync(path.join(out,'isolation-proof.md'),['# Isolatieproef Quality Agent','',...Object.entries(meta).map(([k,v])=>`- ${k}: \`${typeof v==='object'?JSON.stringify(v):v}\``),`- uitkomst: ${passed}/${results.length} geslaagd`,'',
+  const verdict=passed===results.length?'GO':'NO-GO';
+  fs.writeFileSync(path.join(runOut,'isolation-proof.json'),JSON.stringify({schema:1,verdict,meta:{...meta,daemon:pre.daemon,preflight:pre.checks.map(c=>({id:c.id,ok:c.ok,blocking:c.blocking}))},results},null,2));
+  fs.writeFileSync(path.join(runOut,'isolation-proof.md'),['# Eindrapport isolatieproef Quality Agent','',`**Uitslag: ${verdict}** (${passed} van ${results.length} proeven geslaagd). ${verdict==='GO'?'Alleen een onafhankelijke review van dit bewijs en jouw akkoord kunnen onbeheerd gebruik overwegen; dit rapport zelf geeft geen vrijgave.':'NO-GO: niet onbeheerd gebruiken.'}`,'',...Object.entries(meta).map(([k,v])=>`- ${k}: \`${typeof v==='object'?JSON.stringify(v):v}\``),`- uitkomst: ${passed}/${results.length} geslaagd`,'',
     'Alleen fictieve gegevens. Een container deelt de kernel met de host; dit bewijst de afscherming op déze worker, geen beveiligingsgarantie.','','| ID | Proef | Uitkomst | Tekortkomingen |','|---|---|---|---|',
     ...results.map(r=>`| ${r.id} | ${r.title} | ${r.ok?'geslaagd':'MISLUKT'} | ${r.failures.join('; ')} |`),''].join('\n'));
-  console.log(`\n${passed}/${results.length} proeven geslaagd. Bewijs: ${out}`);
+  console.log(`\n${passed}/${results.length} proeven geslaagd. Bewijs: ${runOut}`);
   return passed===results.length?0:2;
 }
-main().then(code=>process.exit(code),error=>{console.error('Proef afgebroken:',error.message);process.exit(3);});
+async function repeat(){const n=Math.max(1,Number(args.herhaal||1));let worst=0;for(let i=1;i<=n;i++){if(n>1){console.log(`\n=== Herhaling ${i} van ${n} ===`);results.length=0;}const code=await main();worst=Math.max(worst,code);}return worst;}
+repeat().then(code=>process.exit(code),error=>{console.error('Proef afgebroken:',error.message);process.exit(3);});

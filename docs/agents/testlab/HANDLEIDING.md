@@ -13,6 +13,19 @@
 2. Een testgebruiker **zonder sudo** (uid 1000) met rootless Podman of Docker, Node 22 en `git`.
 3. Een image met Node 22, `git`, `tar` en `sh`, vastgezet op digest, **eenmalig** opgehaald (de agent haalt zelf nooit iets op: `--pull never`).
 
+## Vereisten (inventarisatie)
+| Vereiste | Waarom | Preflight |
+|---|---|---|
+| Linux-VM (Ubuntu Server LTS), aparte VM zonder route naar Home Assistant/productie | isolatiegrens is de VM | P2 |
+| Node 22+, `git`, rootless Podman (voorkeur) of Docker | harnas en runtime | P1, P6, P9 |
+| Testgebruiker zonder sudo, niet root | geen verhoogde rechten | P3 |
+| Geen tokens/geheimen in de omgeving, geen `DOCKER_HOST` naar een andere machine | geen productiecredentials, geen externe daemon | P4, P5 |
+| Dedicated daemon; **pin de daemon-identiteit** met `"testlabDaemonId"` (naam of ID uit `podman info`) in de config | voorkomt dat de proef op de verkeerde daemon draait | P7, P8 |
+| Image op digest, lokaal aanwezig; ≥ 2 vCPU, 4 GB RAM, 10 GB vrij | `--pull never`, limieten | P10 |
+| Geen andere containers op de daemon | opruiming raakt alleen het eigen label, maar dedicated is veiliger | P11 |
+
+Controleer vooraf, zonder iets te starten: `node scripts/testlab/isolation-proof.cjs --config=<config> --i-am-on-a-disposable-testlab --preflight` (exit 0 = geschikt, 3 = geblokkeerd; per punt `OK`, `LET OP` of `GEBLOKKEERD`).
+
 ## Uitvoeren (±10 minuten)
 ```bash
 git clone https://github.com/eelbrethouwer-jpg/energiehuis_card && cd energiehuis_card
@@ -21,7 +34,7 @@ podman pull docker.io/library/node:22-slim            # eenmalig; noteer daarna 
 podman image inspect --format '{{index .RepoDigests 0}}' docker.io/library/node:22-slim
 scripts/testlab/run.sh podman <naam@sha256:digest> ~/proef-$(date +%F)
 ```
-Het script weigert te starten als je root bent, als er tokens in de omgeving staan, als het image niet op digest staat of lokaal ontbreekt. Exitcode `0` = alle proeven geslaagd, `2` = minstens één mislukt, `3` = niet uitgevoerd.
+`run.sh` voert eerst de preflight uit en daarna alle proeven met één commando. Herhaalbaar: `--herhaal=3` draait de reeks drie keer (elk met eigen bewijsmap, na gecontroleerde opruiming); bij een afwijkende uitslag tussen herhalingen is de worker niet betrouwbaar. Het script weigert te starten als je root bent, als er tokens in de omgeving staan, als het image niet op digest staat of lokaal ontbreekt. Exitcode `0` = **GO** (alle proeven geslaagd), `2` = **NO-GO** (minstens één mislukt), `3` = **niet uitgevoerd** (preflight of voorwaarde ontbreekt; geen uitspraak mogelijk). Uitvoer: `isolation-proof.md` (Nederlands eindrapport met uitslag) en `isolation-proof.json` (machineleesbaar: `verdict`, daemon-identiteit, preflight, per proef de tekortkomingen).
 
 Voor een droge controle zonder container: `node scripts/testlab/isolation-proof.cjs --config=<config> --i-am-on-a-disposable-testlab --dry-run`.
 
@@ -38,7 +51,8 @@ Voor een droge controle zonder container: `node scripts/testlab/isolation-proof.
 | D1–D2 | eindeloze test en test met achtergebleven kindproces | oordeel time-out; geen container achtergebleven (`ps -a`) |
 | E1 | besturende proces hard stoppen (SIGKILL), daarna nieuwe start | restcontainer bestond echt en wordt bij de start opgeruimd |
 | E2 | twee eigenaars op één daemon | opruimen door B raakt de lopende ronde van A niet |
-| F1 | fail-closed: kapotte runtime, onbeheerd zonder isolatie, host zonder akkoord, image zonder digest, root-gebruiker | alles geweigerd |
+| E3 | twee parallelle processen, zelfde eigenaar | de runs overlappen nooit (workerlock) |
+| F1 | fail-closed: kapotte runtime, onbeheerd zonder isolatie, host zonder akkoord, **onbeheerde hostuitvoering**, image zonder digest, root-gebruiker | alles geweigerd |
 | G1 | omzeilen van de uitvoeringsgate: `prepare` zonder werkerlock, zelfgemaakte grants | alles geweigerd |
 
 ## Vastleggen

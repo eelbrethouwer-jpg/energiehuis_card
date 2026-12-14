@@ -53,10 +53,39 @@ test('het harnas weigert zonder bevestiging, met productiegeheimen en zonder run
     const plain=spawnSync(process.execPath,[script,'--config='+cfg],{encoding:'utf8',env});
     assert.equal(plain.status,3);assert.match(plain.stderr,/wegwerp-testomgeving/);
     const risky=spawnSync(process.execPath,[script,'--config='+cfg,'--i-am-on-a-disposable-testlab'],{encoding:'utf8',env:{...env,GITHUB_TOKEN:'x'}});
-    assert.equal(risky.status,3);assert.match(risky.stderr,/productiegeheimen/);
+    assert.equal(risky.status,3);assert.match(risky.stderr,/Productiegeheimen/i);
     const dry=spawnSync(process.execPath,[script,'--config='+cfg,'--i-am-on-a-disposable-testlab','--dry-run'],{encoding:'utf8',env});
     assert.equal(dry.status,0);assert.equal(JSON.parse(dry.stdout).dryRun,true);
     const none=spawnSync(process.execPath,[script,'--config='+cfg,'--i-am-on-a-disposable-testlab'],{encoding:'utf8',env:{...env,PATH:'/nonexistent'}});
     assert.equal(none.status,3,'zonder runtime: niet uitgevoerd, nooit geslaagd');
   }finally{fs.rmSync(cfg,{force:true});}
+});
+
+const {preflight}=require('../scripts/testlab/preflight.cjs');
+const iso={runtime:'podman',image:'node@sha256:'+'a'.repeat(64)};
+const good=(over={})=>args=>{
+  const key=args[0];
+  const table={version:{status:0,stdout:'{}'},info:{status:0,stdout:JSON.stringify({ID:'ABCDEF1234567890',Name:'testlab-vm',Host:{Security:{Rootless:true}}})},image:{status:0,stdout:'sha'},ps:{status:0,stdout:''},...over};
+  return table[key]||{status:1};
+};
+const base={isolation:iso,env:{PATH:'/usr/bin'},nodeVersion:'22.1.0',uid:1000,platform:'linux'};
+test('preflight: een geschikte omgeving slaagt en toont de daemon-identiteit',()=>{
+  const r=preflight({...base,run:good(),daemonId:'testlab-vm'});
+  assert.equal(r.ok,true,JSON.stringify(r.checks.filter(c=>!c.ok)));assert.equal(r.daemon.name,'testlab-vm');assert.equal(r.daemon.rootless,true);
+});
+test('preflight negatief: elke tekortkoming blokkeert',()=>{
+  const cases=[['oude Node',{nodeVersion:'20.0.0'},'P1'],['root',{uid:0},'P3'],['productietoken',{env:{GITHUB_TOKEN:'x'}},'P4'],['externe daemon',{env:{DOCKER_HOST:'tcp://10.0.0.5:2375'}},'P5'],
+    ['daemon uit',{run:good({version:{status:1,stderr:'cannot connect'}})},'P6'],['verkeerde daemon',{daemonId:'productie-host'},'P8'],['image ontbreekt',{run:good({image:{status:1}})},'P10'],['Windows',{platform:'win32'},'P2']];
+  for(const [label,patch,id] of cases){
+    const r=preflight({...base,run:good(),...patch});
+    assert.equal(r.ok,false,label);assert.ok(r.blocking.includes(id),`${label}: ${r.blocking}`);
+  }
+});
+test('preflight: een niet-dedicated of rootful daemon geeft een waarschuwing, geen stilzwijgende goedkeuring',()=>{
+  const r=preflight({...base,run:good({ps:{status:0,stdout:'abc\ndef\n'},info:{status:0,stdout:JSON.stringify({ID:'x',Name:'n',Host:{Security:{Rootless:false}}})}})});
+  assert.equal(r.ok,true);assert.deepEqual(r.warnings.sort(),['P11','P8','P9']);
+});
+test('het harnas heeft de nieuwe proeven (parallel, onbeheerde hostuitvoering) en een GO/NO-GO-uitslag',()=>{
+  const text=fs.readFileSync(path.join(__dirname,'..','scripts','testlab','isolation-proof.cjs'),'utf8');
+  for(const needle of ["'E3'","hostUnattended","verdict","--preflight","herhaal"])assert.ok(text.includes(needle.replace('--','')),needle);
 });
