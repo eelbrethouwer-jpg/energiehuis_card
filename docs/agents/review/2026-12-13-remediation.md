@@ -594,3 +594,18 @@ De reviewer: 26/27 oorspronkelijke statisch voorlopig VERIFIED, QUALITY-01 open.
 | PLATFORM-09/10/11/12/13 | REVIEW_READY (RC2, fixtures) | branch `claude/platform-rc2`: commitgebonden vrijgave vóór fork, claim/restart/overdracht, proceslock, externe getuige, herstelmarkering, HA-leesproxy, veilige back-up | `platform/tests/platform.test.cjs` |
 | PITMASTER-06 (HOOG) | REVIEW_READY | `bbq_planner_card` `claude/pitmaster-herstel-6` | BBQ-bewijs |
 | QUALITY-01 | OPEN — BLOCKER | echte isolatie niet uitgevoerd | — |
+
+## Review ronde 6 (14-12, 19:06) en zevende ronde
+
+Nieuwe bevindingen apart van de 27. PLATFORM-09/10/11/12/13 en PITMASTER-06 bleven open (CHANGES_REQUESTED); PLATFORM-15 en -16 nieuw.
+
+| ID | Status na ronde 7 | Herstel | Bewijs |
+| --- | --- | --- | --- |
+| PLATFORM-16 (HOOG) | REVIEW_READY | onbevoegde aanvraag heeft nooit effect; geldige eigen fence nodig; TOCTOU-hercontrole; byte-lengte-CSRF | `platform.test.cjs` |
+| PLATFORM-15 (HOOG) | REVIEW_READY | artifactgebonden vrijgave; afdwinging per hartslag/timer en bij elke write | idem |
+| PLATFORM-10/11 | REVIEW_READY | per-agent getuige + lease, bewezen overdracht, herstel via staging | idem |
+| PLATFORM-12 | REVIEW_READY | per-agent token/allowlist, gefilterde bulk, WS-transport, streaminglimiet | idem |
+| PLATFORM-13 | REVIEW_READY | quiesce-protocol, limieten, unieke paden, atomisch | idem |
+| PLATFORM-14 | REVIEW_READY (code) — praktijk blijft BLOCKER | ps/info/context fail-closed, stabiele ID-pin | `testlab-package.test.cjs` |
+| PITMASTER-06 | REVIEW_READY | `claude/pitmaster-herstel-7` | BBQ-bewijs |
+| QUALITY-01 | OPEN — BLOCKER | echte isolatie niet uitgevoerd | — |
