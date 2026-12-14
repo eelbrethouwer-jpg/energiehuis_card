@@ -70,7 +70,7 @@ const good=(over={})=>args=>{
 };
 const base={isolation:iso,env:{PATH:'/usr/bin'},nodeVersion:'22.1.0',uid:1000,platform:'linux',dedicated:true};
 test('preflight: een geschikte omgeving slaagt en toont de daemon-identiteit',()=>{
-  const r=preflight({...base,run:good(),daemonId:'testlab-vm'});
+  const r=preflight({...base,run:good(),daemonId:'ABCDEF1234567890'});
   assert.equal(r.ok,true,JSON.stringify(r.checks.filter(c=>!c.ok)));assert.equal(r.daemon.name,'testlab-vm');assert.equal(r.daemon.rootless,true);
 });
 test('preflight negatief: elke tekortkoming blokkeert',()=>{
@@ -82,8 +82,8 @@ test('preflight negatief: elke tekortkoming blokkeert',()=>{
   }
 });
 test('PLATFORM-14 zonder pin, zonder dedicated-verklaring of met andere containers is de proef geblokkeerd (geen waarschuwing)',()=>{
-  const cases=[['geen pin',{daemonId:null},'P8'],['te korte pin',{daemonId:'abc'},'P8'],['pin ontbreekt, runtime zegt wel iets',{daemonId:undefined},'P8'],['niet dedicated verklaard',{daemonId:'testlab-vm',dedicated:false},'P12'],
-    ['andere containers actief',{daemonId:'testlab-vm',run:good({ps:{status:0,stdout:'abc\ndef\n'}})},'P11']];
+  const cases=[['geen pin',{daemonId:null},'P8'],['te korte pin',{daemonId:'abc'},'P8'],['pin ontbreekt, runtime zegt wel iets',{daemonId:undefined},'P8'],['niet dedicated verklaard',{daemonId:'ABCDEF1234567890',dedicated:false},'P12'],
+    ['andere containers actief',{daemonId:'ABCDEF1234567890',run:good({ps:{status:0,stdout:'abc\ndef\n'}})},'P11']];
   for(const [label,patch,id] of cases){
     const r=preflight({...base,run:good(),...patch});
     assert.equal(r.ok,false,label);assert.ok(r.blocking.includes(id),`${label}: ${r.blocking}`);
@@ -91,7 +91,7 @@ test('PLATFORM-14 zonder pin, zonder dedicated-verklaring of met andere containe
 });
 test('PLATFORM-14 een willekeurig of leeg info-antwoord is geen daemon-identiteit',()=>{
   for(const [label,stdout] of [['leeg object','{}'],['array','[1,2]'],['geen JSON','dit is geen json'],['alleen getallen',JSON.stringify({ID:12345,Name:7})],['te korte waarden',JSON.stringify({ID:'a',Name:'b'})],['vreemde tekens',JSON.stringify({ID:'x y;rm -rf /',Name:'a b c d e f'})]]){
-    const r=preflight({...base,run:good({info:{status:0,stdout}}),daemonId:'testlab-vm'});
+    const r=preflight({...base,run:good({info:{status:0,stdout}}),daemonId:'ABCDEF1234567890'});
     assert.equal(r.ok,false,label);assert.ok(r.blocking.includes('P7'),`${label}: ${r.blocking}`);assert.ok(r.blocking.includes('P8'),label+': pin kan niet kloppen zonder identiteit');
   }
   // Een pin die alleen op een andere waarde dan ID/Name/hostname lijkt te slagen, slaagt niet.
@@ -110,4 +110,18 @@ test('PLATFORM-14 het harnas weigert zonder pin en zonder dedicated-verklaring, 
 test('het harnas heeft de nieuwe proeven (parallel, onbeheerde hostuitvoering) en een GO/NO-GO-uitslag',()=>{
   const text=fs.readFileSync(path.join(__dirname,'..','scripts','testlab','isolation-proof.cjs'),'utf8');
   for(const needle of ["'E3'","hostUnattended","verdict","--preflight","herhaal"])assert.ok(text.includes(needle.replace('--','')),needle);
+});
+
+test('PLATFORM-14 fail-closed: mislukte ps/info/context geeft nooit groen, ook niet met lege of gedeeltelijke uitvoer',()=>{
+  const pin='ABCDEF1234567890';
+  const cases=[['ps mislukt met lege uitvoer',{run:good({ps:{status:1,stdout:''}})},'P11'],['ps mislukt met fout',{run:good({ps:{status:0,error:new Error('spawn'),stdout:''}})},'P11'],
+    ['info mislukt met geldige JSON',{run:good({info:{status:1,stdout:JSON.stringify({ID:pin,Name:'n'+'x'.repeat(6)})}})},'P7'],['info mislukt: pin kan niet slagen',{run:good({info:{status:2,stdout:JSON.stringify({ID:pin})}})},'P8'],
+    ['pin op de naam terwijl een echt daemon-ID bestaat',{daemonId:'testlab-vm'},'P8'],['externe CONTAINER_HOST',{env:{PATH:'/x',CONTAINER_HOST:'ssh://root@prod:22/run/podman.sock'}},'P5'],['CONTAINER_CONNECTION',{env:{PATH:'/x',CONTAINER_CONNECTION:'prod'}},'P5'],['DOCKER_HOST naar tcp',{env:{PATH:'/x',DOCKER_HOST:'tcp://10.0.0.5:2375'}},'P5']];
+  for(const [label,patch,id] of cases){const r=preflight({...base,run:good(),daemonId:pin,...patch});assert.equal(r.ok,false,label);assert.ok(r.blocking.includes(id),`${label}: ${r.blocking}`);}
+  // Docker-context: alleen 'default' en een geslaagde opdracht.
+  const dock={...base,isolation:{...iso,runtime:'docker'},daemonId:pin};
+  const okCtx=preflight({...dock,run:good({context:{status:0,stdout:'default\n'}})});assert.equal(okCtx.ok,true,JSON.stringify(okCtx.checks.filter(c=>!c.ok)));
+  for(const [label,ctx] of [['andere context',{status:0,stdout:'productie\n'}],['context mislukt',{status:1,stdout:'default'}],['lege context',{status:0,stdout:''}]]){
+    const r=preflight({...dock,run:good({context:ctx})});assert.equal(r.ok,false,label);assert.ok(r.blocking.includes('P13'),label);
+  }
 });

@@ -73,3 +73,17 @@ test('ENERGY-11 geen enkel gebruiker-zichtbaar onderdeel leest actualEur rechtst
   assert.deepEqual(hits,['agent/energy/forecast.cjs'],'alleen de forecastmodule kent actualEur (en toont hem als legacy)');
   for(const f of ['agent/ui.cjs','agent/status-server.cjs'])assert.doesNotMatch(fs.readFileSync(path.join(root,f),'utf8'),/actualEur/);
 });
+
+test('PRODUCT-05 (hardening) een repository met fout of mislukkingen maar zonder nextAttempt (null of ontbrekend) krijgt een gecontroleerde nieuwe poging',()=>{
+  for(const [label,patch] of [['null',{nextAttempt:null}],['ontbreekt',{}]]){
+    const dir=temp();
+    try{
+      const rec={failures:2,lastSuccess:new Date(NOW-3*H).toISOString(),lastFailure:new Date(NOW-H).toISOString(),error:'HTTP 500',private:false,data:data(),...patch};
+      const {agent}=open(dir,{'o/r':rec});
+      const r=agent.state.repos['o/r'];assert.ok(Number.isFinite(Date.parse(r.nextAttempt))&&Date.parse(r.nextAttempt)>NOW,label+': '+r.nextAttempt);
+      assert.equal(fs.readdirSync(dir).filter(n=>n.startsWith('product-state.json.invalid-')).length,1,'origineel bewaard');
+    }finally{clean(dir);}
+  }
+  const dir=temp();
+  try{const {agent}=open(dir,{'o/r':{failures:0,lastSuccess:new Date(NOW-H).toISOString(),lastFailure:null,error:null,nextAttempt:null,private:false,data:data()}});assert.equal(agent.state.repos['o/r'].nextAttempt,null,'gezonde repository blijft ongewijzigd');}finally{clean(dir);}
+});

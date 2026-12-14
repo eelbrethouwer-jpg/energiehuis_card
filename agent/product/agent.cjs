@@ -33,7 +33,9 @@ class ProductAgent{
     // Planning- en privacygegevens van een repository: de scheduler vertrouwt hierop, dus semantisch valideren.
     const stamp=v=>v===null||v===undefined||(str(v)&&Number.isFinite(Date.parse(v)));
     const metaOk=v=>(v.failures===undefined||(Number.isInteger(v.failures)&&v.failures>=0&&v.failures<=1000))&&stamp(v.lastSuccess)&&stamp(v.lastFailure)&&stamp(v.nextAttempt)
-      &&maybeStr(v.error)&&(v.private===undefined||typeof v.private==='boolean');
+      &&maybeStr(v.error)&&(v.private===undefined||typeof v.private==='boolean')
+      // Een fout of eerdere mislukkingen zonder geplande nieuwe poging is inconsistent: de herhaalpoging zou verdwijnen.
+      &&((!v.error&&!(v.failures>0))||typeof v.nextAttempt==='string');
     const stored=v=>isObject(v)&&metaOk(v)&&(!v.data||storedData(v.data));
     // Alleen het beschadigde veld wordt hersteld. Een onbekende privacyclassificatie geldt als privé (fail-closed).
     const mend=x=>{
@@ -44,7 +46,7 @@ class ProductAgent{
       if(!maybeStr(out.error))out.error=null;
       // PRODUCT-05: een beschadigde planning mag een lopende herhaalpoging niet laten verdwijnen. Heeft de repository een fout of
       // eerdere mislukkingen, dan wordt een gecontroleerde nieuwe poging gepland volgens de normale backoff vanaf nu.
-      if((hadBadAttempt||out.nextAttempt===null)&&hadBadAttempt&&(out.error||out.failures>0)){
+      if((hadBadAttempt||out.nextAttempt===null||out.nextAttempt===undefined)&&(out.error||out.failures>0)){
         const n=Math.max(1,Math.min(out.failures||1,BACKOFF_HOURS.length));out.failures=Math.max(out.failures||0,1);out.nextAttempt=new Date(clock()+BACKOFF_HOURS[n-1]*3600000).toISOString();
       }
       if(!(out.private===undefined||typeof out.private==='boolean'))out.private=true;
