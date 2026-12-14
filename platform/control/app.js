@@ -7,9 +7,9 @@
   const LABELS={online:'Online',offline:'Offline',paused:'Gepauzeerd',blocked:'Geblokkeerd',awaiting_review:'Wacht op review',awaiting_consent:'Wacht op toestemming',awaiting_field_validation:'Wacht op praktijkvalidatie'};
   const TABS=[['#/','⌂','Overzicht'],['#/goedkeuring','✓','Goedkeuren'],['#/activiteit','◷','Activiteit'],['#/fouten','⚠','Fouten'],['#/meer','⋯','Meer']];
   const MORE=[['#/planning','Planning'],['#/versies','Versies'],['#/backups','Back-ups'],['#/ai','AI-gebruik'],['#/systeem','Systeemgezondheid']];
-  const csrf=document.cookie.split('; ').find(c=>c.startsWith('csrf='))?.slice(5)||'demo';
+  let csrf=null;   // synchronizer-token per sessie, opgehaald bij het laden (niet uit een cookie)
   let sys=null;
-  const api=async(path,opts={})=>{const r=await fetch('/api/v1/'+path,{credentials:'same-origin',...opts,headers:{...(opts.body?{'content-type':'application/json'}:{}),...(opts.method&&opts.method!=='GET'?{'x-csrf':csrf}:{})}});const body=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(body.message||('Fout '+r.status)),{status:r.status});return body;};
+  const api=async(path,opts={})=>{if(opts.method&&opts.method!=='GET'&&!csrf)csrf=(await api('session')).csrf;const r=await fetch('/api/v1/'+path,{credentials:'same-origin',...opts,headers:{...(opts.body?{'content-type':'application/json'}:{}),...(opts.method&&opts.method!=='GET'?{'x-csrf':csrf}:{})}});const body=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(body.message||('Fout '+r.status)),{status:r.status});return body;};
   const chip=state=>h('span',{class:'chip s-'+state,'data-state':state},LABELS[state]||state);
   const when=iso=>{if(!iso)return 'nooit';const t=Date.parse(iso);if(!Number.isFinite(t))return 'onbekend';const m=Math.round((Date.now()-t)/60000);return m<1?'zojuist':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':Math.round(m/1440)+' dagen geleden';};
   const fixtureTag=src=>src==='fixture'?h('span',{class:'fix'},'Voorbeeldgegevens (testdata)'):null;

@@ -24,3 +24,6 @@ Voor **GitHub:** fine-grained read-only token (alleen publieke data → geen tok
 
 ## Acceptatietests
 Agent-container kan geen ander uid-pad lezen · schrijven buiten `/data` mislukt · uitgaand verkeer naar een niet-toegestane host faalt · HA-proxy weigert POST en elke niet-toegestane route · geen shell in de image · secret van agent A onleesbaar voor agent B.
+
+## RC2 (PLATFORM-12)
+`platform/connectors/ha-read-proxy.cjs` is de enige houder van het HA-token: vaste `GET`-routes (`/api/states`, `/api/states/<entiteit>`, `/api/history/period/...` met verplichte, begrensde `filter_entity_id`), optionele entiteit-allowlist, het token van de client wordt nooit doorgegeven, geen redirects, grootte- en time-outlimiet, audit van weigeringen. WebSocket: alleen het filter `allowWsCommand` (`get_states`, `history/history_during_period`, `frontend/get_user_data` met één vaste sleutel) is gebouwd; het transport volgt bij de bouw. In `deploy/compose.yml` heeft **geen enkele agent een HA-secret** en zit de agent op een intern netwerk zonder uitgaand verkeer. Niet geactiveerd; geen echte connector.

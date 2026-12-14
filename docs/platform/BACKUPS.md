@@ -23,3 +23,6 @@ Back-up **buiten de ASUS-schijf**: tweede fysieke schijf/NAS en een versleutelde
 
 ## Test op een schone omgeving
 Maandelijks (en vóór elke platformupdate): herstel de nieuwste back-up op een **lege wegwerp-VM** (zonder agents-connectors en zonder secrets): `restore --verify` start de runtime in testmodus (alleen lezen, fictieve connectors), voert de integriteits- en schematests uit en rapporteert OK/FOUT. Slaagt dit niet, dan geldt de back-up als niet bruikbaar. Het resultaat staat in het Control Center ("laatste geslaagde herstelproef").
+
+## RC2 (PLATFORM-13)
+Onderhoudsmodus is verplicht; alle bestandslocks worden tegelijk gepakt (globale consistentie); expliciete allowlist van agentmappen en de extensies `.json`/`.jsonl` (ruwe SQLite-bestanden apart via checkpoint + `VACUUM INTO`); symlinks worden geweigerd; aantallen en groottes zijn begrensd; het archief wordt **vóór uitpakken** gecontroleerd (alleen gewone bestanden en mappen, geen absolute of `..`-paden); manifestpaden volgen een vast patroon; extra bestanden buiten het manifest worden gemeld; versleuteling met `age` is getest met een echte `age`-binary (zonder sleutel onleesbaar). Dit is **geen productiebackup**: er is geen planning, geen offsite-kopie en geen geteste herstelproef op een schone VM.

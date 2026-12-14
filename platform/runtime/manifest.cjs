@@ -3,7 +3,7 @@
 const {EFFECTS}=require('../../agent/core/policy.cjs');
 const BLOCKED=['external_write','physical','paid','data_export'];
 const ID=/^[a-z][a-z0-9-]{1,31}$/,SEMVER=/^\d+\.\d+\.\d+$/;
-const KEYS=['id','name','version','coreVersion','level','effects','connectors','schedule','entry','configSchema','source','gates'];
+const KEYS=['id','name','version','coreVersion','commit','level','effects','connectors','schedule','entry','configSchema','source'];
 const GATES=['review','consent','fieldValidation'];
 function validateManifest(raw){
   const errors=[],m=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:null;
@@ -22,7 +22,9 @@ function validateManifest(raw){
   if(!s||typeof s!=='object'||!Number.isInteger(s.intervalSec)||s.intervalSec<60||s.intervalSec>30*86400)errors.push('schedule.intervalSec: geheel getal 60..2592000');
   if(typeof m.entry!=='string'||!/^[A-Za-z0-9_./-]+$/.test(m.entry)||m.entry.includes('..')||m.entry.startsWith('/'))errors.push('entry: relatief pad zonder ..');
   if(m.source!==undefined&&!['fixture','live'].includes(m.source))errors.push('source: fixture of live');
-  if(m.gates!==undefined&&!(m.gates&&typeof m.gates==='object'&&Object.keys(m.gates).every(k=>GATES.includes(k)&&['pending','passed','granted'].includes(m.gates[k]))))errors.push('gates: review/consent/fieldValidation met pending|passed|granted');
-  return {ok:errors.length===0,errors,manifest:errors.length?null:{...m,source:m.source||'live',gatesDeclared:m.gates!==undefined,gates:{review:'pending',consent:'pending',fieldValidation:'pending',...(m.gates||{})}}};
+  // Vrijgave (gates) komt NOOIT uit het manifest: een agent mag zijn eigen vrijgave niet bepalen (PLATFORM-09).
+  if((m.source||'live')==='live'&&!/^[0-9a-f]{40}$/.test(m.commit||''))errors.push('commit: volledige 40-hex SHA vereist voor live agents (vrijgave is commitgebonden)');
+  if(m.commit!==undefined&&!/^[0-9a-f]{40}$/.test(m.commit))errors.push('commit: ongeldige SHA');
+  return {ok:errors.length===0,errors,manifest:errors.length?null:{...m,source:m.source||'live'}};
 }
 module.exports={validateManifest,GATES};

@@ -5,6 +5,7 @@
 const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
+const crypto=require('node:crypto');
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
 const HEADERS={'x-content-type-options':'nosniff','referrer-policy':'no-referrer','cache-control':'no-store','content-security-policy':"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
 function createApi({supervisor,log,auth=null,controlDir=path.join(__dirname,'..','control'),providers={}}){
@@ -15,8 +16,18 @@ function createApi({supervisor,log,auth=null,controlDir=path.join(__dirname,'..'
     dataSource:supervisor.list().some(a=>a.source==='fixture')?'fixture':'live',
     quarantined:supervisor.ownership.quarantined,agents:supervisor.list().length,
     states:supervisor.list().reduce((m,a)=>(m[a.state]=(m[a.state]||0)+1,m),{}),at:new Date().toISOString()});
+  const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length>=32&&a.length===b.length&&crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b));
+  const freshConfirm=t=>Number.isFinite(t)&&t<=Date.now()&&Date.now()-t<=120000;
+  async function readBody(req,max=16384){return new Promise((resolve,reject)=>{let n=0;const chunks=[];req.on('data',c=>{n+=c.length;if(n>max){reject(Object.assign(Error('te groot'),{status:413}));req.destroy();}else chunks.push(c);});req.on('end',()=>resolve(Buffer.concat(chunks).toString('utf8')));req.on('error',reject);});}
   async function handle(req,res){
     const url=new URL(req.url,'http://x'),p=url.pathname;
+    // Schrijfacties van agents naar het platform: ALTIJD met fencing (epoch + fence); een weigering stopt de agent via de supervisor.
+    if(p==='/agent/v1/report'&&req.method==='POST'){
+      const id=agentId(String(req.headers['x-agent-id']||'')),epoch=Number(req.headers['x-agent-epoch']),fence=String(req.headers['x-agent-fence']||'');
+      try{supervisor.ownership.verify(id,epoch,fence);}catch(e){log.write('warn',id||'onbekend','Geweigerde agentschrijfactie (fencing): '+e.message);supervisor.fenced(id,e.message);return fail(res,409,'Fencing geweigerd');}
+      let body;try{body=JSON.parse(await readBody(req));}catch{return fail(res,400,'Ongeldige JSON');}
+      log.write('info',id,String(body&&body.message||'rapport').slice(0,200));return send(res,200,{ok:true});
+    }
     if(p.startsWith('/api/v1/')){
       const who=auth?auth(req):null;
       if(!who)return fail(res,401,'Niet aangemeld');
@@ -24,6 +35,7 @@ function createApi({supervisor,log,auth=null,controlDir=path.join(__dirname,'..'
       if(req.method==='GET'){
         if(route[0]==='agents'&&!route[1])return send(res,200,{agents:supervisor.list(),system:system()});
         if(route[0]==='agents'&&route[1]){const id=agentId(route[1]);return supervisor.agents.has(id)?send(res,200,supervisor.status(id)):fail(res,404,'Onbekende agent');}
+        if(route[0]==='session')return send(res,200,{role:who.role,csrf:who.csrf});
         if(route[0]==='health')return send(res,200,system());
         if(route[0]==='logs'&&who.role==='eigenaar')return send(res,200,{logs:log.recent(100,{agent:url.searchParams.get('agent')||undefined})});
         if(route[0]==='logs')return fail(res,403,'Alleen de eigenaar mag logs zien');
@@ -34,12 +46,12 @@ function createApi({supervisor,log,auth=null,controlDir=path.join(__dirname,'..'
       }
       // Mutaties: eigenaar, CSRF, JSON, Origin.
       if(who.role!=='eigenaar')return fail(res,403,'Alleen de eigenaar mag wijzigen');
-      if(req.headers['x-csrf']!==who.csrf)return fail(res,403,'CSRF-controle mislukt');
+      if(!equal(req.headers['x-csrf'],who.csrf))return fail(res,403,'CSRF-controle mislukt');
       if(!String(req.headers['content-type']||'').startsWith('application/json'))return fail(res,415,'JSON vereist');
       const origin=req.headers.origin;if(origin&&new URL(origin).host!==req.headers.host)return fail(res,403,'Onverwachte herkomst');
       if(req.method==='POST'&&route[0]==='agents'&&route[1]&&['pause','resume','start','stop'].includes(route[2])){
         const id=agentId(route[1]);if(!supervisor.agents.has(id))return fail(res,404,'Onbekende agent');
-        if(who.reconfirmedAt===undefined||Date.now()-who.reconfirmedAt>120000)return fail(res,403,'Herbevestiging vereist');
+        if(!freshConfirm(who.reconfirmedAt))return fail(res,403,'Herbevestiging vereist');
         supervisor[route[2]](id);log.write('info',id,`Actie ${route[2]} door ${who.role}`,{actor:who.role});
         return send(res,200,supervisor.status(id));
       }

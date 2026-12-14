@@ -1,11 +1,13 @@
-# Agent Platform — RC1-kandidaat (voorgestelde structuur voor de repository `agent-platform`)
+# Agent Platform — RC2-kandidaat (was RC1) (voorgestelde structuur voor de repository `agent-platform`)
 
 **Status: technische basis, alleen FICTIEVE agents en testdata. Niets geïnstalleerd, geen productieconnectors, geen echte agents gemigreerd.** De map staat hier als voorbereiding; de repository `agent-platform` wordt pas aangemaakt na akkoord van de eigenaar. Hergebruikt `agent/core/` (scheduler, store, lock, audit, policy, health) via relatieve imports; er is geen kopie.
 
 | Onderdeel | Bestand | Wat het doet | Test |
 |---|---|---|---|
 | Manifest | `runtime/manifest.cjs` | valideert agentmanifest (id, exacte kernversie, niveau, effecten, schema, entry); geblokkeerde effecten geweigerd | `platform.test.cjs` |
-| Eigenaarschap/fencing | `runtime/ownership.cjs` | register met epoch + fence (SQLite), quarantaine bij kloon/klok terug, resource-side verificatie | idem |
+| Vrijgave | `runtime/gates.cjs` | commitgebonden vrijgave in de vertrouwde database; geen start zonder | idem |
+| Eigenaarschap/fencing | `runtime/ownership.cjs` | claim/restart/overdracht gescheiden, exclusieve proceslock, quarantaine (kloon, klok, herstelmarkering, externe getuige), fencing bij alle agentschrijfacties | idem |
+| HA-leesproxy | `connectors/ha-read-proxy.cjs` | enige houder van het HA-token; alleen GET-leesroutes | idem |
 | Supervisor | `runtime/supervisor.cjs` | start/stopt/pauzeert/hervat, herstart met backoff, crashlusstop, fail-closed zonder eigenaarschap, zeven statussen | idem |
 | Configuratie | `runtime/config.cjs` | schema-validatie, geheimen geweigerd, versiegeschiedenis | idem |
 | Centrale logging | `runtime/logs.cjs` | JSONL, rotatie, redactie, crashbestendig | idem |

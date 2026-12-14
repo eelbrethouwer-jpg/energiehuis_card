@@ -33,7 +33,8 @@ services:
     user: "10003:10003"
     volumes: ["energy-data:/data"]
     networks: [net-ha-read]
-    secrets: [energy_ha_token]   # alleen via de HA-leesproxy in de praktijk (RECHTEN.md)
+    secrets: []                  # GEEN HA-token: de agent bereikt HA uitsluitend via ha-read-proxy (PLATFORM-12)
+    environment: {HOME_ASSISTANT_URL: "http://ha-read-proxy:8124"}
   ha-read-proxy:                 # enige houder van het HA-token; laat alleen GET-routes door
     <<: *agent
     image: agent-platform/ha-read-proxy@sha256:<digest>
@@ -47,6 +48,5 @@ networks:
   net-ha-upstream: {}            # uitgaand beperkt tot de HA-VM:8123
 volumes: {platform-data: {}, product-data: {}, energy-data: {}}
 secrets:
-  energy_ha_token: {file: /srv/agent-platform/secrets/energy_ha_token}   # 0400, eigenaar root
   ha_token: {file: /srv/agent-platform/secrets/ha_token}
 # De Worker draait NIET hier maar op de aparte TestLab-VM (docs/platform/WORKERPROTOCOL.md).
