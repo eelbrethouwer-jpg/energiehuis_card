@@ -55,7 +55,7 @@ Voor alle agents: privacy = gegevens blijven lokaal/in de eigen repository, geen
 - **Tests:** bestaande fixtures, sensor-uitval, herstart midden in sessie. **KPI's:** serveertijdafwijking in minuten.
 - **Releases:** 0.1 sessiewachter alleen-lezen · 0.2 leren van beoordelingen.
 
-## 5. Innovation Agent (niveau 4)
+## 5. Innovation Agent (niveau 4) — uitgewerkt in [voorbereiding/INNOVATION_AGENT.md](voorbereiding/INNOVATION_AGENT.md)
 - **Architectuur:** Python-pijplijn met geplande publicatie en statische site.
 - **Databronnen:** GitHub, releases, HACS, Hacker News, Hugging Face, arXiv, RSS (allowlist). **Bestaand:** score met uitleg, ontdubbeling, backlog in de browser.
 - **Waarde:** koppelt ontdekkingen aan concrete knelpunten uit de andere agents.
@@ -66,7 +66,7 @@ Voor alle agents: privacy = gegevens blijven lokaal/in de eigen repository, geen
 - **Acceptatie:** elk voorstel heeft bron, licentie en doelproject. **Tests:** bestaande pijplijntests plus instructie-injectiefixtures.
 - **KPI's:** % voorstellen dat in de roadmap komt. **Releases:** 0.1 weekselectie · 0.2 overdracht naar Product Agent.
 
-## 6. Family Agent (niveau 3)
+## 6. Family Agent (niveau 3) — uitgewerkt in [voorbereiding/FAMILY_AGENT.md](voorbereiding/FAMILY_AGENT.md)
 - **Architectuur:** zelfgehoste webapp met eigen database. **Databronnen:** agenda, taken, boodschappen, maaltijden.
 - **Bestaand:** regelgebaseerde assistent, automatiseringen, back-up. **Waarde:** conflicten en vergeten voorbereidingen vroeg signaleren.
 - **Achtergrond/triggers:** ochtend en avond; agendawijziging. **Geheugen:** minimaal; geen inhoud van afspraken buiten de app.
@@ -75,7 +75,7 @@ Voor alle agents: privacy = gegevens blijven lokaal/in de eigen repository, geen
 - **Acceptatie:** voorstellen zijn herleidbaar en met één tik af te wijzen. **Tests:** fictieve demodata, tijdzones, herhalingen.
 - **KPI's:** % nuttig bevonden. **Releases:** 0.1 dagsignalering · 0.2 voorstellen met goedkeuring.
 
-## 7. Engineering Agent — Douglas Designer (niveau 3)
+## 7. Engineering Agent — Douglas Designer (niveau 3) — zie [voorbereiding/OVERIGE_AGENTS.md](voorbereiding/OVERIGE_AGENTS.md)
 - **Architectuur:** statische PWA, opslag in de browser. **Databronnen:** geëxporteerd project (maten, materialen).
 - **Bestaand:** 2D/3D, zaaglijst, STEP-export. **Waarde:** controle op maakbaarheid, overspanning, zaagverlies.
 - **Achtergrond:** niet nodig; op verzoek of bij export (browseropslag is niet op de achtergrond bereikbaar).
