@@ -181,3 +181,15 @@ test('QUALITY-01 twee eigenaars op dezelfde daemon ruimen alleen hun eigen conta
     assert.notEqual(filter(logA),filter(logB));
   }finally{clean(dir);}
 });
+
+// Product Agent: onderscheid tussen feit, voorstel, afhankelijkheid, goedkeuring en aanname in het overzicht.
+test('Product Agent overzicht scheidt feiten, voorstellen, afhankelijkheden, goedkeuring en aannames en toont geen privérepository',()=>{
+  const {buildReport}=require('../agent/product/report.cjs');
+  const data=(extra={})=>({private:false,branch:'main',head:{sha:'a'.repeat(40),date:'2026-11-01T00:00:00Z'},release:{tag:'v1.0',date:'2026-10-01T00:00:00Z'},status:{file:'ROADMAP.md',text:'## 1 november 2026 Roadmap'},
+    pulls:[{number:5,title:'Basis voor #6 **kwaadaardig** <b>x</b>',draft:false,createdAt:'2026-11-01T00:00:00Z',updatedAt:'2026-11-02T00:00:00Z'},{number:6,title:'Vervolg',draft:true,createdAt:'2026-11-02T00:00:00Z',updatedAt:'2026-12-13T00:00:00Z'}],...extra});
+  const text=buildReport({entries:[{name:'o/open',data:data(),private:false},{name:'o/geheim',data:data({private:true}),private:true},{name:'o/stuk',error:'HTTP 500',private:false}],now:NOW});
+  for(const heading of ['Feitelijke GitHub-status','Voorgestelde werkzaamheden','Afhankelijkheden','Benodigde goedkeuring','Onbevestigde aannames'])assert.ok(text.includes('**'+heading),heading);
+  assert.match(text,/niet opgehaald/);assert.match(text,/#5 noemt #6/);assert.match(text,/besluit van de eigenaar/);assert.match(text,/niet uit GitHub gelezen/);
+  assert.doesNotMatch(text,/o\/geheim/,'privérepository nooit bij naam');assert.doesNotMatch(text,/<b>|\*\*kwaadaardig/,'opmaak uit GitHub-tekst is verwijderd');
+  assert.match(text,/Roadmapbestand gelezen/);
+});

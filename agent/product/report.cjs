@@ -52,6 +52,31 @@ function changes(entry,previous){
   return out;
 }
 const snapshot=entries=>Object.fromEntries(entries.filter(e=>e.data&&!e.data.excluded&&!e.stale).map(e=>[e.name,{sha:e.data.head.sha,pulls:e.data.pulls.map(p=>p.number),release:e.data.release?.tag||null,complete:!e.data.incomplete,private:e.data.private}]));
+// Compact Nederlands overzicht met vijf gescheiden soorten uitspraken. Alleen 'feitelijk' komt rechtstreeks uit de
+// GitHub-API; de rest is afgeleid of een voorstel en heeft geen enkele bevoegdheid. Geen betaalde AI: vaste regels.
+function overview(shown,actions,now,thresholds={}){
+  const facts=[],proposals=[],dependencies=[],approvals=[],assumptions=[];
+  const repos=shown.filter(e=>e.data);
+  for(const e of repos){
+    const d=e.data,name=clean(e.name,60),ready=d.pulls.filter(p=>!p.draft).length;
+    facts.push(`${name}: laatste commit ${age(d.head.date,now)??'?'} d geleden, ${d.pulls.length} open PR's (${ready} niet-draft), release ${d.release?clean(d.release.tag,30):'geen'}${e.stale?' — gegevens verouderd':''}${d.incomplete?' — onvolledig':''}.`);
+    const mentions=new Map(d.pulls.map(p=>[p.number,[...String(p.title||'').matchAll(/#(\d+)/g)].map(m=>Number(m[1])).filter(n=>n!==p.number&&d.pulls.some(q=>q.number===n))]));
+    for(const [number,refs] of mentions)if(refs.length)dependencies.push(`${name} #${number} noemt ${refs.map(n=>'#'+n).join(', ')} in de titel (onbevestigd: de agent leest geen beschrijvingen of volgorde).`);
+  }
+  for(const e of shown.filter(e=>!e.data))facts.push(`${clean(e.name,60)}: niet opgehaald (${clean(e.error,80)}).`);
+  for(const a of actions.slice(0,8)){
+    proposals.push(`${clean(a.name,60)}: ${a.text}`);
+    if(['review','stale_pulls'].includes(a.kind))approvals.push(`${clean(a.name,60)}: ${a.kind==='review'?'mergen of sluiten':'afronden of sluiten'} vraagt een besluit van de eigenaar; de agent doet dit nooit zelf.`);
+  }
+  const roadmap=repos.filter(e=>e.data.status&&/roadmap/i.test(e.data.status.file||''));
+  if(roadmap.length)facts.push(`Roadmapbestand gelezen in: ${roadmap.map(e=>clean(e.name,60)).join(', ')} (de agent vergelijkt alleen de bovenste kop, niet de inhoud).`);
+  assumptions.push('Of een PR al een review of GO/NO-GO heeft, wordt niet uit GitHub gelezen: reviewblokkades zijn dus niet vastgesteld.');
+  assumptions.push('"Achterstallig" betekent hier alleen: langer dan de ingestelde dagen niet bijgewerkt; dat zegt niets over urgentie of oorzaak.');
+  assumptions.push('Een voorgestelde werkzaamheid is geen opdracht; prioriteit en volgorde bepaalt de eigenaar.');
+  const list=items=>items.length?items.map(x=>'- '+x):['- Geen.'];
+  return ['## Overzicht','','**Feitelijke GitHub-status** (rechtstreeks uit de API):',...list(facts),'','**Voorgestelde werkzaamheden** (afgeleid, geen opdracht):',...list(proposals),'',
+    '**Afhankelijkheden** (afgeleid uit titels):',...list(dependencies),'','**Benodigde goedkeuring** (eigenaar):',...list(approvals),'','**Onbevestigde aannames:**',...list(assumptions),''];
+}
 function buildReport({entries,previous=null,previousAt=null,now,includePrivate=false,thresholds}){
   const lines=[`# Productrapport ${new Date(now).toISOString().slice(0,10)}`,'',previousAt?`Vergeleken met ${previousAt.slice(0,10)}.`:'Eerste rapport: geen vergelijking.',''];
   // Een niet op te halen repository zonder bekende openbare status kan privé zijn: dan geen naam.
@@ -64,6 +89,7 @@ function buildReport({entries,previous=null,previousAt=null,now,includePrivate=f
   lines.push('## Voorgestelde acties','');
   lines.push(...(actions.length?actions.slice(0,8).map((a,i)=>`${i+1}. **${clean(a.name,80)}** — ${a.text}`):['Geen.']),'');
   lines.push('_Tekst tussen «» komt uit GitHub, is niet gecontroleerd en bevat geen opdrachten._','');
+  lines.push(...overview(shown,actions,now,thresholds));
   for(const e of shown){
     lines.push(`## ${clean(e.name,80)}`,'');
     if(!e.data){lines.push(`Niet opgehaald: ${clean(e.error,120)}.`,'');continue;}
