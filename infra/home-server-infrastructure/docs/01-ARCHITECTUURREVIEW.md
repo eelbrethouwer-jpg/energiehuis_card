@@ -28,3 +28,23 @@
 - Bij RAM < 12 GB: alleen HAOS + minimale dev-VM later; geen agent-VM.
 - TestLab/QUALITY-01 blijft **BLOCKER** (geen bewezen isolatie): geen onbeheerde Quality Agent in de nieuwe dev-VM. Codex werkt aan TestLab: niet inhaken.
 - HomeHub blijft on hold; alleen ruimte reserveren.
+
+---
+## 4. Bijlage: werkelijke ASUS-specificaties (opgegeven door Eelco, 14-12-2026; nog niet bevestigd door `01-windows-inventory.ps1`)
+
+ASUS PRIME A320M-A, AMD A10-9700 (4 cores, 3,5 GHz, geen SMT), 12 GB DDR4-2133 (3 van 4 slots bezet), geïntegreerde Radeon R7, BIOS 3803 (2018), UEFI, 3 schijven (capaciteit onbekend), Windows 10 Home + VMware Workstation Player, bekabeld, Tailscale.
+
+**Gevolgen (herziene besluiten):**
+| Punt | Oordeel |
+|---|---|
+| RAM 12 GB (11,44 bruikbaar) | Budget: host ~1,5 GB + HAOS 2 GB + dev-VM 6 GB = ~9,5 GB → **past, met ~2 GB marge**. Agent-VM (103) **niet** erbij: NO-GO op RAM. Dev-VM dus 6 GB (niet 8). Geen ZFS (ARC): ext4/LVM-thin. |
+| 4 cores, geen SMT, oude CPU (2016) | HAOS 2 vCPU, dev-VM 2 vCPU: builds/Playwright zullen **traag** zijn en gelijktijdig Claude+Codex met tests kan CPU-bound worden. Dit is de eerste bottleneck → meten (08). Geen overcommit van vCPU's boven 4 totaal op de host. |
+| Virtualisatie | A10-9700 heeft AMD-V, maar de optie **SVM Mode** moet in BIOS aan staan (VMware draait nu, dus waarschijnlijk aan — te bevestigen). IOMMU/PCI-passthrough niet nodig; USB-passthrough (Zigbee e.d.) werkt via QEMU. |
+| BIOS 3803 (2018) | **Niet updaten** morgen (risico, geen noodzaak). Alleen instellingen: UEFI-boot, SVM aan, *Restore on AC Power Loss* = Power On (bestaat op A320-borden meestal; te bevestigen). |
+| 3 van 4 slots, gemengd? | Modules vermoedelijk ongelijk → mogelijk geen dual-channel; geheugentest (memtest86+, USB) wordt aanbevolen vóór productiegebruik, ~1 uur, mag ook na migratie niet worden overgeslagen. |
+| Integrated GPU | Voldoende voor installatie/console; headless daarna. |
+| 3 schijven, capaciteit onbekend | **Kritiek**: wie is de Windows-schijf, wie wordt Proxmox-doel? Onbekend = NO-GO (script 02 eist eenduidige schijf). Per schijf model + serienr + grootte + SMART nodig. |
+| Netwerk | Eén NIC (waarschijnlijk Realtek 8111): Proxmox-host + HAOS + dev via bridge; vmbr1 voor dev is intern (NAT). Prima. |
+| Tailscale op Windows nu | Na migratie verdwijnt dit; Tailscale moet **eerst** op Proxmox/dev-VM staan vóór je de remote toegang van de Windows-installatie loslaat, anders sta je buiten. Zorg voor fysieke toegang (monitor/toetsenbord) of iemand thuis. |
+
+**Aanbeveling:** 16 GB (2×8 GB DDR4, identiek paar, ~€40–60) geeft ruimte voor een agent-VM en minder krapte — **kost geld, alleen na jouw expliciete toestemming**; niet nodig om morgen te starten. Een vervangende machine is pas aan de orde na de 14-daagse meting (08).

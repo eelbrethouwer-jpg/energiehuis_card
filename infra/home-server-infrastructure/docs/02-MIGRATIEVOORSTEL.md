@@ -4,7 +4,7 @@ Algemeen: onvoldoende geverifieerde back-up of onduidelijke doelschijf = **NO-GO
 
 | # | Fase | Doel / handeling | GO-criterium | NO-GO → |
 |---|---|---|---|---|
-| 1 | Inventaris | `01-windows-inventory.ps1` (read-only): RAM, CPU (VT-x), schijven, NIC, USB, VM's | Rapport compleet, VT-x aan, RAM ≥ 8 GB | Stop; hardwareadvies |
+| 1 | Inventaris | `01-windows-inventory.ps1` (read-only): RAM, CPU (VT-x), schijven, NIC, USB, VM's | Rapport compleet, VT-x aan, RAM ≥ 8 GB (bevestigd: 12 GB) | Stop; hardwareadvies |
 | 2 | Back-up | HA volledige back-up (+ buiten de ASUS), VMware-VM-mappen gekopieerd, configs | `02-windows-backup-check.ps1` exit 0 | Stop, niets aanraken |
 | 3 | Restore-bewijs back-up | HA-back-up lijst/`tar -tf` leesbaar; mapkopie-hash steekproef | Gelezen & hash OK | Stop |
 | 4 | Doelschijf | Aparte SSD eenduidig geïdentificeerd (model/serie/grootte); Windows-schijf losgekoppeld | Eelco bevestigt model+serienr | Stop |
@@ -23,3 +23,5 @@ Algemeen: onvoldoende geverifieerde back-up of onduidelijke doelschijf = **NO-GO
 | 17 | Acceptatie & afsluiting | `12` + checklist, restore na reboot | Alle punten OK | Rollback-besluit door Eelco |
 
 Windows-schijf blijft **ongewijzigd en losgekoppeld bewaard** tot fase 17 én 14 dagen stabiel.
+
+**Aanvulling na bevestigde specs (12 GB, A10-9700):** fase 12 dev-VM = 6 GB / 2 vCPU; fase 15 agent-VM blijft NO-GO op RAM; extra vóór fase 5: memtest86+ (aanbevolen), SVM-Mode aan, alle drie de schijven identificeren (model/serienr/SMART). Zie `01-ARCHITECTUURREVIEW.md` §4.
