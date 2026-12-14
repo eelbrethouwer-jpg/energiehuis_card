@@ -4,35 +4,35 @@ Basis van de review: `energiehuis_card` `6e300b8..3fd4d3f`, `bbq_planner_card` `
 
 Testcommando en resultaat: zie [bewijsbestand](../evidence/2026-12-13-remediation-evidence.md). Regelnummers gelden voor de genoemde commit en tonen alle wijzigingen van die commit in het bestand.
 
-| ID | Ernst | Status | Commit ronde 1 | Commit ronde 2 | Na nachtreview 1 |
-| --- | --- | --- | --- | --- | --- |
-| QUALITY-01 | BLOCKER | OPEN — isolatie BLOCKED | `0b4073b` | `b2e99d7` | `1242bae` |
-| CORE-01 | HOOG | VERIFIED (statisch, nachtreview 1) | `0b4073b` | `b2e99d7` | – |
-| CORE-02 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `0b4073b` | `b2e99d7` | – |
-| CORE-03 | MIDDEL | REVIEW_READY (derde ronde) | `0b4073b` | `b2e99d7` | `1242bae` |
-| ENERGY-01 | HOOG | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – |
-| ENERGY-02 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – | – |
-| ENERGY-03 | HOOG | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – |
-| ENERGY-04 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – | – |
-| ENERGY-09 | HOOG | REVIEW_READY (derde ronde) | `2875cb3` | `eb80d2b` | `1242bae` |
-| ENERGY-10 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – |
-| PITMASTER-01 | HOOG | REVIEW_READY (derde ronde) | `1297235` | `d55da20` | `78b7e67` |
-| PITMASTER-02 | HOOG | VERIFIED (statisch, herreview) | `1297235` | – | – |
-| PITMASTER-03 | MIDDEL | REVIEW_READY (derde ronde) | `1297235` | `d55da20` | `78b7e67` |
-| PITMASTER-04 | MIDDEL | REVIEW_READY (derde ronde) | `1297235` | `d55da20` | `78b7e67` |
-| PITMASTER-05 | MIDDEL | REVIEW_READY (derde ronde) | `1297235` | `d55da20` | `78b7e67` |
-| QUALITY-02 | HOOG | VERIFIED (statisch, nachtreview 1) | `bebc2e8` | `a0b42f2` | – |
-| QUALITY-03 | HOOG | VERIFIED (statisch, herreview) | `bebc2e8` | – | – |
-| QUALITY-04 | MIDDEL | VERIFIED (statisch, herreview) | `bebc2e8` | – | – |
-| QUALITY-05 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `bebc2e8` | `a0b42f2` | – |
-| ENERGY-05 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `c52a8c5` | `eb80d2b` | – |
-| ENERGY-06 | MIDDEL | REVIEW_READY (derde ronde) | `c52a8c5` | `eb80d2b` | `1242bae` |
-| ENERGY-07 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `c52a8c5` | `eb80d2b` | – |
-| ENERGY-08 | LAAG | VERIFIED (statisch, herreview) | `c52a8c5` | – | – |
-| PRODUCT-01 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `107e8ae` | `a0b42f2` | – |
-| PRODUCT-02 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – | – |
-| PRODUCT-03 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – | – |
-| PRODUCT-04 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `107e8ae` | `a0b42f2` | – |
+| ID | Ernst | Status | Commit ronde 1 | Commit ronde 2 | Na nachtreview 1 | Ronde 4 (14-12, na 04:00) |
+| --- | --- | --- | --- | --- | --- | --- |
+| QUALITY-01 | BLOCKER | OPEN — isolatie BLOCKED (pakket klaar, niet uitgevoerd) | `0b4073b` | `b2e99d7` | `1242bae` | `a8aea9d` (pakket; isolatie niet aangetoond) |
+| CORE-01 | HOOG | VERIFIED (statisch, nachtreview 1) | `0b4073b` | `b2e99d7` | – | – |
+| CORE-02 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `0b4073b` | `b2e99d7` | – | – |
+| CORE-03 | MIDDEL | REVIEW_READY (vierde ronde) | `0b4073b` | `b2e99d7` | `1242bae` | `e63d96b` |
+| ENERGY-01 | HOOG | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – | – |
+| ENERGY-02 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – | – | – |
+| ENERGY-03 | HOOG | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – | – |
+| ENERGY-04 | HOOG | VERIFIED (statisch, herreview) | `2875cb3` | – | – | – |
+| ENERGY-09 | HOOG | VERIFIED (statisch, nachtreview 2 op 14-12 04:00) | `2875cb3` | `eb80d2b` | `1242bae` | – |
+| ENERGY-10 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `2875cb3` | `eb80d2b` | – | – |
+| PITMASTER-01 | HOOG | VERIFIED (statisch, nachtreview 2 op 14-12 04:00) | `1297235` | `d55da20` | `78b7e67` | – |
+| PITMASTER-02 | HOOG | VERIFIED (statisch, herreview) | `1297235` | – | – | – |
+| PITMASTER-03 | MIDDEL | VERIFIED (statisch, nachtreview 2 op 14-12 04:00) | `1297235` | `d55da20` | `78b7e67` | – |
+| PITMASTER-04 | MIDDEL | VERIFIED (statisch, nachtreview 2 op 14-12 04:00) | `1297235` | `d55da20` | `78b7e67` | – |
+| PITMASTER-05 | MIDDEL | REVIEW_READY (vierde ronde) | `1297235` | `d55da20` | `78b7e67` | `bbq_planner_card` `a34d11a`, `de5ed86` |
+| QUALITY-02 | HOOG | VERIFIED (statisch, nachtreview 1) | `bebc2e8` | `a0b42f2` | – | – |
+| QUALITY-03 | HOOG | VERIFIED (statisch, herreview) | `bebc2e8` | – | – | – |
+| QUALITY-04 | MIDDEL | VERIFIED (statisch, herreview) | `bebc2e8` | – | – | – |
+| QUALITY-05 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `bebc2e8` | `a0b42f2` | – | – |
+| ENERGY-05 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `c52a8c5` | `eb80d2b` | – | – |
+| ENERGY-06 | MIDDEL | VERIFIED (statisch, nachtreview 2 op 14-12 04:00) | `c52a8c5` | `eb80d2b` | `1242bae` | – |
+| ENERGY-07 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `c52a8c5` | `eb80d2b` | – | – |
+| ENERGY-08 | LAAG | VERIFIED (statisch, herreview) | `c52a8c5` | – | – | – |
+| PRODUCT-01 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `107e8ae` | `a0b42f2` | – | – |
+| PRODUCT-02 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – | – | – |
+| PRODUCT-03 | MIDDEL | VERIFIED (statisch, herreview) | `107e8ae` | – | – | – |
+| PRODUCT-04 | MIDDEL | VERIFIED (statisch, nachtreview 1) | `107e8ae` | `a0b42f2` | – | – |
 
 ### QUALITY-01 — Uitvoering van testcode zonder sandbox
 
@@ -553,3 +553,17 @@ Uitslag: 11 nieuw statisch VERIFIED (samen met de eerdere 8: 19 van 27), 7 CHANG
 - **QUALITY-01:** een beoordeling tegelijk per worker; de proef vergelijkt de ingestelde limieten en gebruiker. Plan voor de echte proef: `TESTLAB_QUALITY.md`.
 - **PRODUCT-01 (aanvullend risico):** de zichtbaarheid gaat mee met een fout ná de privacycontrole.
 - **PITMASTER-01/03/04/05:** zie `bbq_planner_card` PR #75.
+
+
+## Nachtreview 2 (14-12, 04:00) en vierde ronde
+
+Uitslag van de reviewer (issue #116): **24 van 27 statisch VERIFIED** (alleen voor de genoemde scenario's; de oudere 19 niet allemaal opnieuw beoordeeld), 3 CHANGES_REQUESTED: CORE-03, QUALITY-01, PITMASTER-05. Geen onafhankelijk uitgevoerde tests, geen geverifieerde CI. Geen runtime-vrijgave; Energy NO-GO productie, Quality NO-GO onbeheerd, Pitmaster NO-GO merge.
+
+| ID | Reviewerseis | Gedaan (vierde ronde) | Bewijs |
+| --- | --- | --- | --- |
+| CORE-03 | Geneste velden valideren; `complete:true, components:123` en een beschadigde Product-momentopname; origineel bewaren | `forecastEntry`/`forecastMonthKey` (forecast.cjs), `agentOk`, `outcomeOk` (lib.cjs), Product: momentopname, `pulls` als gehele getallen, `data.head/pulls/status/release` getypeerd; Quality-runs al gevalideerd; beschadigde delen vervallen, origineel als `.invalid-<tijd>`, toekomstig schema onaangeroerd | `tests/herstel4.test.cjs` — 5 van 8 faalden vóór de fix, alle 8 slagen erna (bij de eerste run gemeten) |
+| QUALITY-01 | `prepare` alleen onder de workerlock; labels per daemon/eigenaar; echte isolatie bewijzen | `prepare` weigert buiten de lock; `exclusive` reentrant; `attest`/`gate` nemen de lock zelf; label `eh-quality=<hash(stateDir)>` per eigenaar; uitvoerbaar TestLab-pakket (probes, beoordelaars, harnas, handleiding) | `herstel4` (3 nieuwe, faalden vóór de wijziging), `testlab-package.test.cjs` (negatieve beoordelaarstests). **Echte isolatie niet aangetoond: geen containerdaemon.** |
+| PITMASTER-05 | Kaartnormalisatie voor kern én omgeving; onbekende eenheid weigeren; zelfde fixtures; OPEN-test geen bewijs | Branch `claude/kaart-temperatuureenheid` (v5.18.1) nagelopen en aangescherpt: volledige precisie (app = agent), historie, extra tests (°F-stall, °F-reverse sear op de Plus, omgeving, gemengde eenheden, geen onterechte gaarheid) | `bbq_planner_card` `tests/pitmaster-app-integratie.mjs` 14/14; mutatiecontrole: omrekening terugdraaien laat 7 van 14 falen |
+| (algemeen) | Exact HEAD-testbewijs voor alle suites; verschil 8 versus 9 tests | [Bewijs herstelronde 4](../evidence/2026-12-14-herstel4.md) | 773/773 Amsterdam, 771 + 2 overgeslagen UTC |
+
+Restrisico's: zie het bewijsbestand. ENERGY-06: bestaande historische `actualEur`-claims worden niet gemigreerd (reviewer: label als legacy vóór productie) — **niet opgelost in deze ronde**.

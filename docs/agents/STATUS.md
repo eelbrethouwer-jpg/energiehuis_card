@@ -1,4 +1,8 @@
-# Status agentprogramma — 13 december 2026
+# Status agentprogramma — 14 december 2026 (vierde ronde)
+
+Na nachtreview 2: 24/27 statisch VERIFIED door de reviewer; open: CORE-03, QUALITY-01, PITMASTER-05. Vierde ronde: kandidaat `claude/herstel-4-core03` (Energiehuis) en `claude/upbeat-noether-6ke2re` (BBQ Planner); zie [review/2026-12-13-remediation.md](review/2026-12-13-remediation.md) en [evidence/2026-12-14-herstel4.md](evidence/2026-12-14-herstel4.md). Nog geen review van deze ronde; niets gemerged, geïnstalleerd of geactiveerd.
+
+## Stand van 13 december
 
 | Onderdeel | Op `main` | Tweede herstelkandidaat (niet gemerged) | Herreview van `main` | Praktisch getest |
 | --- | --- | --- | --- | --- |

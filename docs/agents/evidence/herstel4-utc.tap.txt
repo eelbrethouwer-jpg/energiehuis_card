@@ -1,0 +1,4648 @@
+TAP version 13
+# Subtest: catalogus vult leveranciersdelen in, belasting en beursprijssensor blijven expliciet onbekend
+ok 1 - catalogus vult leveranciersdelen in, belasting en beursprijssensor blijven expliciet onbekend
+  ---
+  duration_ms: 1.381348
+  type: 'test'
+  ...
+# Subtest: geen verkeerde eenheid, ontbrekend bedrag of ontbrekende terugleverkosten als nul
+ok 2 - geen verkeerde eenheid, ontbrekend bedrag of ontbrekende terugleverkosten als nul
+  ---
+  duration_ms: 0.789631
+  type: 'test'
+  ...
+# Subtest: bronbevestiging, belasting en prijssensor vereist
+ok 3 - bronbevestiging, belasting en prijssensor vereist
+  ---
+  duration_ms: 1.855792
+  type: 'test'
+  ...
+# Subtest: marktprijs plus belasting/opslag en teruglevercorrectie zonder dubbeltelling
+ok 4 - marktprijs plus belasting/opslag en teruglevercorrectie zonder dubbeltelling
+  ---
+  duration_ms: 0.837525
+  type: 'test'
+  ...
+# Subtest: negatieve beursprijs en negatieve netto terugleveropbrengst blijven negatief
+ok 5 - negatieve beursprijs en negatieve netto terugleveropbrengst blijven negatief
+  ---
+  duration_ms: 0.204521
+  type: 'test'
+  ...
+# Subtest: vaste levering en belasting worden één keer opgeteld
+ok 6 - vaste levering en belasting worden één keer opgeteld
+  ---
+  duration_ms: 0.310789
+  type: 'test'
+  ...
+# Subtest: maandkosten volgen kalenderdagen, ook schrikkeljaar en wintertijd
+ok 7 - maandkosten volgen kalenderdagen, ook schrikkeljaar en wintertijd
+  ---
+  duration_ms: 0.185642
+  type: 'test'
+  ...
+# Subtest: één belastingbedrag wordt niet stilzwijgend over meerdere kalenderjaren toegepast
+ok 8 - één belastingbedrag wordt niet stilzwijgend over meerdere kalenderjaren toegepast
+  ---
+  duration_ms: 0.29084
+  type: 'test'
+  ...
+# Subtest: bronstatus gebruikt oudste echte controledatum, geen generatiedatum of sinds-datum
+ok 9 - bronstatus gebruikt oudste echte controledatum, geen generatiedatum of sinds-datum
+  ---
+  duration_ms: 0.248132
+  type: 'test'
+  ...
+# Subtest: onbekend schema, ontbrekende btw-grondslag en dubbele IDs worden geweigerd
+ok 10 - onbekend schema, ontbrekende btw-grondslag en dubbele IDs worden geweigerd
+  ---
+  duration_ms: 0.323781
+  type: 'test'
+  ...
+# Subtest: links en brontekst kunnen geen scripts injecteren
+ok 11 - links en brontekst kunnen geen scripts injecteren
+  ---
+  duration_ms: 0.354573
+  type: 'test'
+  ...
+# Subtest: netwerkfout bewaart opgehaalde lijst en opgeslagen contracten
+ok 12 - netwerkfout bewaart opgehaalde lijst en opgeslagen contracten
+  ---
+  duration_ms: 0.522019
+  type: 'test'
+  ...
+# Subtest: catalogus ophalen is alleen GET naar vaste endpoints zonder credentials of offerteverzoek
+ok 13 - catalogus ophalen is alleen GET naar vaste endpoints zonder credentials of offerteverzoek
+  ---
+  duration_ms: 0.315571
+  type: 'test'
+  ...
+# Subtest: late catalogusrespons forceert geen vervanging van een inmiddels geopend formulier
+ok 14 - late catalogusrespons forceert geen vervanging van een inmiddels geopend formulier
+  ---
+  duration_ms: 0.30904
+  type: 'test'
+  ...
+# Subtest: snelle vaste contractkeuze neemt bronbedragen en geverifieerde 2026-belasting over
+ok 15 - snelle vaste contractkeuze neemt bronbedragen en geverifieerde 2026-belasting over
+  ---
+  duration_ms: 0.547297
+  type: 'test'
+  ...
+# Subtest: geen belastingbron of onvolledige brontarieven geeft opgeslagen maar niet-berekenbare selectie
+ok 16 - geen belastingbron of onvolledige brontarieven geeft opgeslagen maar niet-berekenbare selectie
+  ---
+  duration_ms: 0.680301
+  type: 'test'
+  ...
+# Subtest: dynamisch kan zonder sensoraanpassingen worden opgeslagen, maar toont geen misleidend totaal
+ok 17 - dynamisch kan zonder sensoraanpassingen worden opgeslagen, maar toont geen misleidend totaal
+  ---
+  duration_ms: 0.427512
+  type: 'test'
+  ...
+# Subtest: oude contractopslag blijft strikt en kan niet met voorlopige flags omzeild worden
+ok 18 - oude contractopslag blijft strikt en kan niet met voorlopige flags omzeild worden
+  ---
+  duration_ms: 0.365743
+  type: 'test'
+  ...
+# Subtest: piekregeling spaart energie voor dure uren en begrenst de extra netafname
+ok 19 - piekregeling spaart energie voor dure uren en begrenst de extra netafname
+  ---
+  duration_ms: 1.50938
+  type: 'test'
+  ...
+# Subtest: historische analyse neemt oude en nieuwe geldige ritten mee
+ok 20 - historische analyse neemt oude en nieuwe geldige ritten mee
+  ---
+  duration_ms: 2.908113
+  type: 'test'
+  ...
+# Subtest: periodewissel beïnvloedt kilometers maar nooit efficiëntie of temperatuurklassen
+ok 21 - periodewissel beïnvloedt kilometers maar nooit efficiëntie of temperatuurklassen
+  ---
+  duration_ms: 1.378486
+  type: 'test'
+  ...
+# Subtest: volledige detailhistorie wordt zonder geselecteerde periodegrens opgevraagd
+ok 22 - volledige detailhistorie wordt zonder geselecteerde periodegrens opgevraagd
+  ---
+  duration_ms: 1.702525
+  type: 'test'
+  ...
+# Subtest: meetgaten van maanden leveren geen onterecht ritsegment op
+ok 23 - meetgaten van maanden leveren geen onterecht ritsegment op
+  ---
+  duration_ms: 0.245788
+  type: 'test'
+  ...
+# Subtest: gebruikersinterface vermeldt expliciet de historische reikwijdte
+ok 24 - gebruikersinterface vermeldt expliciet de historische reikwijdte
+  ---
+  duration_ms: 0.22681
+  type: 'test'
+  ...
+# Subtest: non-loopback status only permits the declared ingress gateway
+ok 25 - non-loopback status only permits the declared ingress gateway
+  ---
+  duration_ms: 1.02234
+  type: 'test'
+  ...
+# Subtest: ingress page serves live status and denies other peers
+ok 26 - ingress page serves live status and denies other peers
+  ---
+  duration_ms: 35.34169
+  type: 'test'
+  ...
+# Subtest: app packaging uses the read-only runtime and no host port
+ok 27 - app packaging uses the read-only runtime and no host port
+  ---
+  duration_ms: 0.788611
+  type: 'test'
+  ...
+# Subtest: packaged app analyzes while no dashboard is open and makes only GET requests
+ok 28 - packaged app analyzes while no dashboard is open and makes only GET requests
+  ---
+  duration_ms: 117.981692
+  type: 'test'
+  ...
+# Subtest: atomic write retries a Windows rename refusal and cleans up when it keeps failing
+ok 29 - atomic write retries a Windows rename refusal and cleans up when it keeps failing
+  ---
+  duration_ms: 45.279504
+  type: 'test'
+  ...
+# Subtest: corrupt state is set aside, not overwritten, and the agent memory restarts
+ok 30 - corrupt state is set aside, not overwritten, and the agent memory restarts
+  ---
+  duration_ms: 1.454158
+  type: 'test'
+  ...
+# Subtest: a review from another process survives a later save by the running agent
+ok 31 - a review from another process survives a later save by the running agent
+  ---
+  duration_ms: 2.529519
+  type: 'test'
+  ...
+# Subtest: no agent at any autonomy level can touch devices, Home Assistant writes, paid AI or data export
+ok 32 - no agent at any autonomy level can touch devices, Home Assistant writes, paid AI or data export
+  ---
+  duration_ms: 0.269046
+  type: 'test'
+  ...
+# Subtest: denied tool calls do not run and are audited; tools cannot be replaced
+ok 33 - denied tool calls do not run and are audited; tools cannot be replaced
+  ---
+  duration_ms: 1.10462
+  type: 'test'
+  ...
+# Subtest: audit chain continues after restart and reveals edits
+ok 34 - audit chain continues after restart and reveals edits
+  ---
+  duration_ms: 1.114656
+  type: 'test'
+  ...
+# Subtest: review state distinguishes open, later, final and expired
+ok 35 - review state distinguishes open, later, final and expired
+  ---
+  duration_ms: 0.185433
+  type: 'test'
+  ...
+# Subtest: scheduler never overlaps a job and backs off after failures
+ok 36 - scheduler never overlaps a job and backs off after failures
+  ---
+  duration_ms: 0.292597
+  type: 'test'
+  ...
+# Subtest: AI provider failure, timeout or cost never blocks the agent
+ok 37 - AI provider failure, timeout or cost never blocks the agent
+  ---
+  duration_ms: 10.922196
+  type: 'test'
+  ...
+# Subtest: health reports offline, failing and healthy from the heartbeat
+ok 38 - health reports offline, failing and healthy from the heartbeat
+  ---
+  duration_ms: 0.360951
+  type: 'test'
+  ...
+# Subtest: a failing state write is reported as an error instead of being lost silently
+ok 39 - a failing state write is reported as an error instead of being lost silently
+  ---
+  duration_ms: 4.813145
+  type: 'test'
+  ...
+# Subtest: loopback status refuses a foreign Host header
+ok 40 - loopback status refuses a foreign Host header
+  ---
+  duration_ms: 10.673023
+  type: 'test'
+  ...
+# Subtest: approval endpoint is off by default
+ok 41 - approval endpoint is off by default
+  ---
+  duration_ms: 23.814869
+  type: 'test'
+  ...
+# Subtest: enabled approval endpoint rejects cross-site shapes and duplicates, and only records
+ok 42 - enabled approval endpoint rejects cross-site shapes and duplicates, and only records
+  ---
+  duration_ms: 25.419868
+  type: 'test'
+  ...
+# Subtest: next departure is correct across both DST changes and month ends
+ok 43 - next departure is correct across both DST changes and month ends
+  ---
+  duration_ms: 1.44251
+  type: 'test'
+  ...
+# Subtest: price attribute parsing matches the card exactly
+ok 44 - price attribute parsing matches the card exactly
+  ---
+  duration_ms: 13.860507
+  type: 'test'
+  ...
+# Subtest: price slots keep gaps, clip the running slot and need at least two points
+ok 45 - price slots keep gaps, clip the running slot and need at least two points
+  ---
+  duration_ms: 0.629476
+  type: 'test'
+  ...
+# Subtest: full 30 and 40 kWh sessions choose the cheapest known hours before departure
+ok 46 - full 30 and 40 kWh sessions choose the cheapest known hours before departure
+  ---
+  duration_ms: 2.54108
+  type: 'test'
+  ...
+# Subtest: planning refuses to guess: disabled, no power limit, no prices, short horizon
+ok 47 - planning refuses to guess: disabled, no power limit, no prices, short horizon
+  ---
+  duration_ms: 0.431854
+  type: 'test'
+  ...
+# Subtest: solar is only counted when an export value is configured
+ok 48 - solar is only counted when an export value is configured
+  ---
+  duration_ms: 2.152288
+  type: 'test'
+  ...
+# Subtest: history persists across restart and never turns missing data into zero
+ok 49 - history persists across restart and never turns missing data into zero
+  ---
+  duration_ms: 2.078634
+  type: 'test'
+  ...
+# Subtest: house history keeps one definition and writes are throttled
+ok 50 - house history keeps one definition and writes are throttled
+  ---
+  duration_ms: 1.240053
+  type: 'test'
+  ...
+# Subtest: no new charge plans while the car is charging
+ok 51 - no new charge plans while the car is charging
+  ---
+  duration_ms: 0.866975
+  type: 'test'
+  ...
+# Subtest: anomaly, solar and practice patterns need enough history
+ok 52 - anomaly, solar and practice patterns need enough history
+  ---
+  duration_ms: 20.657261
+  type: 'test'
+  ...
+# Subtest: month forecast adds typical days to the measured month and is honest about gas
+ok 53 - month forecast adds typical days to the measured month and is honest about gas
+  ---
+  duration_ms: 0.942577
+  type: 'test'
+  ...
+# Subtest: forecast accuracy is recorded once and compared after the month
+ok 54 - forecast accuracy is recorded once and compared after the month
+  ---
+  duration_ms: 0.378159
+  type: 'test'
+  ...
+# Subtest: one outcome per departure, judged on measured charger power and price
+ok 55 - one outcome per departure, judged on measured charger power and price
+  ---
+  duration_ms: 0.801224
+  type: 'test'
+  ...
+# Subtest: a new plan supersedes the previous one; tiny price moves do not
+ok 56 - a new plan supersedes the previous one; tiny price moves do not
+  ---
+  duration_ms: 2.844358
+  type: 'test'
+  ...
+# Subtest: proposals cover anomaly, solar, practice and goal without inventing savings
+ok 57 - proposals cover anomaly, solar, practice and goal without inventing savings
+  ---
+  duration_ms: 0.279566
+  type: 'test'
+  ...
+# Subtest: backfill holds the last state, skips unavailable and never overwrites measurements
+ok 58 - backfill holds the last state, skips unavailable and never overwrites measurements
+  ---
+  duration_ms: 0.231362
+  type: 'test'
+  ...
+# Subtest: history endpoint is read with GET only
+ok 59 - history endpoint is read with GET only
+  ---
+  duration_ms: 0.591829
+  type: 'test'
+  ...
+# Subtest: agent builds history, plan and proposals end to end and survives restart and outage
+ok 60 - agent builds history, plan and proposals end to end and survives restart and outage
+  ---
+  duration_ms: 17.126234
+  type: 'test'
+  ...
+# Subtest: budget and charging advice are explicit and cannot actuate
+ok 61 - budget and charging advice are explicit and cannot actuate
+  ---
+  duration_ms: 1.2315
+  type: 'test'
+  ...
+# Subtest: high current price gives conditional charging advice without a savings claim
+ok 62 - high current price gives conditional charging advice without a savings claim
+  ---
+  duration_ms: 0.21338
+  type: 'test'
+  ...
+# Subtest: status live requires fresh heartbeat
+ok 63 - status live requires fresh heartbeat
+  ---
+  duration_ms: 0.240476
+  type: 'test'
+  ...
+# Subtest: status endpoint is loopback-only read-only and restricts browser origin
+ok 64 - status endpoint is loopback-only read-only and restricts browser origin
+  ---
+  duration_ms: 36.14233
+  type: 'test'
+  ...
+# Subtest: Agent tab labels simulated and unproven savings; escapes advice
+ok 65 - Agent tab labels simulated and unproven savings; escapes advice
+  ---
+  duration_ms: 28.005093
+  type: 'test'
+  ...
+# Subtest: full-session comparison includes five strategies and negative prices
+ok 66 - full-session comparison includes five strategies and negative prices
+  ---
+  duration_ms: 2.119068
+  type: 'test'
+  ...
+# Subtest: capacity shortage remains visible and no strategy is selected
+ok 67 - capacity shortage remains visible and no strategy is selected
+  ---
+  duration_ms: 0.271688
+  type: 'test'
+  ...
+# Subtest: invalid, overlapping and unavailable prices fail closed
+ok 68 - invalid, overlapping and unavailable prices fail closed
+  ---
+  duration_ms: 1.260997
+  type: 'test'
+  ...
+# Subtest: monthly estimate respects Amsterdam date and labels uncertainty
+ok 69 - monthly estimate respects Amsterdam date and labels uncertainty
+  ---
+  duration_ms: 0.571147
+  type: 'test'
+  ...
+# Subtest: unknown, unavailable, stale and invalid sensor values never become zero
+ok 70 - unknown, unavailable, stale and invalid sensor values never become zero
+  ---
+  duration_ms: 0.735753
+  type: 'test'
+  ...
+# Subtest: separated power, observations and complete costs use fresh measurements
+ok 71 - separated power, observations and complete costs use fresh measurements
+  ---
+  duration_ms: 1.126448
+  type: 'test'
+  ...
+# Subtest: missing practice and stale charger prevent invented house and solar advice
+ok 72 - missing practice and stale charger prevent invented house and solar advice
+  ---
+  duration_ms: 0.174532
+  type: 'test'
+  ...
+# Subtest: read-only HTTP adapter issues only GET and rejects failure
+ok 73 - read-only HTTP adapter issues only GET and rejects failure
+  ---
+  duration_ms: 1001.047701
+  type: 'test'
+  ...
+# Subtest: brief Home Assistant timeout retries GET once; unauthorized does not retry
+ok 74 - brief Home Assistant timeout retries GET once; unauthorized does not retry
+  ---
+  duration_ms: 2.058635
+  type: 'test'
+  ...
+# Subtest: repeated event polling failures are logged at most once per five minutes
+ok 75 - repeated event polling failures are logged at most once per five minutes
+  ---
+  duration_ms: 2.397288
+  type: 'test'
+  ...
+# Subtest: store persists, rejects expired and double approvals
+ok 76 - store persists, rejects expired and double approvals
+  ---
+  duration_ms: 3.433248
+  type: 'test'
+  ...
+# Subtest: duplicate run is coalesced, restart retains memory, HA outage recovers
+ok 77 - duplicate run is coalesced, restart retains memory, HA outage recovers
+  ---
+  duration_ms: 26.142441
+  type: 'test'
+  ...
+# Subtest: event polling runs only when a watched sensor changes
+ok 78 - event polling runs only when a watched sensor changes
+  ---
+  duration_ms: 3.017858
+  type: 'test'
+  ...
+# Subtest: actuation and external AI flags are refused at configuration boundary
+ok 79 - actuation and external AI flags are refused at configuration boundary
+  ---
+  duration_ms: 0.383684
+  type: 'test'
+  ...
+# Subtest: second process is refused and stale lock can recover
+ok 80 - second process is refused and stale lock can recover
+  ---
+  duration_ms: 1.066162
+  type: 'test'
+  ...
+# Subtest: background process analyzes through mock HA while dashboard is closed
+ok 81 - background process analyzes through mock HA while dashboard is closed
+  ---
+  duration_ms: 120.109153
+  type: 'test'
+  ...
+# Subtest: ENERGY-01 a freshly updated sensor with demonstrably old forecast attributes is not used
+ok 82 - ENERGY-01 a freshly updated sensor with demonstrably old forecast attributes is not used
+  ---
+  duration_ms: 9.322174
+  type: 'test'
+  ...
+# Subtest: ENERGY-01 without publication information the advice is marked as unverified
+ok 83 - ENERGY-01 without publication information the advice is marked as unverified
+  ---
+  duration_ms: 6.814147
+  type: 'test'
+  ...
+# Subtest: ENERGY-03 a held P1 value never counts as measured consumption
+ok 84 - ENERGY-03 a held P1 value never counts as measured consumption
+  ---
+  duration_ms: 0.799691
+  type: 'test'
+  ...
+# Subtest: ENERGY-09 every review needs the current proposal version
+ok 85 - ENERGY-09 every review needs the current proposal version
+  ---
+  duration_ms: 4.664992
+  type: 'test'
+  ...
+# Subtest: ENERGY-09 the command line cannot approve without the version it shows in status
+ok 86 - ENERGY-09 the command line cannot approve without the version it shows in status
+  ---
+  duration_ms: 172.503621
+  type: 'test'
+  ...
+# Subtest: ENERGY-10 a local-looking name that resolves outside the own network gets no token
+ok 87 - ENERGY-10 a local-looking name that resolves outside the own network gets no token
+  ---
+  duration_ms: 9.800784
+  type: 'test'
+  ...
+# Subtest: ENERGY-10 a name that resolves inside the own network works and redirects are not followed
+ok 88 - ENERGY-10 a name that resolves inside the own network works and redirects are not followed
+  ---
+  duration_ms: 7.985484
+  type: 'test'
+  ...
+# Subtest: ENERGY-05 the range contains the forecast for negative, zero and positive months
+ok 89 - ENERGY-05 the range contains the forecast for negative, zero and positive months
+  ---
+  duration_ms: 0.644535
+  type: 'test'
+  ...
+# Subtest: ENERGY-06 a month is only complete with a reading at its end
+ok 90 - ENERGY-06 a month is only complete with a reading at its end
+  ---
+  duration_ms: 0.521854
+  type: 'test'
+  ...
+# Subtest: ENERGY-07 quarter prices with structural gaps are not turned into half-hour prices
+ok 91 - ENERGY-07 quarter prices with structural gaps are not turned into half-hour prices
+  ---
+  duration_ms: 0.882531
+  type: 'test'
+  ...
+# Subtest: ENERGY-07 explicit durations decide, also for real half hours and mixed lengths
+ok 92 - ENERGY-07 explicit durations decide, also for real half hours and mixed lengths
+  ---
+  duration_ms: 1.260669
+  type: 'test'
+  ...
+# Subtest: CORE-01 a live owner is never displaced because its lock looks old
+ok 93 - CORE-01 a live owner is never displaced because its lock looks old
+  ---
+  duration_ms: 229.312297
+  type: 'test'
+  ...
+# Subtest: CORE-01 a reused process id does not keep a stale lock alive
+ok 94 - CORE-01 a reused process id does not keep a stale lock alive
+  ---
+  duration_ms: 7.148018
+  type: 'test'
+  ...
+# Subtest: CORE-02 an old-looking audit lock of a live writer is not taken over and the chain stays whole
+ok 95 - CORE-02 an old-looking audit lock of a live writer is not taken over and the chain stays whole
+  ---
+  duration_ms: 1540.006828
+  type: 'test'
+  ...
+# Subtest: CORE-03 valid JSON with invalid nested history does not crash and keeps the original
+ok 96 - CORE-03 valid JSON with invalid nested history does not crash and keeps the original
+  ---
+  duration_ms: 2.795205
+  type: 'test'
+  ...
+# Subtest: CORE-03 invalid nested fields in the state file are recovered, not silently dropped
+ok 97 - CORE-03 invalid nested fields in the state file are recovered, not silently dropped
+  ---
+  duration_ms: 1.966452
+  type: 'test'
+  ...
+# Subtest: CORE-03 product and quality state with invalid nested fields is repaired without crashing
+ok 98 - CORE-03 product and quality state with invalid nested fields is repaired without crashing
+  ---
+  duration_ms: 5.29969
+  type: 'test'
+  ...
+# Subtest: QUALITY-02 decimal, duplicate and missing totals are never a pass
+ok 99 - QUALITY-02 decimal, duplicate and missing totals are never a pass
+  ---
+  duration_ms: 1.072263
+  type: 'test'
+  ...
+# Subtest: QUALITY-02 the totals come from a controlled reporter, not from text the tests print
+ok 100 - QUALITY-02 the totals come from a controlled reporter, not from text the tests print
+  ---
+  duration_ms: 123.471488
+  type: 'test'
+  ...
+# Subtest: QUALITY-02 required tests must have run and passed, skips stay limited
+ok 101 - QUALITY-02 required tests must have run and passed, skips stay limited
+  ---
+  duration_ms: 320.732079
+  type: 'test'
+  ...
+# Subtest: QUALITY-05 secrets in arguments or environment are refused up front
+ok 102 - QUALITY-05 secrets in arguments or environment are refused up front
+  ---
+  duration_ms: 2.345325
+  type: 'test'
+  ...
+# Subtest: QUALITY-05 nothing written to disk contains a secret, also from output and older state
+ok 103 - QUALITY-05 nothing written to disk contains a secret, also from output and older state
+  ---
+  duration_ms: 190.458295
+  type: 'test'
+  ...
+# Subtest: PRODUCT-01 once private, an outage never brings the old public data back
+ok 104 - PRODUCT-01 once private, an outage never brings the old public data back
+  ---
+  duration_ms: 5.048169
+  type: 'test'
+  ...
+# Subtest: PRODUCT-04 a partial result is retried, also after a restart
+ok 105 - PRODUCT-04 a partial result is retried, also after a restart
+  ---
+  duration_ms: 2.025972
+  type: 'test'
+  ...
+# Subtest: GitHub redirects are followed only to the GitHub API, and the token goes nowhere else
+ok 106 - GitHub redirects are followed only to the GitHub API, and the token goes nowhere else
+  ---
+  duration_ms: 1.148587
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 a valid-looking probe report with a non-zero exit code is rejected
+ok 107 - QUALITY-01 a valid-looking probe report with a non-zero exit code is rejected
+  ---
+  duration_ms: 107.211984
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 a probe that reports and then hangs is rejected as a timeout
+ok 108 - QUALITY-01 a probe that reports and then hangs is rejected as a timeout
+  ---
+  duration_ms: 4079.702489
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 a container that cannot be removed stops the run
+ok 109 - QUALITY-01 a container that cannot be removed stops the run
+  ---
+  duration_ms: 202.821143
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 running tests is its own effect class and cannot be invoked around the gate
+ok 110 - QUALITY-01 running tests is its own effect class and cannot be invoked around the gate
+  ---
+  duration_ms: 63.294438
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 the authorised path still works and the grant ends with the assessment
+ok 111 - QUALITY-01 the authorised path still works and the grant ends with the assessment
+  ---
+  duration_ms: 69.66839
+  type: 'test'
+  ...
+# Subtest: ENERGY-06 a reading at 23:45 with the rest missing is an estimate, never a closed month
+ok 112 - ENERGY-06 a reading at 23:45 with the rest missing is an estimate, never a closed month
+  ---
+  duration_ms: 1.040371
+  type: 'test'
+  ...
+# Subtest: ENERGY-06 a changed cost definition makes forecast and reading incomparable
+ok 113 - ENERGY-06 a changed cost definition makes forecast and reading incomparable
+  ---
+  duration_ms: 0.107735
+  type: 'test'
+  ...
+# Subtest: ENERGY-09 an old approval is shown as history, not as the current state
+ok 114 - ENERGY-09 an old approval is shown as history, not as the current state
+  ---
+  duration_ms: 0.153927
+  type: 'test'
+  ...
+# Subtest: ENERGY-09 command line status shows validity and the historic choice separately
+ok 115 - ENERGY-09 command line status shows validity and the historic choice separately
+  ---
+  duration_ms: 44.527258
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 parallel assessments share one worker without removing each other's containers
+ok 116 - QUALITY-01 parallel assessments share one worker without removing each other's containers
+  ---
+  duration_ms: 8435.592548
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 the probe compares the real limits and user with the configuration
+ok 117 - QUALITY-01 the probe compares the real limits and user with the configuration
+  ---
+  duration_ms: 459.728174
+  type: 'test'
+  ...
+# Subtest: CORE-03 every store keeps the original and survives nested damage
+ok 118 - CORE-03 every store keeps the original and survives nested damage
+  ---
+  duration_ms: 2.518297
+  type: 'test'
+  ...
+# Subtest: PRODUCT-01 a failure after the visibility check still records that it is private
+ok 119 - PRODUCT-01 a failure after the visibility check still records that it is private
+  ---
+  duration_ms: 4.219684
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 the start-up check waits for the worker instead of cleaning up under a running test
+ok 120 - QUALITY-01 the start-up check waits for the worker instead of cleaning up under a running test
+  ---
+  duration_ms: 1808.21031
+  type: 'test'
+  ...
+# Subtest: CORE-03 een prognose met willekeurige inhoud passeert de opslagcontrole niet en crasht trackAccuracy niet
+ok 121 - CORE-03 een prognose met willekeurige inhoud passeert de opslagcontrole niet en crasht trackAccuracy niet
+  ---
+  duration_ms: 12.939613
+  type: 'test'
+  ...
+# Subtest: CORE-03 een goede prognose en een ouder record zonder componenten blijven ongewijzigd
+ok 122 - CORE-03 een goede prognose en een ouder record zonder componenten blijven ongewijzigd
+  ---
+  duration_ms: 1.193454
+  type: 'test'
+  ...
+# Subtest: CORE-03 beschadigde uitkomsten, agentstatus en voorstelblokken geven geen crash en bewaren het origineel
+ok 123 - CORE-03 beschadigde uitkomsten, agentstatus en voorstelblokken geven geen crash en bewaren het origineel
+  ---
+  duration_ms: 4.738011
+  type: 'test'
+  ...
+# Subtest: CORE-03 een onbekend toekomstig schema wordt niet aangeraakt
+ok 124 - CORE-03 een onbekend toekomstig schema wordt niet aangeraakt
+  ---
+  duration_ms: 0.849576
+  type: 'test'
+  ...
+# Subtest: CORE-03 Product: een beschadigde momentopname geeft geen crash in het rapport en bewaart het origineel
+ok 125 - CORE-03 Product: een beschadigde momentopname geeft geen crash in het rapport en bewaart het origineel
+  ---
+  duration_ms: 6.168476
+  type: 'test'
+  ...
+# Subtest: CORE-03 Product: beschadigde bewaarde repositorygegevens geven geen crash
+ok 126 - CORE-03 Product: beschadigde bewaarde repositorygegevens geven geen crash
+  ---
+  duration_ms: 4.148024
+  type: 'test'
+  ...
+# Subtest: CORE-03 Product: een goede momentopname blijft ongewijzigd en zonder herstel
+ok 127 - CORE-03 Product: een goede momentopname blijft ongewijzigd en zonder herstel
+  ---
+  duration_ms: 0.525701
+  type: 'test'
+  ...
+# Subtest: CORE-03 Quality: een uitvoering met beschadigde resultaten wordt hersteld met behoud van het origineel
+ok 128 - CORE-03 Quality: een uitvoering met beschadigde resultaten wordt hersteld met behoud van het origineel
+  ---
+  duration_ms: 3.162906
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 de destructieve opruimstap weigert buiten de werkerlock
+ok 129 - QUALITY-01 de destructieve opruimstap weigert buiten de werkerlock
+  ---
+  duration_ms: 4037.781355
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 attest en een tweede exclusive-aanroep binnen de lock wachten niet op zichzelf
+ok 130 - QUALITY-01 attest en een tweede exclusive-aanroep binnen de lock wachten niet op zichzelf
+  ---
+  duration_ms: 103.900267
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 twee eigenaars op dezelfde daemon ruimen alleen hun eigen containers op
+ok 131 - QUALITY-01 twee eigenaars op dezelfde daemon ruimen alleen hun eigen containers op
+  ---
+  duration_ms: 44.386957
+  type: 'test'
+  ...
+# Subtest: Product Agent overzicht scheidt feiten, voorstellen, afhankelijkheden, goedkeuring en aannames en toont geen privérepository
+ok 132 - Product Agent overzicht scheidt feiten, voorstellen, afhankelijkheden, goedkeuring en aannames en toont geen privérepository
+  ---
+  duration_ms: 1.068157
+  type: 'test'
+  ...
+# Subtest: whole missing intervals reduce coverage; duplicate rows never inflate energy
+ok 133 - whole missing intervals reduce coverage; duplicate rows never inflate energy
+  ---
+  duration_ms: 0.752621
+  type: 'test'
+  ...
+# Subtest: invalid energy, duration and prices are reported separately
+ok 134 - invalid energy, duration and prices are reported separately
+  ---
+  duration_ms: 0.133532
+  type: 'test'
+  ...
+# Subtest: empty input gives no imaginary consumption or advice
+ok 135 - empty input gives no imaginary consumption or advice
+  ---
+  duration_ms: 2.997311
+  type: 'test'
+  ...
+# Subtest: elapsed hours remain correct across autumn clock change
+ok 136 - elapsed hours remain correct across autumn clock change
+  ---
+  duration_ms: 0.300558
+  type: 'test'
+  ...
+# Subtest: HomeWizard counters yield interval changes, never meter readings as usage
+ok 137 - HomeWizard counters yield interval changes, never meter readings as usage
+  ---
+  duration_ms: 1.47305
+  type: 'test'
+  ...
+# Subtest: quoted fields and semicolon decimal commas are accepted; formulas are not numbers
+ok 138 - quoted fields and semicolon decimal commas are accepted; formulas are not numbers
+  ---
+  duration_ms: 0.46
+  type: 'test'
+  ...
+# Subtest: spring skip and autumn repeated clock labels resolve to absolute quarter hours
+ok 139 - spring skip and autumn repeated clock labels resolve to absolute quarter hours
+  ---
+  duration_ms: 0.47536
+  type: 'test'
+  ...
+# Subtest: ordinary duplicate/out-of-order timestamps and malformed CSV fail without sorting
+ok 140 - ordinary duplicate/out-of-order timestamps and malformed CSV fail without sorting
+  ---
+  duration_ms: 0.420696
+  type: 'test'
+  ...
+# Subtest: gaps, missing values and counter reset invalidate whole interval, not zero fill
+ok 141 - gaps, missing values and counter reset invalidate whole interval, not zero fill
+  ---
+  duration_ms: 2.157031
+  type: 'test'
+  ...
+# Subtest: daily history preserves calendar duration through DST and cannot enter battery replay
+ok 142 - daily history preserves calendar duration through DST and cannot enter battery replay
+  ---
+  duration_ms: 0.487781
+  type: 'test'
+  ...
+# Subtest: full month/year coverage counts missing boundary periods and actual month length
+ok 143 - full month/year coverage counts missing boundary periods and actual month length
+  ---
+  duration_ms: 0.59865
+  type: 'test'
+  ...
+# Subtest: hand calculated energy and euro balance: one kWh solar shifted with no losses
+ok 144 - hand calculated energy and euro balance: one kWh solar shifted with no losses
+  ---
+  duration_ms: 0.141753
+  type: 'test'
+  ...
+# Subtest: 81% roundtrip: 1 kWh in, .81 kWh delivered, .19 kWh loss
+ok 145 - 81% roundtrip: 1 kWh in, .81 kWh delivered, .19 kWh loss
+  ---
+  duration_ms: 0.212698
+  type: 'test'
+  ...
+# Subtest: standby is an explicit additional load; zero consumption has a negative battery benefit
+ok 146 - standby is an explicit additional load; zero consumption has a negative battery benefit
+  ---
+  duration_ms: 0.308543
+  type: 'test'
+  ...
+# Subtest: capacity and separate charge/discharge limits apply at quarter resolution
+ok 147 - capacity and separate charge/discharge limits apply at quarter resolution
+  ---
+  duration_ms: 0.136311
+  type: 'test'
+  ...
+# Subtest: no invented prices, free starting SOC or carry through missing interval
+ok 148 - no invented prices, free starting SOC or carry through missing interval
+  ---
+  duration_ms: 0.086022
+  type: 'test'
+  ...
+# Subtest: negative tariffs remain negative; same-interval export and import never both charge and discharge
+ok 149 - negative tariffs remain negative; same-interval export and import never both charge and discharge
+  ---
+  duration_ms: 0.047675
+  type: 'test'
+  ...
+# Subtest: unknown standby or invalid profile blocks result; blank remains distinct from zero
+ok 150 - unknown standby or invalid profile blocks result; blank remains distinct from zero
+  ---
+  duration_ms: 0.085097
+  type: 'test'
+  ...
+# Subtest: profiles escape product labels and do not claim a payback/winner
+ok 151 - profiles escape product labels and do not claim a payback/winner
+  ---
+  duration_ms: 0.603053
+  type: 'test'
+  ...
+# Subtest: independent energy reconciliation includes losses, standby and final SOC
+ok 152 - independent energy reconciliation includes losses, standby and final SOC
+  ---
+  duration_ms: 0.214179
+  type: 'test'
+  ...
+# Subtest: a fully bounded leap calendar year has 100% coverage and no annualisation of a partial year
+ok 153 - a fully bounded leap calendar year has 100% coverage and no annualisation of a partial year
+  ---
+  duration_ms: 102.550681
+  type: 'test'
+  ...
+# Subtest: twee tariefuren koppelen aan kWh-incrementen
+ok 154 - twee tariefuren koppelen aan kWh-incrementen
+  ---
+  duration_ms: 0.982787
+  type: 'test'
+  ...
+# Subtest: ontbrekend uur wordt geen nulprijs
+ok 155 - ontbrekend uur wordt geen nulprijs
+  ---
+  duration_ms: 1.4166
+  type: 'test'
+  ...
+# Subtest: meterstart na maandstart deels
+ok 156 - meterstart na maandstart deels
+  ---
+  duration_ms: 0.224548
+  type: 'test'
+  ...
+# Subtest: tellerreset wordt overgeslagen
+ok 157 - tellerreset wordt overgeslagen
+  ---
+  duration_ms: 0.154698
+  type: 'test'
+  ...
+# Subtest: cent/kWh
+ok 158 - cent/kWh
+  ---
+  duration_ms: 0.191746
+  type: 'test'
+  ...
+# Subtest: ongeldige prijsunit en ontbrekende historie geven geen kosten
+ok 159 - ongeldige prijsunit en ontbrekende historie geven geen kosten
+  ---
+  duration_ms: 0.152807
+  type: 'test'
+  ...
+# Subtest: live practice zonder wijziging aan huisbalans
+ok 160 - live practice zonder wijziging aan huisbalans
+  ---
+  duration_ms: 0.537885
+  type: 'test'
+  ...
+# Subtest: ridge vindt een bekend verband terug
+ok 161 - ridge vindt een bekend verband terug
+  ---
+  duration_ms: 0.839083
+  type: 'test'
+  ...
+# Subtest: terugtest: model verslaat gemiddelde en "zelfde dag vorige week" op nepdata met een echt verband
+ok 162 - terugtest: model verslaat gemiddelde en "zelfde dag vorige week" op nepdata met een echt verband
+  ---
+  duration_ms: 277.287649
+  type: 'test'
+  ...
+# Subtest: terugtest: zonder verband (ruis) is het model niet beter en wordt dat gemeld
+ok 163 - terugtest: zonder verband (ruis) is het model niet beter en wordt dat gemeld
+  ---
+  duration_ms: 267.090127
+  type: 'test'
+  ...
+# Subtest: geen vooruitkijken: prijzen na het voorspelmoment veranderen de voorspelling niet
+ok 164 - geen vooruitkijken: prijzen na het voorspelmoment veranderen de voorspelling niet
+  ---
+  duration_ms: 367.107064
+  type: 'test'
+  ...
+# Subtest: voorspelling: alleen 1 tot 4 dagen vooruit, met niveau en prijs
+ok 165 - voorspelling: alleen 1 tot 4 dagen vooruit, met niveau en prijs
+  ---
+  duration_ms: 6.574177
+  type: 'test'
+  ...
+# Subtest: te weinig geschiedenis: geen voorspelling in plaats van een gok
+ok 166 - te weinig geschiedenis: geen voorspelling in plaats van een gok
+  ---
+  duration_ms: 0.332589
+  type: 'test'
+  ...
+# Subtest: uurstarts: 24 uur, 23 bij zomertijd, 25 bij wintertijd (Europe/Amsterdam)
+ok 167 - uurstarts: 24 uur, 23 bij zomertijd, 25 bij wintertijd (Europe/Amsterdam)
+  ---
+  duration_ms: 1.131163
+  type: 'test'
+  ...
+# Subtest: sensorgegevens worden door de bestaande kaartlogica als complete voorspelde dagen gelezen
+ok 168 - sensorgegevens worden door de bestaande kaartlogica als complete voorspelde dagen gelezen # SKIP draait alleen met TZ=Europe/Amsterdam
+  ---
+  duration_ms: 0.10673
+  type: 'test'
+  ...
+# Subtest: only GET requests, token only in the header and never on disk
+ok 169 - only GET requests, token only in the header and never on disk
+  ---
+  duration_ms: 6.473731
+  type: 'test'
+  ...
+# Subtest: report lists head, pulls, release, status and actions
+ok 170 - report lists head, pulls, release, status and actions
+  ---
+  duration_ms: 2.528578
+  type: 'test'
+  ...
+# Subtest: changes are compared with the previous report, also on a second run the same day
+ok 171 - changes are compared with the previous report, also on a second run the same day
+  ---
+  duration_ms: 4.31631
+  type: 'test'
+  ...
+# Subtest: outage keeps the previous report; a rate limit stops further requests
+ok 172 - outage keeps the previous report; a rate limit stops further requests
+  ---
+  duration_ms: 6008.428961
+  type: 'test'
+  ...
+# Subtest: private repositories stay out of the report unless explicitly included
+ok 173 - private repositories stay out of the report unless explicitly included
+  ---
+  duration_ms: 2.813791
+  type: 'test'
+  ...
+# Subtest: text from GitHub cannot inject markup, links, mentions or extra lines
+ok 174 - text from GitHub cannot inject markup, links, mentions or extra lines
+  ---
+  duration_ms: 0.585299
+  type: 'test'
+  ...
+# Subtest: configuration rejects odd repository names and paths; no write tool exists
+ok 175 - configuration rejects odd repository names and paths; no write tool exists
+  ---
+  duration_ms: 1.109267
+  type: 'test'
+  ...
+# Subtest: passing commit gets GO with evidence; on the host it is tested again (QUALITY-03)
+ok 176 - passing commit gets GO with evidence; on the host it is tested again (QUALITY-03)
+  ---
+  duration_ms: 322.691282
+  type: 'test'
+  ...
+# Subtest: failing tests give NO_GO; only committed content is tested
+ok 177 - failing tests give NO_GO; only committed content is tested
+  ---
+  duration_ms: 212.514631
+  type: 'test'
+  ...
+# Subtest: flaky is reported and never counted as passed
+ok 178 - flaky is reported and never counted as passed
+  ---
+  duration_ms: 94.428293
+  type: 'test'
+  ...
+# Subtest: timeout, missing program, missing file and zero tests are not passes
+ok 179 - timeout, missing program, missing file and zero tests are not passes
+  ---
+  duration_ms: 1114.57824
+  type: 'test'
+  ...
+# Subtest: tested code sees no tokens or user profile
+ok 180 - tested code sees no tokens or user profile
+  ---
+  duration_ms: 41.463246
+  type: 'test'
+  ...
+# Subtest: verdicts are strict
+ok 181 - verdicts are strict
+  ---
+  duration_ms: 0.533894
+  type: 'test'
+  ...
+# Subtest: configuration refuses secrets, shell strings and odd sources
+ok 182 - configuration refuses secrets, shell strings and odd sources
+  ---
+  duration_ms: 0.787388
+  type: 'test'
+  ...
+# Subtest: v1.45.0 release heeft correct intern versielabel
+ok 183 - v1.45.0 release heeft correct intern versielabel
+  ---
+  duration_ms: 1.166943
+  type: 'test'
+  ...
+# Subtest: snelle contractopslag blijft gekoppeld aan persistente browseropslag
+ok 184 - snelle contractopslag blijft gekoppeld aan persistente browseropslag
+  ---
+  duration_ms: 0.608534
+  type: 'test'
+  ...
+# Subtest: CORE-01 a review by another process does not overwrite a newer analysis
+ok 185 - CORE-01 a review by another process does not overwrite a newer analysis
+  ---
+  duration_ms: 5.152454
+  type: 'test'
+  ...
+# Subtest: CORE-01 parallel processes approving different proposals lose no approval
+ok 186 - CORE-01 parallel processes approving different proposals lose no approval
+  ---
+  duration_ms: 97.52496
+  type: 'test'
+  ...
+# Subtest: CORE-01 opposite final choices from parallel processes leave exactly one decision
+ok 187 - CORE-01 opposite final choices from parallel processes leave exactly one decision
+  ---
+  duration_ms: 70.137488
+  type: 'test'
+  ...
+# Subtest: CORE-01 repeating the same choice is idempotent
+ok 188 - CORE-01 repeating the same choice is idempotent
+  ---
+  duration_ms: 2.972716
+  type: 'test'
+  ...
+# Subtest: CORE-01 a process killed while holding the lock does not block the next one
+ok 189 - CORE-01 a process killed while holding the lock does not block the next one
+  ---
+  duration_ms: 40.219037
+  type: 'test'
+  ...
+# Subtest: CORE-01 a leftover lock with our own PID (container restart) or no content is recovered
+ok 190 - CORE-01 a leftover lock with our own PID (container restart) or no content is recovered
+  ---
+  duration_ms: 1.575945
+  type: 'test'
+  ...
+# Subtest: CORE-02 parallel writers keep one intact audit chain
+ok 191 - CORE-02 parallel writers keep one intact audit chain
+  ---
+  duration_ms: 53.181375
+  type: 'test'
+  ...
+# Subtest: CORE-02 two instances taking turns keep the chain intact
+ok 192 - CORE-02 two instances taking turns keep the chain intact
+  ---
+  duration_ms: 1.685556
+  type: 'test'
+  ...
+# Subtest: CORE-02 verification covers the rotated file and detects removed or changed lines
+ok 193 - CORE-02 verification covers the rotated file and detects removed or changed lines
+  ---
+  duration_ms: 2.674337
+  type: 'test'
+  ...
+# Subtest: CORE-02 a half written last line is reported and does not swallow the next record
+ok 194 - CORE-02 a half written last line is reported and does not swallow the next record
+  ---
+  duration_ms: 1.464551
+  type: 'test'
+  ...
+# Subtest: CORE-03 state with only a schema number is completed, with the original preserved
+ok 195 - CORE-03 state with only a schema number is completed, with the original preserved
+  ---
+  duration_ms: 1.488271
+  type: 'test'
+  ...
+# Subtest: CORE-03 wrong field types are repaired by the service without losing the valid parts
+ok 196 - CORE-03 wrong field types are repaired by the service without losing the valid parts
+  ---
+  duration_ms: 2.412753
+  type: 'test'
+  ...
+# Subtest: CORE-03 an unknown future schema is never overwritten
+ok 197 - CORE-03 an unknown future schema is never overwritten
+  ---
+  duration_ms: 0.911499
+  type: 'test'
+  ...
+# Subtest: CORE-03 history with a schema number only does not stay broken
+ok 198 - CORE-03 history with a schema number only does not stay broken
+  ---
+  duration_ms: 1.73828
+  type: 'test'
+  ...
+# Subtest: CORE-01 analysis writes and approvals running at the same time both survive
+ok 199 - CORE-01 analysis writes and approvals running at the same time both survive
+  ---
+  duration_ms: 97.776193
+  type: 'test'
+  ...
+# Subtest: CORE-01 a process killed while writing leaves valid state that the next process can change
+ok 200 - CORE-01 a process killed while writing leaves valid state that the next process can change
+  ---
+  duration_ms: 347.510554
+  type: 'test'
+  ...
+# Subtest: ENERGY-01 an unavailable or unknown price sensor gives no charging advice despite old forecast attributes
+ok 201 - ENERGY-01 an unavailable or unknown price sensor gives no charging advice despite old forecast attributes
+  ---
+  duration_ms: 3.762842
+  type: 'test'
+  ...
+# Subtest: ENERGY-01 missing, old or future price timestamps give no advice; an hourly tariff stays valid longer
+ok 202 - ENERGY-01 missing, old or future price timestamps give no advice; an hourly tariff stays valid longer
+  ---
+  duration_ms: 3.234208
+  type: 'test'
+  ...
+# Subtest: ENERGY-02 the last valid cost wins: falling and negative day costs are kept
+ok 203 - ENERGY-02 the last valid cost wins: falling and negative day costs are kept
+  ---
+  duration_ms: 0.909739
+  type: 'test'
+  ...
+# Subtest: ENERGY-02 an older measurement never overwrites a newer one and belongs to its own day
+ok 204 - ENERGY-02 an older measurement never overwrites a newer one and belongs to its own day
+  ---
+  duration_ms: 0.4319
+  type: 'test'
+  ...
+# Subtest: ENERGY-02 physical counters reject negative values and mid-day drops, but accept a late midnight reset
+ok 205 - ENERGY-02 physical counters reject negative values and mid-day drops, but accept a late midnight reset
+  ---
+  duration_ms: 0.235467
+  type: 'test'
+  ...
+# Subtest: ENERGY-02 existing day values are not rewritten on load
+ok 206 - ENERGY-02 existing day values are not rewritten on load
+  ---
+  duration_ms: 1.623211
+  type: 'test'
+  ...
+# Subtest: ENERGY-03 one power measurement followed by twelve silent hours is not twelve hours of consumption
+ok 207 - ENERGY-03 one power measurement followed by twelve silent hours is not twelve hours of consumption
+  ---
+  duration_ms: 0.701969
+  type: 'test'
+  ...
+# Subtest: ENERGY-03 a constant value is kept while the recorder is demonstrably alive, and unknown ends it
+ok 208 - ENERGY-03 a constant value is kept while the recorder is demonstrably alive, and unknown ends it
+  ---
+  duration_ms: 0.564382
+  type: 'test'
+  ...
+# Subtest: ENERGY-03 a gap in all series stays unknown and live measurements are never overwritten
+ok 209 - ENERGY-03 a gap in all series stays unknown and live measurements are never overwritten
+  ---
+  duration_ms: 0.391371
+  type: 'test'
+  ...
+# Subtest: ENERGY-03 a value is not carried across day chunks without data
+ok 210 - ENERGY-03 a value is not carried across day chunks without data
+  ---
+  duration_ms: 0.386302
+  type: 'test'
+  ...
+# Subtest: ENERGY-04 a partial slot reports its real charging time and only the solar of that time
+ok 211 - ENERGY-04 a partial slot reports its real charging time and only the solar of that time
+  ---
+  duration_ms: 0.237047
+  type: 'test'
+  ...
+# Subtest: ENERGY-04 energy is conserved across grid, solar, losses and battery for 30 and 40 kWh
+ok 212 - ENERGY-04 energy is conserved across grid, solar, losses and battery for 30 and 40 kWh
+  ---
+  duration_ms: 0.362165
+  type: 'test'
+  ...
+# Subtest: ENERGY-04 quarter slots and a block ending in a partial slot give consistent times
+ok 213 - ENERGY-04 quarter slots and a block ending in a partial slot give consistent times
+  ---
+  duration_ms: 0.736415
+  type: 'test'
+  ...
+# Subtest: ENERGY-04 the greedy choice matches an exhaustive search for small cases
+ok 214 - ENERGY-04 the greedy choice matches an exhaustive search for small cases
+  ---
+  duration_ms: 7.197541
+  type: 'test'
+  ...
+# Subtest: ENERGY-09 a replaced, expired or changed proposal cannot be approved
+ok 215 - ENERGY-09 a replaced, expired or changed proposal cannot be approved
+  ---
+  duration_ms: 5.511379
+  type: 'test'
+  ...
+# Subtest: ENERGY-09 a stale browser screen gets a clear refusal and the current version is accepted
+ok 216 - ENERGY-09 a stale browser screen gets a clear refusal and the current version is accepted
+  ---
+  duration_ms: 46.085439
+  type: 'test'
+  ...
+# Subtest: ENERGY-10 only safe Home Assistant addresses are accepted
+ok 217 - ENERGY-10 only safe Home Assistant addresses are accepted
+  ---
+  duration_ms: 0.945885
+  type: 'test'
+  ...
+# Subtest: ENERGY-10 the token is never sent to a redirect target and only GET is used
+ok 218 - ENERGY-10 the token is never sent to a redirect target and only GET is used
+  ---
+  duration_ms: 7.011241
+  type: 'test'
+  ...
+# Subtest: ENERGY-10 a malformed token or a chatty server error never puts the token in a message
+ok 219 - ENERGY-10 a malformed token or a chatty server error never puts the token in a message
+  ---
+  duration_ms: 0.358196
+  type: 'test'
+  ...
+# Subtest: ENERGY-10 cross-site browser requests are refused and approvals stay off by default
+ok 220 - ENERGY-10 cross-site browser requests are refused and approvals stay off by default
+  ---
+  duration_ms: 5.378158
+  type: 'test'
+  ...
+# Subtest: ENERGY-10 the packaged app writes no token to disk
+ok 221 - ENERGY-10 the packaged app writes no token to disk
+  ---
+  duration_ms: 0.482357
+  type: 'test'
+  ...
+# Subtest: ENERGY-05 the rest of today counts: 00:01 and 23:59 differ by about one day
+ok 222 - ENERGY-05 the rest of today counts: 00:01 and 23:59 differ by about one day
+  ---
+  duration_ms: 2.074496
+  type: 'test'
+  ...
+# Subtest: ENERGY-05 gas is extrapolated over elapsed time and not from the first hours of a month
+ok 223 - ENERGY-05 gas is extrapolated over elapsed time and not from the first hours of a month
+  ---
+  duration_ms: 0.379312
+  type: 'test'
+  ...
+# Subtest: ENERGY-05 month lengths, leap February, negative costs, missing gas and fixed costs are explicit
+ok 224 - ENERGY-05 month lengths, leap February, negative costs, missing gas and fixed costs are explicit
+  ---
+  duration_ms: 1.491062
+  type: 'test'
+  ...
+# Subtest: ENERGY-05 fixed costs are not counted twice and the linear indication uses elapsed time
+ok 225 - ENERGY-05 fixed costs are not counted twice and the linear indication uses elapsed time
+  ---
+  duration_ms: 0.998716
+  type: 'test'
+  ...
+# Subtest: ENERGY-06 forecast and realisation are compared on the same components
+ok 226 - ENERGY-06 forecast and realisation are compared on the same components
+  ---
+  duration_ms: 1.391015
+  type: 'test'
+  ...
+# Subtest: ENERGY-06 incomplete realisations give no accuracy figure, also after a restart
+ok 227 - ENERGY-06 incomplete realisations give no accuracy figure, also after a restart
+  ---
+  duration_ms: 0.643032
+  type: 'test'
+  ...
+# Subtest: ENERGY-07 spring and autumn: nonexistent and doubled clock times
+ok 228 - ENERGY-07 spring and autumn: nonexistent and doubled clock times
+  ---
+  duration_ms: 0.419867
+  type: 'test'
+  ...
+# Subtest: ENERGY-07 a gap inside the window means coverage is not complete
+ok 229 - ENERGY-07 a gap inside the window means coverage is not complete
+  ---
+  duration_ms: 2.800144
+  type: 'test'
+  ...
+# Subtest: ENERGY-07 quarter, half-hour and hour prices keep their length despite odd or duplicate records
+ok 230 - ENERGY-07 quarter, half-hour and hour prices keep their length despite odd or duplicate records
+  ---
+  duration_ms: 1.182527
+  type: 'test'
+  ...
+# Subtest: ENERGY-08 the default monthly goal is 200 everywhere and an explicit choice is kept
+ok 231 - ENERGY-08 the default monthly goal is 200 everywhere and an explicit choice is kept
+  ---
+  duration_ms: 0.510965
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 without an isolation worker nothing runs unless the owner allows the host by hand
+ok 232 - QUALITY-01 without an isolation worker nothing runs unless the owner allows the host by hand
+  ---
+  duration_ms: 18.725605
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 unattended mode stops fail-closed, even with the flag and host override in the configuration
+ok 233 - QUALITY-01 unattended mode stops fail-closed, even with the flag and host override in the configuration
+  ---
+  duration_ms: 60.218697
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 a runtime that does not actually isolate is rejected by the probes
+ok 234 - QUALITY-01 a runtime that does not actually isolate is rejected by the probes
+  ---
+  duration_ms: 4276.765908
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 a missing runtime or adapter fails closed
+ok 235 - QUALITY-01 a missing runtime or adapter fails closed
+  ---
+  duration_ms: 3.944962
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 the container gets no mounts, no network, limits, and only the clean checkout
+ok 236 - QUALITY-01 the container gets no mounts, no network, limits, and only the clean checkout
+  ---
+  duration_ms: 217.117109
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 a hanging worker times out and the container is removed
+ok 237 - QUALITY-01 a hanging worker times out and the container is removed
+  ---
+  duration_ms: 1557.017546
+  type: 'test'
+  ...
+# Subtest: QUALITY-01 configuration requires a pinned image and a non-root user
+ok 238 - QUALITY-01 configuration requires a pinned image and a non-root user
+  ---
+  duration_ms: 0.43911
+  type: 'test'
+  ...
+# Subtest: PRODUCT-01 a private or unknown repository is not read further, reported or stored
+ok 239 - PRODUCT-01 a private or unknown repository is not read further, reported or stored
+  ---
+  duration_ms: 6.211686
+  type: 'test'
+  ...
+# Subtest: PRODUCT-01 after public becomes private, stored data is not used and can be purged on request
+ok 240 - PRODUCT-01 after public becomes private, stored data is not used and can be purged on request
+  ---
+  duration_ms: 5.174603
+  type: 'test'
+  ...
+# Subtest: PRODUCT-01 includePrivate true reports the private repository
+ok 241 - PRODUCT-01 includePrivate true reports the private repository
+  ---
+  duration_ms: 1.358456
+  type: 'test'
+  ...
+# Subtest: PRODUCT-02 GitHub text is marked as source text and cannot format or address anyone
+ok 242 - PRODUCT-02 GitHub text is marked as source text and cannot format or address anyone
+  ---
+  duration_ms: 2.016276
+  type: 'test'
+  ...
+# Subtest: PRODUCT-03 all pages are read and status text belongs to the checked commit
+ok 243 - PRODUCT-03 all pages are read and status text belongs to the checked commit
+  ---
+  duration_ms: 2.81527
+  type: 'test'
+  ...
+# Subtest: PRODUCT-03 an incomplete list is reported as such and never as closed pull requests
+ok 244 - PRODUCT-03 an incomplete list is reported as such and never as closed pull requests
+  ---
+  duration_ms: 5.687883
+  type: 'test'
+  ...
+# Subtest: PRODUCT-03 a rate limit is shown with its reset time and waited for, also after a restart
+ok 245 - PRODUCT-03 a rate limit is shown with its reset time and waited for, also after a restart
+  ---
+  duration_ms: 4.043736
+  type: 'test'
+  ...
+# Subtest: PRODUCT-04 an offline repository keeps its last good data with its age, is retried with backoff and recovers
+ok 246 - PRODUCT-04 an offline repository keeps its last good data with its age, is retried with backoff and recovers
+  ---
+  duration_ms: 4.095553
+  type: 'test'
+  ...
+# Subtest: QUALITY-02 only a complete and consistent summary can pass
+ok 247 - QUALITY-02 only a complete and consistent summary can pass
+  ---
+  duration_ms: 1.14782
+  type: 'test'
+  ...
+# Subtest: QUALITY-02 skips are only accepted up to the number the owner allows
+ok 248 - QUALITY-02 skips are only accepted up to the number the owner allows
+  ---
+  duration_ms: 1.278248
+  type: 'test'
+  ...
+# Subtest: QUALITY-03 a verdict is only reused for the same pinned environment
+ok 249 - QUALITY-03 a verdict is only reused for the same pinned environment
+  ---
+  duration_ms: 1040.87734
+  type: 'test'
+  ...
+# Subtest: QUALITY-04 a retry starts from the same clean checkout
+ok 250 - QUALITY-04 a retry starts from the same clean checkout
+  ---
+  duration_ms: 89.659426
+  type: 'test'
+  ...
+# Subtest: QUALITY-04 a genuinely flaky test is still flaky; a tampered source makes the retry invalid
+ok 251 - QUALITY-04 a genuinely flaky test is still flaky; a tampered source makes the retry invalid
+  ---
+  duration_ms: 119.056398
+  type: 'test'
+  ...
+# Subtest: QUALITY-05 known and recognisable secrets are removed from output, errors and evidence
+ok 252 - QUALITY-05 known and recognisable secrets are removed from output, errors and evidence
+  ---
+  duration_ms: 91.549854
+  type: 'test'
+  ...
+# Subtest: QUALITY-05 terminal control characters are stripped and output stays bounded
+ok 253 - QUALITY-05 terminal control characters are stripped and output stays bounded
+  ---
+  duration_ms: 41.599237
+  type: 'test'
+  ...
+# Subtest: vaste contracten gebruiken bruto afname, vergoeding, terugleverkosten en dagkosten apart
+ok 254 - vaste contracten gebruiken bruto afname, vergoeding, terugleverkosten en dagkosten apart
+  ---
+  duration_ms: 1.173879
+  type: 'test'
+  ...
+# Subtest: dynamisch gebruikt verbruik per uur, referentie en sortering
+ok 255 - dynamisch gebruikt verbruik per uur, referentie en sortering
+  ---
+  duration_ms: 0.328332
+  type: 'test'
+  ...
+# Subtest: negatieve dynamische prijzen blijven negatief, geen nul-afkapping
+ok 256 - negatieve dynamische prijzen blijven negatief, geen nul-afkapping
+  ---
+  duration_ms: 0.176671
+  type: 'test'
+  ...
+# Subtest: ontbrekende P1 data blokkeert alle totalen, ook als nul een geldig meetpunt is
+ok 257 - ontbrekende P1 data blokkeert alle totalen, ook als nul een geldig meetpunt is
+  ---
+  duration_ms: 1.080371
+  type: 'test'
+  ...
+# Subtest: ontbrekende prijs blokkeert dynamisch, niet de vaste berekening
+ok 258 - ontbrekende prijs blokkeert dynamisch, niet de vaste berekening
+  ---
+  duration_ms: 0.189361
+  type: 'test'
+  ...
+# Subtest: geen totaal bij dubbeltelling, uren buiten periode of te weinig uren
+ok 259 - geen totaal bij dubbeltelling, uren buiten periode of te weinig uren
+  ---
+  duration_ms: 0.171543
+  type: 'test'
+  ...
+# Subtest: saldo-scenario en contractgeldigheid
+ok 260 - saldo-scenario en contractgeldigheid
+  ---
+  duration_ms: 0.306258
+  type: 'test'
+  ...
+# Subtest: invoer valideert kosten, ongeldige datums, namen, dynamische sensor en salderen
+ok 261 - invoer valideert kosten, ongeldige datums, namen, dynamische sensor en salderen
+  ---
+  duration_ms: 0.37641
+  type: 'test'
+  ...
+# Subtest: jaarhistorie heeft meer dan 400 uren; Wh wordt omgezet en sum-gaten worden niet ingevuld
+ok 262 - jaarhistorie heeft meer dan 400 uren; Wh wordt omgezet en sum-gaten worden niet ingevuld
+  ---
+  duration_ms: 0.540273
+  type: 'test'
+  ...
+# Subtest: periode is afgerond, begrensd en inclusieve einddatum
+ok 263 - periode is afgerond, begrensd en inclusieve einddatum
+  ---
+  duration_ms: 0.38244
+  type: 'test'
+  ...
+# Subtest: Kosten toont direct leveranciersvergelijking; Vattenfall-tabellen en oude grafiek zijn weg
+ok 264 - Kosten toont direct leveranciersvergelijking; Vattenfall-tabellen en oude grafiek zijn weg
+  ---
+  duration_ms: 4.320128
+  type: 'test'
+  ...
+# Subtest: Contracttarieven blijven zichtbaar zonder afgeronde dag of Recorder-data
+ok 265 - Contracttarieven blijven zichtbaar zonder afgeronde dag of Recorder-data
+  ---
+  duration_ms: 0.595365
+  type: 'test'
+  ...
+# Subtest: contractnamen worden als tekst weergegeven en geen volledige winnaar bij ontbrekende data
+ok 266 - contractnamen worden als tekst weergegeven en geen volledige winnaar bij ontbrekende data
+  ---
+  duration_ms: 0.81484
+  type: 'test'
+  ...
+# Subtest: opslagfout meldt geen succes en verandert contracten niet
+ok 267 - opslagfout meldt geen succes en verandert contracten niet
+  ---
+  duration_ms: 0.24532
+  type: 'test'
+  ...
+# Subtest: late Recorder-respons overschrijft een nieuwere periode niet
+ok 268 - late Recorder-respons overschrijft een nieuwere periode niet
+  ---
+  duration_ms: 0.296264
+  type: 'test'
+  ...
+# Subtest: zomer-/wintertijd verandert meeturen maar niet het aantal vaste-kostendagen
+ok 269 - zomer-/wintertijd verandert meeturen maar niet het aantal vaste-kostendagen
+  ---
+  duration_ms: 0.119055
+  type: 'test'
+  ...
+# Subtest: contractbedragen accepteren komma en punt zonder lege invoer als nul te bewaren
+ok 270 - contractbedragen accepteren komma en punt zonder lege invoer als nul te bewaren
+  ---
+  duration_ms: 0.150547
+  type: 'test'
+  ...
+# Subtest: leeg verplicht veld geeft een gerichte fout met het te focussen veld
+ok 271 - leeg verplicht veld geeft een gerichte fout met het te focussen veld
+  ---
+  duration_ms: 0.160642
+  type: 'test'
+  ...
+# Subtest: bronbevestiging en ongeldige bedragen blokkeren opslaan expliciet
+ok 272 - bronbevestiging en ongeldige bedragen blokkeren opslaan expliciet
+  ---
+  duration_ms: 0.144511
+  type: 'test'
+  ...
+# Subtest: formulier gebruikt zichtbare appvalidatie en behoudt een decimaal toetsenbord
+ok 273 - formulier gebruikt zichtbare appvalidatie en behoudt een decimaal toetsenbord
+  ---
+  duration_ms: 0.172953
+  type: 'test'
+  ...
+# Subtest: samenvatting toont per extra contract de echte gesimuleerde euro-afwijking tegenover referentie
+ok 274 - samenvatting toont per extra contract de echte gesimuleerde euro-afwijking tegenover referentie
+  ---
+  duration_ms: 0.266943
+  type: 'test'
+  ...
+# Subtest: samenvatting toont ook dat Zonneplan duurder of even duur was geweest
+ok 275 - samenvatting toont ook dat Zonneplan duurder of even duur was geweest
+  ---
+  duration_ms: 0.368003
+  type: 'test'
+  ...
+# Subtest: geen schijnbesparing zonder referentie, prijshistorie of complete contractdata
+ok 276 - geen schijnbesparing zonder referentie, prijshistorie of complete contractdata
+  ---
+  duration_ms: 0.266086
+  type: 'test'
+  ...
+# Subtest: samenvatting escaped contractnamen en verschijnt vóór de uitklapresultaten
+ok 277 - samenvatting escaped contractnamen en verschijnt vóór de uitklapresultaten
+  ---
+  duration_ms: 0.655097
+  type: 'test'
+  ...
+# Subtest: alle beoordelaars keuren een dichte worker goed
+ok 278 - alle beoordelaars keuren een dichte worker goed
+  ---
+  duration_ms: 1.015165
+  type: 'test'
+  ...
+# Subtest: negatief: elke lekkage wordt door de bijbehorende beoordelaar gezien
+ok 279 - negatief: elke lekkage wordt door de bijbehorende beoordelaar gezien
+  ---
+  duration_ms: 0.411925
+  type: 'test'
+  ...
+# Subtest: probes zijn geldige JavaScript, bevatten geen netwerk- of schrijfacties naar echte doelen en zijn begrensd
+ok 280 - probes zijn geldige JavaScript, bevatten geen netwerk- of schrijfacties naar echte doelen en zijn begrensd
+  ---
+  duration_ms: 0.728803
+  type: 'test'
+  ...
+# Subtest: het harnas weigert zonder bevestiging, met productiegeheimen en zonder runtime
+ok 281 - het harnas weigert zonder bevestiging, met productiegeheimen en zonder runtime
+  ---
+  duration_ms: 101.984412
+  type: 'test'
+  ...
+# Subtest: actuele temperatuur en doel zijn uitsluitend HA-waarden
+ok 282 - actuele temperatuur en doel zijn uitsluitend HA-waarden
+  ---
+  duration_ms: 0.622329
+  type: 'test'
+  ...
+# Subtest: onbeschikbaar geeft geen fictieve cijfers of bediening
+ok 283 - onbeschikbaar geeft geen fictieve cijfers of bediening
+  ---
+  duration_ms: 0.235972
+  type: 'test'
+  ...
+# Subtest: onbekende features, limieten of stap blokkeren schrijven
+ok 284 - onbekende features, limieten of stap blokkeren schrijven
+  ---
+  duration_ms: 0.767923
+  type: 'test'
+  ...
+# Subtest: modus off geeft geen bediening
+ok 285 - modus off geeft geen bediening
+  ---
+  duration_ms: 0.093271
+  type: 'test'
+  ...
+# Subtest: zonder opt-in geen thermostaatinterface
+ok 286 - zonder opt-in geen thermostaatinterface
+  ---
+  duration_ms: 0.122869
+  type: 'test'
+  ...
+# Subtest: uurgrenzen: exact zeven volledige lokale dagen, zonder fictieve gedeeltelijke dag
+ok 287 - uurgrenzen: exact zeven volledige lokale dagen, zonder fictieve gedeeltelijke dag
+  ---
+  duration_ms: 0.679137
+  type: 'test'
+  ...
+# Subtest: kWh/Wh correct, onbekende eenheid niet stilzwijgend als kWh aannemen
+ok 288 - kWh/Wh correct, onbekende eenheid niet stilzwijgend als kWh aannemen
+  ---
+  duration_ms: 0.165986
+  type: 'test'
+  ...
+# Subtest: uurtellers zijn per uur gekoppeld en Wh correct omgerekend
+ok 289 - uurtellers zijn per uur gekoppeld en Wh correct omgerekend
+  ---
+  duration_ms: 0.453342
+  type: 'test'
+  ...
+# Subtest: prijsdekking: alleen uurstatistiek of waarneming vlak bij uurstart
+ok 290 - prijsdekking: alleen uurstatistiek of waarneming vlak bij uurstart
+  ---
+  duration_ms: 0.357467
+  type: 'test'
+  ...
+# Subtest: Home Assistant gegroepeerde history-resultaten bevatten de echte prijssensor
+ok 291 - Home Assistant gegroepeerde history-resultaten bevatten de echte prijssensor
+  ---
+  duration_ms: 0.121697
+  type: 'test'
+  ...
+# Subtest: v1.10 sessies en veilige standaard-uitgeschakelde bediening blijven aanwezig
+ok 292 - v1.10 sessies en veilige standaard-uitgeschakelde bediening blijven aanwezig
+  ---
+  duration_ms: 0.378609
+  type: 'test'
+  ...
+# Subtest: alleen zonneladen: energiebegrenzing, verliezen en latere ontlading
+ok 293 - alleen zonneladen: energiebegrenzing, verliezen en latere ontlading
+  ---
+  duration_ms: 5.00056
+  type: 'test'
+  ...
+# Subtest: geen dubbele winst: export en import in hetzelfde uur worden niet tegelijk ontladen
+ok 294 - geen dubbele winst: export en import in hetzelfde uur worden niet tegelijk ontladen
+  ---
+  duration_ms: 0.251983
+  type: 'test'
+  ...
+# Subtest: 5/10/15 kan zichtbaar verschillen bij voldoende PV en latere afname
+ok 295 - 5/10/15 kan zichtbaar verschillen bij voldoende PV en latere afname
+  ---
+  duration_ms: 0.31193
+  type: 'test'
+  ...
+# Subtest: goedkoop netladen alleen met volledige prijzen en voldoende prijsverschil
+ok 296 - goedkoop netladen alleen met volledige prijzen en voldoende prijsverschil
+  ---
+  duration_ms: 0.289708
+  type: 'test'
+  ...
+# Subtest: historisch gat reset SOC en verzint geen ontbrekend netverbruik
+ok 297 - historisch gat reset SOC en verzint geen ontbrekend netverbruik
+  ---
+  duration_ms: 0.109593
+  type: 'test'
+  ...
+# Subtest: geen geschiedenis betekent geen eurofantasie in het dashboard
+ok 298 - geen geschiedenis betekent geen eurofantasie in het dashboard
+  ---
+  duration_ms: 1.988387
+  type: 'test'
+  ...
+# Subtest: geen servicecommando of softwarematige Alfen-regeling toegevoegd
+ok 299 - geen servicecommando of softwarematige Alfen-regeling toegevoegd
+  ---
+  duration_ms: 0.618021
+  type: 'test'
+  ...
+# Subtest: uurinspectie toont gekozen uur, historische P1 en SOC in de simulator
+ok 300 - uurinspectie toont gekozen uur, historische P1 en SOC in de simulator
+  ---
+  duration_ms: 13.844355
+  type: 'test'
+  ...
+# Subtest: tien echte stappen van 0,03 kWh blijven samen één sessie van 0,3 kWh
+ok 301 - tien echte stappen van 0,03 kWh blijven samen één sessie van 0,3 kWh
+  ---
+  duration_ms: 1.154337
+  type: 'test'
+  ...
+# Subtest: twee laadbeurten worden gesplitst na een lange inactieve periode
+ok 302 - twee laadbeurten worden gesplitst na een lange inactieve periode
+  ---
+  duration_ms: 0.16868
+  type: 'test'
+  ...
+# Subtest: lange maar plausibele tellerinterval is zichtbaar als geschat, niet weggegooid
+ok 303 - lange maar plausibele tellerinterval is zichtbaar als geschat, niet weggegooid
+  ---
+  duration_ms: 0.115088
+  type: 'test'
+  ...
+# Subtest: reset, onrealistische sprong en ontbrekende prijs vormen geen fictieve prijs
+ok 304 - reset, onrealistische sprong en ontbrekende prijs vormen geen fictieve prijs
+  ---
+  duration_ms: 0.160475
+  type: 'test'
+  ...
+# Subtest: sessiediagnose toont tellermetingen, meetgaten en recorderdekking
+ok 305 - sessiediagnose toont tellermetingen, meetgaten en recorderdekking
+  ---
+  duration_ms: 3.328255
+  type: 'test'
+  ...
+# Subtest: laadbediening staat standaard volledig uit, ook bij bestaande scripts
+ok 306 - laadbediening staat standaard volledig uit, ook bij bestaande scripts
+  ---
+  duration_ms: 0.154665
+  type: 'test'
+  ...
+# Subtest: beide scripts en verse P1/Alfen-data vereist; pauze toegestaan bij stale sensoren
+ok 307 - beide scripts en verse P1/Alfen-data vereist; pauze toegestaan bij stale sensoren
+  ---
+  duration_ms: 0.324931
+  type: 'test'
+  ...
+# Subtest: twee afzonderlijke bevestigingsstappen: zonder pending geen laadcommando
+ok 308 - twee afzonderlijke bevestigingsstappen: zonder pending geen laadcommando
+  ---
+  duration_ms: 1.067112
+  type: 'test'
+  ...
+# Subtest: start- en pauzeknoppen in UI geblokkeerd zolang sturing niet is geconfigureerd
+ok 309 - start- en pauzeknoppen in UI geblokkeerd zolang sturing niet is geconfigureerd
+  ---
+  duration_ms: 0.277118
+  type: 'test'
+  ...
+# Subtest: bekendste batteryfix v1.9.1 blijft onderdeel van de code na integratie
+ok 310 - bekendste batteryfix v1.9.1 blijft onderdeel van de code na integratie
+  ---
+  duration_ms: 0.44578
+  type: 'test'
+  ...
+# Subtest: voordat scripts zijn gekoppeld worden geen echte servicecalls aangeboden
+ok 311 - voordat scripts zijn gekoppeld worden geen echte servicecalls aangeboden
+  ---
+  duration_ms: 0.106909
+  type: 'test'
+  ...
+# Subtest: elk batterijprofiel krijgt eigen nominale en bruikbare kWh-grens
+ok 312 - elk batterijprofiel krijgt eigen nominale en bruikbare kWh-grens
+  ---
+  duration_ms: 1.120316
+  type: 'test'
+  ...
+# Subtest: eigen aanpasbare limieten zonder onwaarschijnlijke standaardproductspecificaties
+ok 313 - eigen aanpasbare limieten zonder onwaarschijnlijke standaardproductspecificaties
+  ---
+  duration_ms: 0.216162
+  type: 'test'
+  ...
+# Subtest: invoer buiten profielgrenzen valt terug op veilige rekenaanname
+ok 314 - invoer buiten profielgrenzen valt terug op veilige rekenaanname
+  ---
+  duration_ms: 0.080639
+  type: 'test'
+  ...
+# Subtest: 5 kWh raakt eerder vol dan 15 kWh: exact apart SOC en afgewezen PV
+ok 315 - 5 kWh raakt eerder vol dan 15 kWh: exact apart SOC en afgewezen PV
+  ---
+  duration_ms: 0.779035
+  type: 'test'
+  ...
+# Subtest: laadvermogenslimiet is andere oorzaak van ongebruikt PV dan volle accu
+ok 316 - laadvermogenslimiet is andere oorzaak van ongebruikt PV dan volle accu
+  ---
+  duration_ms: 0.154548
+  type: 'test'
+  ...
+# Subtest: bruikbaarheidspercentage verlaagt de interne SOC-begrenzing
+ok 317 - bruikbaarheidspercentage verlaagt de interne SOC-begrenzing
+  ---
+  duration_ms: 0.137753
+  type: 'test'
+  ...
+# Subtest: ontlaadsnelheid begrenst afname per uur onafhankelijk van capaciteit
+ok 318 - ontlaadsnelheid begrenst afname per uur onafhankelijk van capaciteit
+  ---
+  duration_ms: 0.161025
+  type: 'test'
+  ...
+# Subtest: zonder voldoende zonne-overschot hoeft 15 kWh niet beter te zijn dan 5 kWh
+ok 319 - zonder voldoende zonne-overschot hoeft 15 kWh niet beter te zijn dan 5 kWh
+  ---
+  duration_ms: 0.150537
+  type: 'test'
+  ...
+# Subtest: geen dubbeltelling op hetzelfde uur en gaten stoppen SOC-overname
+ok 320 - geen dubbeltelling op hetzelfde uur en gaten stoppen SOC-overname
+  ---
+  duration_ms: 0.37405
+  type: 'test'
+  ...
+# Subtest: dashboard toont drie afzonderlijke scenario’s en beperkte zonnestroom
+ok 321 - dashboard toont drie afzonderlijke scenario’s en beperkte zonnestroom
+  ---
+  duration_ms: 18.052852
+  type: 'test'
+  ...
+# Subtest: bestaande 10kWh-Home Assistant-batterij blijft apart; geen scriptactivatie
+ok 322 - bestaande 10kWh-Home Assistant-batterij blijft apart; geen scriptactivatie
+  ---
+  duration_ms: 0.437283
+  type: 'test'
+  ...
+# Subtest: 7 of 30 complete kalenderdagen, ander aantal wordt niet stilzwijgend 30
+ok 323 - 7 of 30 complete kalenderdagen, ander aantal wordt niet stilzwijgend 30
+  ---
+  duration_ms: 0.629245
+  type: 'test'
+  ...
+# Subtest: operationele boekhouding sluit exact op totale besparing, zonder dubbele winst
+ok 324 - operationele boekhouding sluit exact op totale besparing, zonder dubbele winst
+  ---
+  duration_ms: 0.507412
+  type: 'test'
+  ...
+# Subtest: goedkoop netladen wordt als aparte kostenpost meegenomen, ook bij negatieve prijzen
+ok 325 - goedkoop netladen wordt als aparte kostenpost meegenomen, ook bij negatieve prijzen
+  ---
+  duration_ms: 0.149614
+  type: 'test'
+  ...
+# Subtest: zonder historie geen financieel resultaat, geen terugverdientijd
+ok 326 - zonder historie geen financieel resultaat, geen terugverdientijd
+  ---
+  duration_ms: 0.369339
+  type: 'test'
+  ...
+# Subtest: 30 dagen met volledige dekking: expliciete slijtage, hypothese en terugverdientijd
+ok 327 - 30 dagen met volledige dekking: expliciete slijtage, hypothese en terugverdientijd
+  ---
+  duration_ms: 1.554728
+  type: 'test'
+  ...
+# Subtest: 7 dagen geeft nooit een jaarschatting, ook niet als uren compleet zijn
+ok 328 - 7 dagen geeft nooit een jaarschatting, ook niet als uren compleet zijn
+  ---
+  duration_ms: 0.465771
+  type: 'test'
+  ...
+# Subtest: te weinig complete dagen blokkeert terugverdientijd bij 30-dagenvenster
+ok 329 - te weinig complete dagen blokkeert terugverdientijd bij 30-dagenvenster
+  ---
+  duration_ms: 2.31374
+  type: 'test'
+  ...
+# Subtest: geen aanschafprijs of slijtagekosten is onbekend, niet automatisch nul
+ok 330 - geen aanschafprijs of slijtagekosten is onbekend, niet automatisch nul
+  ---
+  duration_ms: 1.50408
+  type: 'test'
+  ...
+# Subtest: 5, 10 en 15 kWh naast elkaar: meer capaciteit is niet altijd financieel beter
+ok 331 - 5, 10 en 15 kWh naast elkaar: meer capaciteit is niet altijd financieel beter
+  ---
+  duration_ms: 3.488353
+  type: 'test'
+  ...
+# Subtest: financiële kaart geeft waarden en parameters, maar geen gefingeerde aanschafprijs
+ok 332 - financiële kaart geeft waarden en parameters, maar geen gefingeerde aanschafprijs
+  ---
+  duration_ms: 83.021924
+  type: 'test'
+  ...
+# Subtest: geen nieuwe service calls; 10 kWh HA-gegevens blijven onaangeraakt
+ok 333 - geen nieuwe service calls; 10 kWh HA-gegevens blijven onaangeraakt
+  ---
+  duration_ms: 0.800676
+  type: 'test'
+  ...
+# Subtest: simulatie levert aparte invoerreeksen voor zon, net en ontladen, zonder fysiek laden te suggereren
+ok 334 - simulatie levert aparte invoerreeksen voor zon, net en ontladen, zonder fysiek laden te suggereren
+  ---
+  duration_ms: 8.770056
+  type: 'test'
+  ...
+# Subtest: dagselectie is begrensd, en uurselectie blijft binnen zichtbare dag
+ok 335 - dagselectie is begrensd, en uurselectie blijft binnen zichtbare dag
+  ---
+  duration_ms: 3.410623
+  type: 'test'
+  ...
+# Subtest: gaten in P1 worden expliciet grijs getoond, niet als nul of fictief laden
+ok 336 - gaten in P1 worden expliciet grijs getoond, niet als nul of fictief laden
+  ---
+  duration_ms: 2.974175
+  type: 'test'
+  ...
+# Subtest: grafiek kan een niet-geselecteerd uur aanklikbaar en via toetsenbord kiezen
+ok 337 - grafiek kan een niet-geselecteerd uur aanklikbaar en via toetsenbord kiezen
+  ---
+  duration_ms: 3.292876
+  type: 'test'
+  ...
+# Subtest: compacte Batterij 4.0 staat vóór oudere 10-kWh- en dagtotalen-modellen
+ok 338 - compacte Batterij 4.0 staat vóór oudere 10-kWh- en dagtotalen-modellen
+  ---
+  duration_ms: 18.04932
+  type: 'test'
+  ...
+# Subtest: geen nieuwe Home Assistant schrijfacties; grafieken gebruiken bestaande simulatiepunten
+ok 339 - geen nieuwe Home Assistant schrijfacties; grafieken gebruiken bestaande simulatiepunten
+  ---
+  duration_ms: 0.808488
+  type: 'test'
+  ...
+# Subtest: 30 kalenderdagen batterijhistorie is niet langer tot 400 uur afgekapt, inclusief DST
+ok 340 - 30 kalenderdagen batterijhistorie is niet langer tot 400 uur afgekapt, inclusief DST
+  ---
+  duration_ms: 3.926386
+  type: 'test'
+  ...
+# Subtest: HomeWizard-stijl: paars boven nul, groen onder nul en witte SOC-stippellijn in één grafiek
+ok 341 - HomeWizard-stijl: paars boven nul, groen onder nul en witte SOC-stippellijn in één grafiek
+  ---
+  duration_ms: 8.9871
+  type: 'test'
+  ...
+# Subtest: dag laat echte uurblokken zien en navigeert zonder de simulatiereeks te veranderen
+ok 342 - dag laat echte uurblokken zien en navigeert zonder de simulatiereeks te veranderen
+  ---
+  duration_ms: 1.920204
+  type: 'test'
+  ...
+# Subtest: week is 7 dagtotalen en maand maximaal 30 dagtotalen, nooit kunstmatige kwartieren
+ok 343 - week is 7 dagtotalen en maand maximaal 30 dagtotalen, nooit kunstmatige kwartieren
+  ---
+  duration_ms: 6.308893
+  type: 'test'
+  ...
+# Subtest: meetgaten: geen nulwaarde uitgevonden en SOC-lijn wordt onderbroken
+ok 344 - meetgaten: geen nulwaarde uitgevonden en SOC-lijn wordt onderbroken
+  ---
+  duration_ms: 9.828983
+  type: 'test'
+  ...
+# Subtest: week/maand bereikbaar; dagdrilldown gebruikt bestaande uurselectie en schrijft niets naar Home Assistant
+ok 345 - week/maand bereikbaar; dagdrilldown gebruikt bestaande uurselectie en schrijft niets naar Home Assistant
+  ---
+  duration_ms: 9.734799
+  type: 'test'
+  ...
+# Subtest: zomer- en wintertijd gebruiken de echte lokale daglengte zonder meetgaten
+ok 346 - zomer- en wintertijd gebruiken de echte lokale daglengte zonder meetgaten
+  ---
+  duration_ms: 2.41294
+  type: 'test'
+  ...
+# Subtest: coverage rekent alleen echte complete P1-data, prijzen worden apart gemeld
+ok 347 - coverage rekent alleen echte complete P1-data, prijzen worden apart gemeld
+  ---
+  duration_ms: 3.771456
+  type: 'test'
+  ...
+# Subtest: 5-minutencontrole vereist P1-afname én teruglevering op hetzelfde interval
+ok 348 - 5-minutencontrole vereist P1-afname én teruglevering op hetzelfde interval
+  ---
+  duration_ms: 0.525176
+  type: 'test'
+  ...
+# Subtest: geen resultaten worden gepresenteerd als bestaand jaarbewijs
+ok 349 - geen resultaten worden gepresenteerd als bestaand jaarbewijs
+  ---
+  duration_ms: 0.224144
+  type: 'test'
+  ...
+# Subtest: de controle is alleen-lezen, expliciet en loopt niet automatisch bij kaart-render
+ok 350 - de controle is alleen-lezen, expliciet en loopt niet automatisch bij kaart-render
+  ---
+  duration_ms: 2.235814
+  type: 'test'
+  ...
+# Subtest: individuele recorderfout laat andere steekproef staan
+ok 351 - individuele recorderfout laat andere steekproef staan
+  ---
+  duration_ms: 0.280961
+  type: 'test'
+  ...
+# Subtest: v1.20: 24 echte toekomstige uurprijzen en goedkoopste vensters, geen verzonnen uur
+ok 352 - v1.20: 24 echte toekomstige uurprijzen en goedkoopste vensters, geen verzonnen uur
+  ---
+  duration_ms: 1.434391
+  type: 'test'
+  ...
+# Subtest: onvolledig prijsschema blijft zichtbaar als onvolledig, nooit aangevuld met schatprijzen
+ok 353 - onvolledig prijsschema blijft zichtbaar als onvolledig, nooit aangevuld met schatprijzen
+  ---
+  duration_ms: 4.589948
+  type: 'test'
+  ...
+# Subtest: alleen-zonmodus selecteert prijsuren, maar produceert geen fictieve netto lading of SOC
+ok 354 - alleen-zonmodus selecteert prijsuren, maar produceert geen fictieve netto lading of SOC
+  ---
+  duration_ms: 4.500681
+  type: 'test'
+  ...
+# Subtest: slimme modus toont een uitsluitend hypothetische SOC-vulling en waarschuwt expliciet
+ok 355 - slimme modus toont een uitsluitend hypothetische SOC-vulling en waarschuwt expliciet
+  ---
+  duration_ms: 4.118556
+  type: 'test'
+  ...
+# Subtest: ontbrekende forecast leidt niet tot een grafiek met uitgevonden informatie
+ok 356 - ontbrekende forecast leidt niet tot een grafiek met uitgevonden informatie
+  ---
+  duration_ms: 0.216905
+  type: 'test'
+  ...
+# Subtest: tabs en mobiele layout houden historie/rendement bereikbaar
+ok 357 - tabs en mobiele layout houden historie/rendement bereikbaar
+  ---
+  duration_ms: 1.123531
+  type: 'test'
+  ...
+# Subtest: v1.45.0 correct geregistreerd en mobiel component-CSS aanwezig
+ok 358 - v1.45.0 correct geregistreerd en mobiel component-CSS aanwezig
+  ---
+  duration_ms: 0.555605
+  type: 'test'
+  ...
+# Subtest: prognose toont uitsluitend beschikbare prijzen en interactieve uurdetails
+ok 359 - prognose toont uitsluitend beschikbare prijzen en interactieve uurdetails
+  ---
+  duration_ms: 6.754766
+  type: 'test'
+  ...
+# Subtest: alleen zonneladen toont geen hypothetisch netlaadvlak of SOC
+ok 360 - alleen zonneladen toont geen hypothetisch netlaadvlak of SOC
+  ---
+  duration_ms: 3.873763
+  type: 'test'
+  ...
+# Subtest: historie scheidt echt gemodelleerde PV- en ontlaadwaarden in balken
+ok 361 - historie scheidt echt gemodelleerde PV- en ontlaadwaarden in balken
+  ---
+  duration_ms: 4.791717
+  type: 'test'
+  ...
+# Subtest: financiële capaciteitsvergelijking gebruikt de drie gesimuleerde profielen
+ok 362 - financiële capaciteitsvergelijking gebruikt de drie gesimuleerde profielen
+  ---
+  duration_ms: 2.348599
+  type: 'test'
+  ...
+# Subtest: grafiekselectors mogen Home Assistant of Alfen niet rechtstreeks aansturen
+ok 363 - grafiekselectors mogen Home Assistant of Alfen niet rechtstreeks aansturen
+  ---
+  duration_ms: 0.518593
+  type: 'test'
+  ...
+# Subtest: v1.45.0 behoudt stabiliteitsfix zonder Cupra-state te verwijderen
+ok 364 - v1.45.0 behoudt stabiliteitsfix zonder Cupra-state te verwijderen
+  ---
+  duration_ms: 1.109142
+  type: 'test'
+  ...
+# Subtest: stabiele paneel-identiteit bij her-render en wisselende waarden
+ok 365 - stabiele paneel-identiteit bij her-render en wisselende waarden
+  ---
+  duration_ms: 0.290506
+  type: 'test'
+  ...
+# Subtest: verschillende tabbladen en herhaalde samenvattingen krijgen eigen sleutels
+ok 366 - verschillende tabbladen en herhaalde samenvattingen krijgen eigen sleutels
+  ---
+  duration_ms: 0.178354
+  type: 'test'
+  ...
+# Subtest: kaart zonder echte browser-DOM blijft veilig voor bestaande Node-tests
+ok 367 - kaart zonder echte browser-DOM blijft veilig voor bestaande Node-tests
+  ---
+  duration_ms: 1.667781
+  type: 'test'
+  ...
+# Subtest: laadkostentekst toont het ingestelde effectieve rendement en rekent laadverlies mee
+ok 368 - laadkostentekst toont het ingestelde effectieve rendement en rekent laadverlies mee
+  ---
+  duration_ms: 8.286124
+  type: 'test'
+  ...
+# Subtest: sessiemediaan vereist standaard drie geschikte gemeten sessies
+ok 369 - sessiemediaan vereist standaard drie geschikte gemeten sessies
+  ---
+  duration_ms: 0.184691
+  type: 'test'
+  ...
+# Subtest: geschatte, korte, kleine en ongeldige sessies tellen niet mee
+ok 370 - geschatte, korte, kleine en ongeldige sessies tellen niet mee
+  ---
+  duration_ms: 0.175401
+  type: 'test'
+  ...
+# Subtest: even aantal sessies gebruikt het gemiddelde van de twee middelste vermogens
+ok 371 - even aantal sessies gebruikt het gemiddelde van de twee middelste vermogens
+  ---
+  duration_ms: 0.077868
+  type: 'test'
+  ...
+# Subtest: suggesties tonen Alfen eerst en de plannerbegrenzing, zonder automatische invoer
+ok 372 - suggesties tonen Alfen eerst en de plannerbegrenzing, zonder automatische invoer
+  ---
+  duration_ms: 0.894718
+  type: 'test'
+  ...
+# Subtest: huisbelasting 9000 W benoemt minder dan 6 A zonder een geldig plannerresultaat
+ok 373 - huisbelasting 9000 W benoemt minder dan 6 A zonder een geldig plannerresultaat
+  ---
+  duration_ms: 0.284047
+  type: 'test'
+  ...
+# Subtest: limietmelding werkt zonder tarieven, met ongeldige prijseenheid en bij verstreken vertrektijd
+ok 374 - limietmelding werkt zonder tarieven, met ongeldige prijseenheid en bij verstreken vertrektijd
+  ---
+  duration_ms: 0.427799
+  type: 'test'
+  ...
+# Subtest: onbekende huisbelasting meldt expliciet aanname 2000 W bij 7,2 kW
+ok 375 - onbekende huisbelasting meldt expliciet aanname 2000 W bij 7,2 kW
+  ---
+  duration_ms: 0.223577
+  type: 'test'
+  ...
+# Subtest: handmatige 3,7 kW is niet begrensd ondanks hogere vermogenssuggesties
+ok 376 - handmatige 3,7 kW is niet begrensd ondanks hogere vermogenssuggesties
+  ---
+  duration_ms: 0.276086
+  type: 'test'
+  ...
+# Subtest: een klik verandert uitsluitend het tijdelijke scenario en leest de actuele bron opnieuw
+ok 377 - een klik verandert uitsluitend het tijdelijke scenario en leest de actuele bron opnieuw
+  ---
+  duration_ms: 0.811825
+  type: 'test'
+  ...
+# Subtest: tijdvakken benoemen geen actieve laadtijd en behouden de plannerduur
+ok 378 - tijdvakken benoemen geen actieve laadtijd en behouden de plannerduur
+  ---
+  duration_ms: 6.548562
+  type: 'test'
+  ...
+# Subtest: kort deeluur blijft alleen een rekenvenster; geen verborgen minimumduur
+ok 379 - kort deeluur blijft alleen een rekenvenster; geen verborgen minimumduur
+  ---
+  duration_ms: 0.152394
+  type: 'test'
+  ...
+# Subtest: PR41 integratie: HACS-bundel matches de gegenereerde modulaire bronnen
+ok 380 - PR41 integratie: HACS-bundel matches de gegenereerde modulaire bronnen
+  ---
+  duration_ms: 41.561087
+  type: 'test'
+  ...
+# Subtest: PR41 integratie: historische veiligheids- en HACS-contracten blijven intact
+ok 381 - PR41 integratie: historische veiligheids- en HACS-contracten blijven intact
+  ---
+  duration_ms: 1.346142
+  type: 'test'
+  ...
+# Subtest: PR2 extractie: engine bestaat exact eenmaal in standalone bron en HACS-bundel
+ok 382 - PR2 extractie: engine bestaat exact eenmaal in standalone bron en HACS-bundel
+  ---
+  duration_ms: 3.248799
+  type: 'test'
+  ...
+# Subtest: kwaliteitscontrole waarde, echte nul, kW-conversie en ouderdom
+ok 383 - kwaliteitscontrole waarde, echte nul, kW-conversie en ouderdom
+  ---
+  duration_ms: 0.679144
+  type: 'test'
+  ...
+# Subtest: ontbrekende, negatieve, ongedateerde en ongeldige huiswaarden leiden tot aanname
+ok 384 - ontbrekende, negatieve, ongedateerde en ongeldige huiswaarden leiden tot aanname
+  ---
+  duration_ms: 0.32354
+  type: 'test'
+  ...
+# Subtest: laadscherm toont meetstatus, fallback en Alfenveiligheid zonder laden te starten
+ok 385 - laadscherm toont meetstatus, fallback en Alfenveiligheid zonder laden te starten
+  ---
+  duration_ms: 8.020995
+  type: 'test'
+  ...
+# Subtest: geklikte Alfenkeuze controleert sensorversheid opnieuw; handmatige invoer blijft leidend
+ok 386 - geklikte Alfenkeuze controleert sensorversheid opnieuw; handmatige invoer blijft leidend
+  ---
+  duration_ms: 0.633954
+  type: 'test'
+  ...
+# Subtest: pariteit UI-limiet en eh17Plan over 20.160 grensgevallen
+ok 387 - pariteit UI-limiet en eh17Plan over 20.160 grensgevallen
+  ---
+  duration_ms: 51.139833
+  type: 'test'
+  ...
+# Subtest: v1.25.0 historical publish workflow remains pinned to its published release
+ok 388 - v1.25.0 historical publish workflow remains pinned to its published release
+  ---
+  duration_ms: 1.3182
+  type: 'test'
+  ...
+# Subtest: v1.25.0 release prep: no automatic tag or release after merge
+ok 389 - v1.25.0 release prep: no automatic tag or release after merge
+  ---
+  duration_ms: 0.233066
+  type: 'test'
+  ...
+# Subtest: v1.25.0 release prep: required compatibility, validation and live warnings
+ok 390 - v1.25.0 release prep: required compatibility, validation and live warnings
+  ---
+  duration_ms: 0.090024
+  type: 'test'
+  ...
+# Subtest: v1.26 RC: JS parses and built bundle ends with identical source fragment
+ok 391 - v1.26 RC: JS parses and built bundle ends with identical source fragment
+  ---
+  duration_ms: 10.52858
+  type: 'test'
+  ...
+# Subtest: v1.26 RC: four navigation destinations and preserved insight pages
+ok 392 - v1.26 RC: four navigation destinations and preserved insight pages
+  ---
+  duration_ms: 0.182007
+  type: 'test'
+  ...
+# Subtest: v1.26 RC: legacy meter controls remain discoverable and stateful
+ok 393 - v1.26 RC: legacy meter controls remain discoverable and stateful
+  ---
+  duration_ms: 0.67276
+  type: 'test'
+  ...
+# Subtest: v1.26 RC: no new HA writes, storage or charging logic
+ok 394 - v1.26 RC: no new HA writes, storage or charging logic
+  ---
+  duration_ms: 0.229112
+  type: 'test'
+  ...
+# Subtest: v1.27 build: Live Cockpit-fragment staat vóór de EnergieRegisseur, die het laatste fragment blijft
+ok 395 - v1.27 build: Live Cockpit-fragment staat vóór de EnergieRegisseur, die het laatste fragment blijft
+  ---
+  duration_ms: 2.648174
+  type: 'test'
+  ...
+# Subtest: v1.27 fragment: geen nieuwe globals behalve EhLiveCockpit; modules in een lokale scope
+ok 396 - v1.27 fragment: geen nieuwe globals behalve EhLiveCockpit; modules in een lokale scope
+  ---
+  duration_ms: 3.231886
+  type: 'test'
+  ...
+# Subtest: v1.27 schakelaar: standaard UIT; alleen exact live_cockpit: true activeert de nieuwe Home
+ok 397 - v1.27 schakelaar: standaard UIT; alleen exact live_cockpit: true activeert de nieuwe Home
+  ---
+  duration_ms: 1.133978
+  type: 'test'
+  ...
+# Subtest: v1.27 configuratie: zelfde entiteitssleutels als de productiekaart; eigen sleutels met prefix live_cockpit_
+ok 398 - v1.27 configuratie: zelfde entiteitssleutels als de productiekaart; eigen sleutels met prefix live_cockpit_
+  ---
+  duration_ms: 2.093451
+  type: 'test'
+  ...
+# Subtest: v1.27 datalogica (PVE-04 RC2) ongewijzigd beschikbaar: route-TTL, asynchrone keten, netpresentatie, voorlopig beleid
+ok 399 - v1.27 datalogica (PVE-04 RC2) ongewijzigd beschikbaar: route-TTL, asynchrone keten, netpresentatie, voorlopig beleid
+  ---
+  duration_ms: 2.79855
+  type: 'test'
+  ...
+# Subtest: v1.27 veiligheid: geen servicecalls, opslag, netwerk of apparaatbediening in de Live Cockpit; callWS alleen resolve_media
+ok 400 - v1.27 veiligheid: geen servicecalls, opslag, netwerk of apparaatbediening in de Live Cockpit; callWS alleen resolve_media
+  ---
+  duration_ms: 1.487561
+  type: 'test'
+  ...
+# Subtest: v1.27 koppelingen: EnergieRegisseur overgeslagen bij actieve Live Cockpit; ontkoppelhaak in disconnectedCallback
+ok 401 - v1.27 koppelingen: EnergieRegisseur overgeslagen bij actieve Live Cockpit; ontkoppelhaak in disconnectedCallback
+  ---
+  duration_ms: 1.33871
+  type: 'test'
+  ...
+# Subtest: v1.27 integratiefixes in master.js zijn aanwezig en beperkt
+ok 402 - v1.27 integratiefixes in master.js zijn aanwezig en beperkt
+  ---
+  duration_ms: 0.117163
+  type: 'test'
+  ...
+# Subtest: v1.27.0: historical published release identity remains pinned
+ok 403 - v1.27.0: historical published release identity remains pinned
+  ---
+  duration_ms: 1.551147
+  type: 'test'
+  ...
+# Subtest: v1.27.0: release workflow manual on main with an explicit confirmation; no auto-publish
+ok 404 - v1.27.0: release workflow manual on main with an explicit confirmation; no auto-publish
+  ---
+  duration_ms: 0.197336
+  type: 'test'
+  ...
+# Subtest: v1.27.0: build, two TZs, Chromium and WebKit Live Cockpit must pass before publish
+ok 405 - v1.27.0: build, two TZs, Chromium and WebKit Live Cockpit must pass before publish
+  ---
+  duration_ms: 0.095988
+  type: 'test'
+  ...
+# Subtest: dagtotaal: alle uren sinds lokale middernacht + live deel ⇒ complete en exact het verschil van de teller
+ok 406 - dagtotaal: alle uren sinds lokale middernacht + live deel ⇒ complete en exact het verschil van de teller
+  ---
+  duration_ms: 1.290094
+  type: 'test'
+  ...
+# Subtest: dagtotaal: ontbrekend meetuur (middenin of aan het begin van de dag) ⇒ partial (ondergrens), nooit complete
+ok 407 - dagtotaal: ontbrekend meetuur (middenin of aan het begin van de dag) ⇒ partial (ondergrens), nooit complete
+  ---
+  duration_ms: 0.416903
+  type: 'test'
+  ...
+# Subtest: dagtotaal: tellerreset of onmogelijke uurwaarde ⇒ partial en niet meegeteld; negatieve waarde nooit stilzwijgend nul als "volledig"
+ok 408 - dagtotaal: tellerreset of onmogelijke uurwaarde ⇒ partial en niet meegeteld; negatieve waarde nooit stilzwijgend nul als "volledig"
+  ---
+  duration_ms: 0.201797
+  type: 'test'
+  ...
+# Subtest: dagtotaal: live deel ontbreekt, is verouderd, heeft een onbekende eenheid of een reset ⇒ partial
+ok 409 - dagtotaal: live deel ontbreekt, is verouderd, heeft een onbekende eenheid of een reset ⇒ partial
+  ---
+  duration_ms: 1.201519
+  type: 'test'
+  ...
+# Subtest: dagtotaal: nul is een geldige waarde; ontbrekende statistieken zijn "missing", niet 0
+ok 410 - dagtotaal: nul is een geldige waarde; ontbrekende statistieken zijn "missing", niet 0
+  ---
+  duration_ms: 0.370898
+  type: 'test'
+  ...
+# Subtest: dagtotaal vlak na middernacht (geen voltooide uren): alleen live deel ten opzichte van de stand om middernacht
+ok 411 - dagtotaal vlak na middernacht (geen voltooide uren): alleen live deel ten opzichte van de stand om middernacht
+  ---
+  duration_ms: 0.16569
+  type: 'test'
+  ...
+# Subtest: dagtotaal en zomertijd (23 uur) / wintertijd (25 uur): uren zijn echte tijdstippen
+ok 412 - dagtotaal en zomertijd (23 uur) / wintertijd (25 uur): uren zijn echte tijdstippen
+  ---
+  duration_ms: 0.253687
+  type: 'test'
+  ...
+# Subtest: dagtotaal in UTC: zelfde logica, geen aanname over Amsterdam
+ok 413 - dagtotaal in UTC: zelfde logica, geen aanname over Amsterdam
+  ---
+  duration_ms: 0.108427
+  type: 'test'
+  ...
+# Subtest: dagtotalen: huis = afname − teruglevering + opwek − laden alleen als alle vier volledig zijn; anders "onvolledig"; inconsistent ⇒ onvolledig
+ok 414 - dagtotalen: huis = afname − teruglevering + opwek − laden alleen als alle vier volledig zijn; anders "onvolledig"; inconsistent ⇒ onvolledig
+  ---
+  duration_ms: 0.952065
+  type: 'test'
+  ...
+# Subtest: opwek: dagsensor alleen vandaag bijgewerkt, ≥ 0 en in kWh/Wh; anders val terug op statistieken (partial) of niets
+ok 415 - opwek: dagsensor alleen vandaag bijgewerkt, ≥ 0 en in kWh/Wh; anders val terug op statistieken (partial) of niets
+  ---
+  duration_ms: 0.415438
+  type: 'test'
+  ...
+# Subtest: kosten: alleen een bedrag in euro dat vandaag is bijgewerkt (geen cent/onbekende eenheid, geen verouderde waarde, onbekend ≠ 0)
+ok 416 - kosten: alleen een bedrag in euro dat vandaag is bijgewerkt (geen cent/onbekende eenheid, geen verouderde waarde, onbekend ≠ 0)
+  ---
+  duration_ms: 0.226601
+  type: 'test'
+  ...
+# Subtest: sessie: lopende sessie ⇒ kWh sinds de gemeten sessiestart (teller-verschil), niet de dagteller
+ok 417 - sessie: lopende sessie ⇒ kWh sinds de gemeten sessiestart (teller-verschil), niet de dagteller
+  ---
+  duration_ms: 1.36809
+  type: 'test'
+  ...
+# Subtest: sessie: pauze ≤ 45 min en hervatten blijft dezelfde sessie; pauze van 60 min start een nieuwe sessie
+ok 418 - sessie: pauze ≤ 45 min en hervatten blijft dezelfde sessie; pauze van 60 min start een nieuwe sessie
+  ---
+  duration_ms: 0.923031
+  type: 'test'
+  ...
+# Subtest: sessie: schaarse change-only historie met 90 minuten meetgat geeft geen bevestigd totaal
+ok 419 - sessie: schaarse change-only historie met 90 minuten meetgat geeft geen bevestigd totaal
+  ---
+  duration_ms: 0.514138
+  type: 'test'
+  ...
+# Subtest: sessie: stijgende meetinterval tot 45 minuten blijft toegestaan, daarboven is de grens onzeker
+ok 420 - sessie: stijgende meetinterval tot 45 minuten blijft toegestaan, daarboven is de grens onzeker
+  ---
+  duration_ms: 0.146489
+  type: 'test'
+  ...
+# Subtest: sessie: na een onzeker meetgat en aantoonbare lange stilstand wordt een nieuwe sessie weer beschikbaar
+ok 421 - sessie: na een onzeker meetgat en aantoonbare lange stilstand wordt een nieuwe sessie weer beschikbaar
+  ---
+  duration_ms: 0.081963
+  type: 'test'
+  ...
+# Subtest: sessie: nieuwe sessie na een eerdere sessie telt alleen de nieuwe
+ok 422 - sessie: nieuwe sessie na een eerdere sessie telt alleen de nieuwe
+  ---
+  duration_ms: 1.063621
+  type: 'test'
+  ...
+# Subtest: sessie over middernacht: de start vóór middernacht telt mee (venster 36 uur, geen dagrand)
+ok 423 - sessie over middernacht: de start vóór middernacht telt mee (venster 36 uur, geen dagrand)
+  ---
+  duration_ms: 0.506144
+  type: 'test'
+  ...
+# Subtest: sessie: verouderde of ontbrekende gegevens ⇒ niet beschikbaar (nooit een schatting)
+ok 424 - sessie: verouderde of ontbrekende gegevens ⇒ niet beschikbaar (nooit een schatting)
+  ---
+  duration_ms: 0.513279
+  type: 'test'
+  ...
+# Subtest: sessie: laden gestopt (> 45 min geleden) ⇒ geen actieve sessie
+ok 425 - sessie: laden gestopt (> 45 min geleden) ⇒ geen actieve sessie
+  ---
+  duration_ms: 0.390433
+  type: 'test'
+  ...
+# Subtest: sessie: tellerreset tijdens de sessie ⇒ niet beschikbaar; reset lang vóór de sessie ⇒ gewoon beschikbaar
+ok 426 - sessie: tellerreset tijdens de sessie ⇒ niet beschikbaar; reset lang vóór de sessie ⇒ gewoon beschikbaar
+  ---
+  duration_ms: 1.616118
+  type: 'test'
+  ...
+# Subtest: sessie: geschiedenis begint midden in de sessie of bevat een meetgat ⇒ niet beschikbaar
+ok 427 - sessie: geschiedenis begint midden in de sessie of bevat een meetgat ⇒ niet beschikbaar
+  ---
+  duration_ms: 0.336856
+  type: 'test'
+  ...
+# Subtest: kwartieren: 96 op een normale dag, 92 bij zomertijd en 100 bij wintertijd (echte tijdstempels)
+ok 428 - kwartieren: 96 op een normale dag, 92 bij zomertijd en 100 bij wintertijd (echte tijdstempels)
+  ---
+  duration_ms: 1.108307
+  type: 'test'
+  ...
+# Subtest: kwartieren: ontbrekende kwartieren blijven leeg, andere dagen en ongeldige waarden worden genegeerd, dubbele/ongesorteerde invoer is veilig
+ok 429 - kwartieren: ontbrekende kwartieren blijven leeg, andere dagen en ongeldige waarden worden genegeerd, dubbele/ongesorteerde invoer is veilig
+  ---
+  duration_ms: 0.531505
+  type: 'test'
+  ...
+# Subtest: kwartieren: morgen wordt toegevoegd zodra echte prijzen beschikbaar zijn, gaten blijven leeg
+ok 430 - kwartieren: morgen wordt toegevoegd zodra echte prijzen beschikbaar zijn, gaten blijven leeg
+  ---
+  duration_ms: 0.932773
+  type: 'test'
+  ...
+# Subtest: kwartieren: vandaag plus morgen telt echte DST-kwartieren en sluit overmorgen uit
+ok 431 - kwartieren: vandaag plus morgen telt echte DST-kwartieren en sluit overmorgen uit
+  ---
+  duration_ms: 1.606343
+  type: 'test'
+  ...
+# Subtest: kwartieren: negatieve prijzen krijgen een nulbasislijn en hangen eronder; het huidige kwartier is gemarkeerd
+ok 432 - kwartieren: negatieve prijzen krijgen een nulbasislijn en hangen eronder; het huidige kwartier is gemarkeerd
+  ---
+  duration_ms: 0.7369
+  type: 'test'
+  ...
+# Subtest: kwartiergrafiek: viewBox en staafjes volgen het werkelijke aantal kwartieren; een gewijzigde prijs wijzigt de handtekening (zelfde lengte)
+ok 433 - kwartiergrafiek: viewBox en staafjes volgen het werkelijke aantal kwartieren; een gewijzigde prijs wijzigt de handtekening (zelfde lengte)
+  ---
+  duration_ms: 1.537557
+  type: 'test'
+  ...
+# Subtest: dagregels: vier vormen naar schermbreedte; altijd de belangrijkste gegevens, nooit stilzwijgend verborgen
+ok 434 - dagregels: vier vormen naar schermbreedte; altijd de belangrijkste gegevens, nooit stilzwijgend verborgen
+  ---
+  duration_ms: 11.49674
+  type: 'test'
+  ...
+# Subtest: dagregels (partial/incomplete/missing) per vorm
+ok 435 - dagregels (partial/incomplete/missing) per vorm
+  ---
+  duration_ms: 0.531033
+  type: 'test'
+  ...
+# Subtest: HA-planning: met SOC-doel dezelfde N goedkoopste kwartieren, inclusief huidig kwartier en negatieve prijs
+ok 436 - HA-planning: met SOC-doel dezelfde N goedkoopste kwartieren, inclusief huidig kwartier en negatieve prijs
+  ---
+  duration_ms: 1.441516
+  type: 'test'
+  ...
+# Subtest: HA-planning: alle drie grensstrategieën gebruiken de bestaande prijsgrens, ook exact op de grens
+ok 437 - HA-planning: alle drie grensstrategieën gebruiken de bestaande prijsgrens, ook exact op de grens
+  ---
+  duration_ms: 0.471391
+  type: 'test'
+  ...
+# Subtest: HA-planning: zonder SOC-doel 25 procent per lokale dag en minstens één kwartier per dag
+ok 438 - HA-planning: zonder SOC-doel 25 procent per lokale dag en minstens één kwartier per dag
+  ---
+  duration_ms: 0.350332
+  type: 'test'
+  ...
+# Subtest: HA-planning: tot vertrek en maximaal 36 uur, geen verlopen of ongeldige kwartieren
+ok 439 - HA-planning: tot vertrek en maximaal 36 uur, geen verlopen of ongeldige kwartieren
+  ---
+  duration_ms: 0.195438
+  type: 'test'
+  ...
+# Subtest: HA-planning: onbekende helpers zijn geen nul; geldige nul benodigde kwartieren selecteert niets
+ok 440 - HA-planning: onbekende helpers zijn geen nul; geldige nul benodigde kwartieren selecteert niets
+  ---
+  duration_ms: 0.166868
+  type: 'test'
+  ...
+# Subtest: HA-planning: helpers veranderen selectie zonder nieuwe prijzen; gelijke prijzen behouden tijdvolgorde
+ok 441 - HA-planning: helpers veranderen selectie zonder nieuwe prijzen; gelijke prijzen behouden tijdvolgorde
+  ---
+  duration_ms: 0.189348
+  type: 'test'
+  ...
+# Subtest: Net-pagina: synchrone afname ⇒ bevestigde richting, zelfde waarde en label als de Home-tegel
+ok 442 - Net-pagina: synchrone afname ⇒ bevestigde richting, zelfde waarde en label als de Home-tegel
+  ---
+  duration_ms: 2.697835
+  type: 'test'
+  ...
+# Subtest: Net-pagina: teruglevering ⇒ minteken alleen bij bevestigde richting; ruwe P1 ondertekend in de diagnose
+ok 443 - Net-pagina: teruglevering ⇒ minteken alleen bij bevestigde richting; ruwe P1 ondertekend in de diagnose
+  ---
+  duration_ms: 0.540982
+  type: 'test'
+  ...
+# Subtest: Net-pagina: niet-synchrone meetketen ⇒ absolute P1 zonder teken, "richting niet bevestigd"
+ok 444 - Net-pagina: niet-synchrone meetketen ⇒ absolute P1 zonder teken, "richting niet bevestigd"
+  ---
+  duration_ms: 0.703179
+  type: 'test'
+  ...
+# Subtest: Net-pagina: kritieke tegenstrijdigheid ⇒ geen richting, rode toon, ruwe waarde alleen in diagnose
+ok 445 - Net-pagina: kritieke tegenstrijdigheid ⇒ geen richting, rode toon, ruwe waarde alleen in diagnose
+  ---
+  duration_ms: 0.357474
+  type: 'test'
+  ...
+# Subtest: Net-pagina: verouderde P1 ⇒ alleen de grootte (vertraagd) of een streepje, nooit een richting
+ok 446 - Net-pagina: verouderde P1 ⇒ alleen de grootte (vertraagd) of een streepje, nooit een richting
+  ---
+  duration_ms: 0.589227
+  type: 'test'
+  ...
+# Subtest: Net-pagina: 0 W ⇒ "0 W" zonder teken, in balans, geen bevestigde richting
+ok 447 - Net-pagina: 0 W ⇒ "0 W" zonder teken, in balans, geen bevestigde richting
+  ---
+  duration_ms: 1.083249
+  type: 'test'
+  ...
+# Subtest: Net-pagina: dode band volgt het vorige cockpitmodel (zelfde richting als de Home-tegel)
+ok 448 - Net-pagina: dode band volgt het vorige cockpitmodel (zelfde richting als de Home-tegel)
+  ---
+  duration_ms: 0.558558
+  type: 'test'
+  ...
+# Subtest: Net-pagina: de bron gebruikt netPresentation, niet langer tiles.net.value voor de hoofdweergave
+ok 449 - Net-pagina: de bron gebruikt netPresentation, niet langer tiles.net.value voor de hoofdweergave
+  ---
+  duration_ms: 0.189012
+  type: 'test'
+  ...
+# Subtest: current release: version, Lovelace catalogue, generated HACS bundle and immersive routing match
+ok 450 - current release: version, Lovelace catalogue, generated HACS bundle and immersive routing match
+  ---
+  duration_ms: 1.703692
+  type: 'test'
+  ...
+# Subtest: v1.28.0: release can only be published manually after validated main and exact approval
+ok 451 - v1.28.0: release can only be published manually after validated main and exact approval
+  ---
+  duration_ms: 0.199414
+  type: 'test'
+  ...
+# Subtest: v1.28.0: build, UTC/Amsterdam, existing browser suites, Chromium+WebKit immersive
+ok 452 - v1.28.0: build, UTC/Amsterdam, existing browser suites, Chromium+WebKit immersive
+  ---
+  duration_ms: 0.128933
+  type: 'test'
+  ...
+# Subtest: current release: version, Lovelace catalogue, generated HACS bundle and immersive routing match
+ok 453 - current release: version, Lovelace catalogue, generated HACS bundle and immersive routing match
+  ---
+  duration_ms: 1.941256
+  type: 'test'
+  ...
+# Subtest: v1.29.0: release can only be published manually after validated main and exact approval
+ok 454 - v1.29.0: release can only be published manually after validated main and exact approval
+  ---
+  duration_ms: 0.20485
+  type: 'test'
+  ...
+# Subtest: v1.29.0: build, UTC/Amsterdam, existing browser suites, Chromium+WebKit immersive
+ok 455 - v1.29.0: build, UTC/Amsterdam, existing browser suites, Chromium+WebKit immersive
+  ---
+  duration_ms: 0.180666
+  type: 'test'
+  ...
+# Subtest: v1.30.0: versie in source, HACS-bundel en catalogus gelijk
+ok 456 - v1.30.0: versie in source, HACS-bundel en catalogus gelijk
+  ---
+  duration_ms: 1.451458
+  type: 'test'
+  ...
+# Subtest: v1.30.0: publicatie uitsluitend handmatig vanaf main, validatie voor tag
+ok 457 - v1.30.0: publicatie uitsluitend handmatig vanaf main, validatie voor tag
+  ---
+  duration_ms: 0.190121
+  type: 'test'
+  ...
+# Subtest: v1.30.0: UTC, Amsterdam en Chromium/WebKit blijven verplichte controles
+ok 458 - v1.30.0: UTC, Amsterdam en Chromium/WebKit blijven verplichte controles
+  ---
+  duration_ms: 0.178372
+  type: 'test'
+  ...
+# Subtest: v1.31.0: bron, HACS-bundel en Lovelace-naam consistent
+ok 459 - v1.31.0: bron, HACS-bundel en Lovelace-naam consistent
+  ---
+  duration_ms: 1.380503
+  type: 'test'
+  ...
+# Subtest: v1.31.0: release alleen na handmatige main-validatie met bevestigingscode
+ok 460 - v1.31.0: release alleen na handmatige main-validatie met bevestigingscode
+  ---
+  duration_ms: 0.239622
+  type: 'test'
+  ...
+# Subtest: v1.31.0: regressies + expliciete thermostaatopt-in beschreven
+ok 461 - v1.31.0: regressies + expliciete thermostaatopt-in beschreven
+  ---
+  duration_ms: 0.131418
+  type: 'test'
+  ...
+# Subtest: v1.9.1 RC versie en bestaande custom card behouden
+ok 462 - v1.9.1 RC versie en bestaande custom card behouden
+  ---
+  duration_ms: 0.657535
+  type: 'test'
+  ...
+# Subtest: Slim selecteert goedkope volledige uren; Direct selecteert chronologisch
+ok 463 - Slim selecteert goedkope volledige uren; Direct selecteert chronologisch
+  ---
+  duration_ms: 0.446564
+  type: 'test'
+  ...
+# Subtest: Huidig deeluur gebruikt alleen resterende tijd met bekend uurtarief
+ok 464 - Huidig deeluur gebruikt alleen resterende tijd met bekend uurtarief
+  ---
+  duration_ms: 0.229262
+  type: 'test'
+  ...
+# Subtest: 1x40 A reserve en huislast beperken theoretisch vermogen
+ok 465 - 1x40 A reserve en huislast beperken theoretisch vermogen
+  ---
+  duration_ms: 0.106353
+  type: 'test'
+  ...
+# Subtest: Vertrek om 06:30 benut een half uur meer dan vertrek om 06:00
+ok 466 - Vertrek om 06:30 benut een half uur meer dan vertrek om 06:00
+  ---
+  duration_ms: 0.183035
+  type: 'test'
+  ...
+# Subtest: Venster van 90 minuten begrenst beide deeluren en berekent netenergie en kosten
+ok 467 - Venster van 90 minuten begrenst beide deeluren en berekent netenergie en kosten
+  ---
+  duration_ms: 0.132295
+  type: 'test'
+  ...
+# Subtest: Kort deeluur respecteert laadbehoefte, negatieve tarieven en aansluitgrens
+ok 468 - Kort deeluur respecteert laadbehoefte, negatieve tarieven en aansluitgrens
+  ---
+  duration_ms: 0.906011
+  type: 'test'
+  ...
+# Subtest: Centprijzen en gemengde ongeldige tarieven geven een eenheidsmelding zonder deelplan
+ok 469 - Centprijzen en gemengde ongeldige tarieven geven een eenheidsmelding zonder deelplan
+  ---
+  duration_ms: 0.196685
+  type: 'test'
+  ...
+# Subtest: Tariefcontrole negeert prijzen buiten het laadvenster en behoudt nulprijzen
+ok 470 - Tariefcontrole negeert prijzen buiten het laadvenster en behoudt nulprijzen
+  ---
+  duration_ms: 0.180504
+  type: 'test'
+  ...
+# Subtest: Deeluur met zon gebruikt dezelfde vermogensgrens en rendement
+ok 471 - Deeluur met zon gebruikt dezelfde vermogensgrens en rendement
+  ---
+  duration_ms: 0.301902
+  type: 'test'
+  ...
+# Subtest: Zon vereist zonneforecast met voldoende 6A vermogen
+ok 472 - Zon vereist zonneforecast met voldoende 6A vermogen
+  ---
+  duration_ms: 0.126371
+  type: 'test'
+  ...
+# Subtest: Nulmeting-helper leest leeg; ongeldig formaat blokkeert
+ok 473 - Nulmeting-helper leest leeg; ongeldig formaat blokkeert
+  ---
+  duration_ms: 0.118184
+  type: 'test'
+  ...
+# Subtest: Reset zonder expliciete confirm start geen service
+ok 474 - Reset zonder expliciete confirm start geen service
+  ---
+  duration_ms: 0.452264
+  type: 'test'
+  ...
+# Subtest: Alleen JavaScript-frontend; geen laadservice aanroepen
+ok 475 - Alleen JavaScript-frontend; geen laadservice aanroepen
+  ---
+  duration_ms: 0.693505
+  type: 'test'
+  ...
+# Subtest: Meer toont systeemcontrole en verborgen reset, bij openen meterselectie
+ok 476 - Meer toont systeemcontrole en verborgen reset, bij openen meterselectie
+  ---
+  duration_ms: 1.275817
+  type: 'test'
+  ...
+# Subtest: Kosten toont een prognose zonder onbetrouwbaar volledig totaal
+ok 477 - Kosten toont een prognose zonder onbetrouwbaar volledig totaal
+  ---
+  duration_ms: 4.356338
+  type: 'test'
+  ...
+# Subtest: Laadpagina bevat scenariovergelijking en blijft een veilige simulatie
+ok 478 - Laadpagina bevat scenariovergelijking en blijft een veilige simulatie
+  ---
+  duration_ms: 2.200591
+  type: 'test'
+  ...
+# Subtest: Virtuele batterij 5/10/15 kWh knoppen reageren na render
+ok 479 - Virtuele batterij 5/10/15 kWh knoppen reageren na render
+  ---
+  duration_ms: 4.130109
+  type: 'test'
+  ...
+# Subtest: hotfix v1.7.1 behoudt bestaande gasmeter en koppelt gas vandaag
+ok 480 - hotfix v1.7.1 behoudt bestaande gasmeter en koppelt gas vandaag
+  ---
+  duration_ms: 3.463758
+  type: 'test'
+  ...
+# Subtest: homewizard water wordt eenduidig herkend en debiet naar L/min omgezet
+ok 481 - homewizard water wordt eenduidig herkend en debiet naar L/min omgezet
+  ---
+  duration_ms: 0.497124
+  type: 'test'
+  ...
+# Subtest: dagverbruik uit Recorder vereist beginstand en negeert teruggelopen teller
+ok 482 - dagverbruik uit Recorder vereist beginstand en negeert teruggelopen teller
+  ---
+  duration_ms: 0.670323
+  type: 'test'
+  ...
+# Subtest: ontbrekende Recorder-beginstand produceert geen verzonnen dagwaarde
+ok 483 - ontbrekende Recorder-beginstand produceert geen verzonnen dagwaarde
+  ---
+  duration_ms: 0.10797
+  type: 'test'
+  ...
+# Subtest: ambigue watermeter resulteert niet in een willekeurige keuze
+ok 484 - ambigue watermeter resulteert niet in een willekeurige keuze
+  ---
+  duration_ms: 0.669119
+  type: 'test'
+  ...
+# Subtest: handmatig gekoppelde watermeter behoudt prioriteit
+ok 485 - handmatig gekoppelde watermeter behoudt prioriteit
+  ---
+  duration_ms: 0.17288
+  type: 'test'
+  ...
+# Subtest: Meterbeheer herkent ook automatisch de watermeter voor een veilige nulmeting
+ok 486 - Meterbeheer herkent ook automatisch de watermeter voor een veilige nulmeting
+  ---
+  duration_ms: 2.171108
+  type: 'test'
+  ...
+# Subtest: v1.9.1 RC kaartnaam, basisconfiguratie en 6 navigatieschermen behouden
+ok 487 - v1.9.1 RC kaartnaam, basisconfiguratie en 6 navigatieschermen behouden
+  ---
+  duration_ms: 1.328003
+  type: 'test'
+  ...
+# Subtest: eenheden voor gas en elektriciteit strikt genormaliseerd
+ok 488 - eenheden voor gas en elektriciteit strikt genormaliseerd
+  ---
+  duration_ms: 0.220637
+  type: 'test'
+  ...
+# Subtest: gas Insights rekent stats in m3 zonder data te fabriceren
+ok 489 - gas Insights rekent stats in m3 zonder data te fabriceren
+  ---
+  duration_ms: 0.297889
+  type: 'test'
+  ...
+# Subtest: solar Insights berekent direct gebruik uit energie minus export
+ok 490 - solar Insights berekent direct gebruik uit energie minus export
+  ---
+  duration_ms: 0.288967
+  type: 'test'
+  ...
+# Subtest: watermeter is gepland en wordt niet als storing gemeld
+ok 491 - watermeter is gepland en wordt niet als storing gemeld
+  ---
+  duration_ms: 0.261152
+  type: 'test'
+  ...
+# Subtest: kosten geven voor contractstart geen gerealiseerde Zonneplan-kosten aan
+ok 492 - kosten geven voor contractstart geen gerealiseerde Zonneplan-kosten aan
+  ---
+  duration_ms: 3.001364
+  type: 'test'
+  ...
+# Subtest: Slim laden toont haalbaarheid en laat load balancing ongemoeid
+ok 493 - Slim laden toont haalbaarheid en laat load balancing ongemoeid
+  ---
+  duration_ms: 1.269731
+  type: 'test'
+  ...
+# Subtest: gas en zon zijn beschikbaar in Meer en bestaande reset blijft aanwezig
+ok 494 - gas en zon zijn beschikbaar in Meer en bestaande reset blijft aanwezig
+  ---
+  duration_ms: 2.170684
+  type: 'test'
+  ...
+# Subtest: grafiek toont alleen aanwezige meetpunten, correcte ontbrekende-historie melding
+ok 495 - grafiek toont alleen aanwezige meetpunten, correcte ontbrekende-historie melding
+  ---
+  duration_ms: 0.530662
+  type: 'test'
+  ...
+# Subtest: geen nieuw gevaarlijk Home Assistant schrijfgedrag geïntroduceerd
+ok 496 - geen nieuw gevaarlijk Home Assistant schrijfgedrag geïntroduceerd
+  ---
+  duration_ms: 0.910033
+  type: 'test'
+  ...
+# Subtest: 40 kWh kan over meerdere volledige uren gepland worden met negatieve tarieven
+ok 497 - 40 kWh kan over meerdere volledige uren gepland worden met negatieve tarieven
+  ---
+  duration_ms: 0.438035
+  type: 'test'
+  ...
+# Subtest: zomer-/wintertijd moet twee verschillende absolute uren kunnen onderscheiden
+ok 498 - zomer-/wintertijd moet twee verschillende absolute uren kunnen onderscheiden
+  ---
+  duration_ms: 0.114002
+  type: 'test'
+  ...
+# Subtest: bestaande HACS kaart blijft intact na versie-update
+ok 499 - bestaande HACS kaart blijft intact na versie-update
+  ---
+  duration_ms: 1.048947
+  type: 'test'
+  ...
+# Subtest: mobiele werkbalk is alleen-lezen en compact standaard
+ok 500 - mobiele werkbalk is alleen-lezen en compact standaard
+  ---
+  duration_ms: 4.039633
+  type: 'test'
+  ...
+# Subtest: compact/ruim wisselt, bewaart uitsluitend UI-voorkeur en behoudt pagina
+ok 501 - compact/ruim wisselt, bewaart uitsluitend UI-voorkeur en behoudt pagina
+  ---
+  duration_ms: 4.850063
+  type: 'test'
+  ...
+# Subtest: offline waarschuwing is conservatief: online netwerk is geen bewijs van HA live
+ok 502 - offline waarschuwing is conservatief: online netwerk is geen bewijs van HA live
+  ---
+  duration_ms: 0.122403
+  type: 'test'
+  ...
+# Subtest: navigatie blijft binnen zichtbare kaart en valt veilig terug
+ok 503 - navigatie blijft binnen zichtbare kaart en valt veilig terug
+  ---
+  duration_ms: 0.614709
+  type: 'test'
+  ...
+# Subtest: opt-out floating nav schakelt actieve observer direct weer uit
+ok 504 - opt-out floating nav schakelt actieve observer direct weer uit
+  ---
+  duration_ms: 1.275066
+  type: 'test'
+  ...
+# Subtest: model verschilt bij voldoende dagafname en teruglevering: 5 < 10 < 15
+ok 505 - model verschilt bij voldoende dagafname en teruglevering: 5 < 10 < 15
+  ---
+  duration_ms: 0.705015
+  type: 'test'
+  ...
+# Subtest: identiek resultaat bij lage teruglevering is expliciet vermeld
+ok 506 - identiek resultaat bij lage teruglevering is expliciet vermeld
+  ---
+  duration_ms: 3.767766
+  type: 'test'
+  ...
+# Subtest: scenario in vergelijking wijzigt waar data dat ondersteunt
+ok 507 - scenario in vergelijking wijzigt waar data dat ondersteunt
+  ---
+  duration_ms: 0.713937
+  type: 'test'
+  ...
+# Subtest: ontbrekende geschiedenis resulteert niet in verzonnen bedragen
+ok 508 - ontbrekende geschiedenis resulteert niet in verzonnen bedragen
+  ---
+  duration_ms: 0.321138
+  type: 'test'
+  ...
+# Subtest: bovenste 10kWh-tab blijft duidelijk gescheiden van vergelijkingsmodel
+ok 509 - bovenste 10kWh-tab blijft duidelijk gescheiden van vergelijkingsmodel
+  ---
+  duration_ms: 1.841742
+  type: 'test'
+  ...
+# Subtest: bestaande laadsturing niet aangepast
+ok 510 - bestaande laadsturing niet aangepast
+  ---
+  duration_ms: 0.644444
+  type: 'test'
+  ...
+# Subtest: PR2 baseline: is explicitly characterized historical engine, not normative
+ok 511 - PR2 baseline: is explicitly characterized historical engine, not normative
+  ---
+  duration_ms: 0.662413
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-five-normal
+ok 512 - PR2 pre-extraction golden replay: solar-five-normal
+  ---
+  duration_ms: 0.91331
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-missing-price-fallback
+ok 513 - PR2 pre-extraction golden replay: solar-missing-price-fallback
+  ---
+  duration_ms: 0.238508
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-gaps-reset
+ok 514 - PR2 pre-extraction golden replay: solar-gaps-reset
+  ---
+  duration_ms: 0.270093
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: smart-price-diff
+ok 515 - PR2 pre-extraction golden replay: smart-price-diff
+  ---
+  duration_ms: 0.263628
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: smart-price-missing
+ok 516 - PR2 pre-extraction golden replay: smart-price-missing
+  ---
+  duration_ms: 0.065467
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-custom-profile
+ok 517 - PR2 pre-extraction golden replay: solar-custom-profile
+  ---
+  duration_ms: 0.177664
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-onehour-import-export
+ok 518 - PR2 pre-extraction golden replay: solar-onehour-import-export
+  ---
+  duration_ms: 0.089426
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-short-hour
+ok 519 - PR2 pre-extraction golden replay: solar-short-hour
+  ---
+  duration_ms: 0.271655
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: smart-negative-export-tariff
+ok 520 - PR2 pre-extraction golden replay: smart-negative-export-tariff
+  ---
+  duration_ms: 0.248333
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-full-battery-physically-clipped
+ok 521 - PR2 pre-extraction golden replay: solar-full-battery-physically-clipped
+  ---
+  duration_ms: 0.141378
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-25-hour-dst-fall-input
+ok 522 - PR2 pre-extraction golden replay: solar-25-hour-dst-fall-input
+  ---
+  duration_ms: 0.172383
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-duration-capped-at-1_1-hour
+ok 523 - PR2 pre-extraction golden replay: solar-duration-capped-at-1_1-hour
+  ---
+  duration_ms: 0.488805
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-simultaneous-import-export-no-discharge
+ok 524 - PR2 pre-extraction golden replay: solar-simultaneous-import-export-no-discharge
+  ---
+  duration_ms: 0.098235
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden replay: solar-negative-market-price-discharging-cost
+ok 525 - PR2 pre-extraction golden replay: solar-negative-market-price-discharging-cost
+  ---
+  duration_ms: 0.052005
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden profile \#1
+ok 526 - PR2 pre-extraction golden profile \#1
+  ---
+  duration_ms: 0.067202
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden profile \#2
+ok 527 - PR2 pre-extraction golden profile \#2
+  ---
+  duration_ms: 0.028838
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden profile \#3
+ok 528 - PR2 pre-extraction golden profile \#3
+  ---
+  duration_ms: 0.033584
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden percentile \#1
+ok 529 - PR2 pre-extraction golden percentile \#1
+  ---
+  duration_ms: 0.036611
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden percentile \#2
+ok 530 - PR2 pre-extraction golden percentile \#2
+  ---
+  duration_ms: 0.023298
+  type: 'test'
+  ...
+# Subtest: PR2 pre-extraction golden percentile \#3
+ok 531 - PR2 pre-extraction golden percentile \#3
+  ---
+  duration_ms: 0.02695
+  type: 'test'
+  ...
+# Subtest: PR2: standalone import werkt zonder HA, browser globals of netwerk
+ok 532 - PR2: standalone import werkt zonder HA, browser globals of netwerk
+  ---
+  duration_ms: 1.423616
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-five-normal
+ok 533 - PR2: standalone/embedded/golden parity: solar-five-normal
+  ---
+  duration_ms: 1.831392
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-missing-price-fallback
+ok 534 - PR2: standalone/embedded/golden parity: solar-missing-price-fallback
+  ---
+  duration_ms: 0.265267
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-gaps-reset
+ok 535 - PR2: standalone/embedded/golden parity: solar-gaps-reset
+  ---
+  duration_ms: 0.394966
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: smart-price-diff
+ok 536 - PR2: standalone/embedded/golden parity: smart-price-diff
+  ---
+  duration_ms: 0.2801
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: smart-price-missing
+ok 537 - PR2: standalone/embedded/golden parity: smart-price-missing
+  ---
+  duration_ms: 0.071348
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-custom-profile
+ok 538 - PR2: standalone/embedded/golden parity: solar-custom-profile
+  ---
+  duration_ms: 0.226522
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-onehour-import-export
+ok 539 - PR2: standalone/embedded/golden parity: solar-onehour-import-export
+  ---
+  duration_ms: 0.125009
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-short-hour
+ok 540 - PR2: standalone/embedded/golden parity: solar-short-hour
+  ---
+  duration_ms: 0.235195
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: smart-negative-export-tariff
+ok 541 - PR2: standalone/embedded/golden parity: smart-negative-export-tariff
+  ---
+  duration_ms: 0.259914
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-full-battery-physically-clipped
+ok 542 - PR2: standalone/embedded/golden parity: solar-full-battery-physically-clipped
+  ---
+  duration_ms: 0.275222
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-25-hour-dst-fall-input
+ok 543 - PR2: standalone/embedded/golden parity: solar-25-hour-dst-fall-input
+  ---
+  duration_ms: 0.442224
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-duration-capped-at-1_1-hour
+ok 544 - PR2: standalone/embedded/golden parity: solar-duration-capped-at-1_1-hour
+  ---
+  duration_ms: 0.115515
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-simultaneous-import-export-no-discharge
+ok 545 - PR2: standalone/embedded/golden parity: solar-simultaneous-import-export-no-discharge
+  ---
+  duration_ms: 0.105788
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded/golden parity: solar-negative-market-price-discharging-cost
+ok 546 - PR2: standalone/embedded/golden parity: solar-negative-market-price-discharging-cost
+  ---
+  duration_ms: 0.106057
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded profile golden 0
+ok 547 - PR2: standalone/embedded profile golden 0
+  ---
+  duration_ms: 0.094008
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded profile golden 1
+ok 548 - PR2: standalone/embedded profile golden 1
+  ---
+  duration_ms: 0.038703
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded profile golden 2
+ok 549 - PR2: standalone/embedded profile golden 2
+  ---
+  duration_ms: 0.040706
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded percentile golden 0
+ok 550 - PR2: standalone/embedded percentile golden 0
+  ---
+  duration_ms: 0.050531
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded percentile golden 1
+ok 551 - PR2: standalone/embedded percentile golden 1
+  ---
+  duration_ms: 0.028716
+  type: 'test'
+  ...
+# Subtest: PR2: standalone/embedded percentile golden 2
+ok 552 - PR2: standalone/embedded percentile golden 2
+  ---
+  duration_ms: 0.03259
+  type: 'test'
+  ...
+# Subtest: PR2: de drie legacy API-symbolen bestaan eenmaal als functie in de kaart
+ok 553 - PR2: de drie legacy API-symbolen bestaan eenmaal als functie in de kaart
+  ---
+  duration_ms: 1.508111
+  type: 'test'
+  ...
+# Subtest: PR2: getal-parser behoudt exacte eh17N-semantiek op grensgevallen
+ok 554 - PR2: getal-parser behoudt exacte eh17N-semantiek op grensgevallen
+  ---
+  duration_ms: 1.282221
+  type: 'test'
+  ...
+# Subtest: PR2: export naar bestaande host-module behoudt oudere exports
+ok 555 - PR2: export naar bestaande host-module behoudt oudere exports
+  ---
+  duration_ms: 0.713942
+  type: 'test'
+  ...
+# Subtest: PR2: bevroren host-exports laten kaartregistratie en engine intact
+ok 556 - PR2: bevroren host-exports laten kaartregistratie en engine intact
+  ---
+  duration_ms: 10.60439
+  type: 'test'
+  ...
+# Subtest: PR1: source concatenation exactly reproduces deployed HACS JavaScript bytes
+ok 557 - PR1: source concatenation exactly reproduces deployed HACS JavaScript bytes
+  ---
+  duration_ms: 40.936478
+  type: 'test'
+  ...
+# Subtest: PR1: generated file remains valid JavaScript and retains the unchanged public custom element
+ok 558 - PR1: generated file remains valid JavaScript and retains the unchanged public custom element
+  ---
+  duration_ms: 28.78985
+  type: 'test'
+  ...
+# Subtest: PR1: changed HACS output is detected; --write deterministically restores it in isolated temp root
+ok 559 - PR1: changed HACS output is detected; --write deterministically restores it in isolated temp root
+  ---
+  duration_ms: 132.199823
+  type: 'test'
+  ...
+# Subtest: PR1: unlisted source modules fail closed instead of silently being excluded
+ok 560 - PR1: unlisted source modules fail closed instead of silently being excluded
+  ---
+  duration_ms: 27.731672
+  type: 'test'
+  ...
+# Subtest: PR1: deleted source module fails closed; no partial output
+ok 561 - PR1: deleted source module fails closed; no partial output
+  ---
+  duration_ms: 27.877244
+  type: 'test'
+  ...
+# Subtest: PR1: HACS package keeps the same entrypoint name; no build-time dependency
+ok 562 - PR1: HACS package keeps the same entrypoint name; no build-time dependency
+  ---
+  duration_ms: 0.693653
+  type: 'test'
+  ...
+# Subtest: PR1: hidden, non-JS and other unexpected entries fail closed
+ok 563 - PR1: hidden, non-JS and other unexpected entries fail closed
+  ---
+  duration_ms: 88.453158
+  type: 'test'
+  ...
+# Subtest: PR1: a non-existent --root fails gracefully, without a stack trace
+ok 564 - PR1: a non-existent --root fails gracefully, without a stack trace
+  ---
+  duration_ms: 25.698553
+  type: 'test'
+  ...
+# Subtest: PR1: failure message identifies first byte difference and does not mutate source or HACS artifact
+ok 565 - PR1: failure message identifies first byte difference and does not mutate source or HACS artifact
+  ---
+  duration_ms: 40.578673
+  type: 'test'
+  ...
+# Subtest: PR1: --write atomically replaces only the HACS output and cleans temporary file
+ok 566 - PR1: --write atomically replaces only the HACS output and cleans temporary file
+  ---
+  duration_ms: 39.862655
+  type: 'test'
+  ...
+# Subtest: PR1: git attributes explicitly pin HACS and fragment EOLs to LF
+ok 567 - PR1: git attributes explicitly pin HACS and fragment EOLs to LF
+  ---
+  duration_ms: 0.234086
+  type: 'test'
+  ...
+# Subtest: PR2: standalone engine manifest rejects missing or extra engine sources
+ok 568 - PR2: standalone engine manifest rejects missing or extra engine sources
+  ---
+  duration_ms: 51.405147
+  type: 'test'
+  ...
+# Subtest: PR2: invalid generated JavaScript is rejected BEFORE --write and leaves existing HACS intact
+ok 569 - PR2: invalid generated JavaScript is rejected BEFORE --write and leaves existing HACS intact
+  ---
+  duration_ms: 58.74455
+  type: 'test'
+  ...
+# Subtest: PR2: engine appears between battery inputs and chart in explicit build steps
+ok 570 - PR2: engine appears between battery inputs and chart in explicit build steps
+  ---
+  duration_ms: 0.288384
+  type: 'test'
+  ...
+# Subtest: PR3: characterization is pre-extraction evidence, not a normative model
+ok 571 - PR3: characterization is pre-extraction evidence, not a normative model
+  ---
+  duration_ms: 0.616988
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden empty-array
+ok 572 - PR3: pre-extraction evidence golden empty-array
+  ---
+  duration_ms: 0.613825
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden null-input
+ok 573 - PR3: pre-extraction evidence golden null-input
+  ---
+  duration_ms: 0.084794
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden single-priced-hour
+ok 574 - PR3: pre-extraction evidence golden single-priced-hour
+  ---
+  duration_ms: 0.282908
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden unsorted-gap-and-export
+ok 575 - PR3: pre-extraction evidence golden unsorted-gap-and-export
+  ---
+  duration_ms: 0.138583
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden duplicate-first-valid-wins
+ok 576 - PR3: pre-extraction evidence golden duplicate-first-valid-wins
+  ---
+  duration_ms: 0.076404
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden duplicate-first-invalid-wins
+ok 577 - PR3: pre-extraction evidence golden duplicate-first-invalid-wins
+  ---
+  duration_ms: 0.106516
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden bad-interval-and-unpriced
+ok 578 - PR3: pre-extraction evidence golden bad-interval-and-unpriced
+  ---
+  duration_ms: 0.090037
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden negative-import-no-reliable-coverage
+ok 579 - PR3: pre-extraction evidence golden negative-import-no-reliable-coverage
+  ---
+  duration_ms: 0.166682
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden missing-end-disables-span
+ok 580 - PR3: pre-extraction evidence golden missing-end-disables-span
+  ---
+  duration_ms: 0.357005
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden month-boundary
+ok 581 - PR3: pre-extraction evidence golden month-boundary
+  ---
+  duration_ms: 0.110608
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden dst-fall-25-distinct-utc-hours
+ok 582 - PR3: pre-extraction evidence golden dst-fall-25-distinct-utc-hours
+  ---
+  duration_ms: 0.081398
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden null-and-nonfinite-time-values
+ok 583 - PR3: pre-extraction evidence golden null-and-nonfinite-time-values
+  ---
+  duration_ms: 0.036914
+  type: 'test'
+  ...
+# Subtest: PR3: pre-extraction evidence golden sparse-years-no-annual-inference
+ok 584 - PR3: pre-extraction evidence golden sparse-years-no-annual-inference
+  ---
+  duration_ms: 0.032825
+  type: 'test'
+  ...
+# Subtest: PR3: pure engine is independently importable without Home Assistant or browser
+ok 585 - PR3: pure engine is independently importable without Home Assistant or browser
+  ---
+  duration_ms: 1.619744
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: empty-array
+ok 586 - PR3: standalone, HACS and pre-extraction goldens agree: empty-array
+  ---
+  duration_ms: 0.315319
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: null-input
+ok 587 - PR3: standalone, HACS and pre-extraction goldens agree: null-input
+  ---
+  duration_ms: 0.08401
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: single-priced-hour
+ok 588 - PR3: standalone, HACS and pre-extraction goldens agree: single-priced-hour
+  ---
+  duration_ms: 0.293926
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: unsorted-gap-and-export
+ok 589 - PR3: standalone, HACS and pre-extraction goldens agree: unsorted-gap-and-export
+  ---
+  duration_ms: 0.122832
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: duplicate-first-valid-wins
+ok 590 - PR3: standalone, HACS and pre-extraction goldens agree: duplicate-first-valid-wins
+  ---
+  duration_ms: 0.08345
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: duplicate-first-invalid-wins
+ok 591 - PR3: standalone, HACS and pre-extraction goldens agree: duplicate-first-invalid-wins
+  ---
+  duration_ms: 1.035264
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: bad-interval-and-unpriced
+ok 592 - PR3: standalone, HACS and pre-extraction goldens agree: bad-interval-and-unpriced
+  ---
+  duration_ms: 0.198777
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: negative-import-no-reliable-coverage
+ok 593 - PR3: standalone, HACS and pre-extraction goldens agree: negative-import-no-reliable-coverage
+  ---
+  duration_ms: 0.196549
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: missing-end-disables-span
+ok 594 - PR3: standalone, HACS and pre-extraction goldens agree: missing-end-disables-span
+  ---
+  duration_ms: 0.250829
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: month-boundary
+ok 595 - PR3: standalone, HACS and pre-extraction goldens agree: month-boundary
+  ---
+  duration_ms: 0.105463
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: dst-fall-25-distinct-utc-hours
+ok 596 - PR3: standalone, HACS and pre-extraction goldens agree: dst-fall-25-distinct-utc-hours
+  ---
+  duration_ms: 0.108723
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: null-and-nonfinite-time-values
+ok 597 - PR3: standalone, HACS and pre-extraction goldens agree: null-and-nonfinite-time-values
+  ---
+  duration_ms: 0.041123
+  type: 'test'
+  ...
+# Subtest: PR3: standalone, HACS and pre-extraction goldens agree: sparse-years-no-annual-inference
+ok 598 - PR3: standalone, HACS and pre-extraction goldens agree: sparse-years-no-annual-inference
+  ---
+  duration_ms: 0.084844
+  type: 'test'
+  ...
+# Subtest: PR3: host CommonJS exports are preserved without clobbering older bindings
+ok 599 - PR3: host CommonJS exports are preserved without clobbering older bindings
+  ---
+  duration_ms: 0.514612
+  type: 'test'
+  ...
+# Subtest: PR3: frozen host exports cannot block full HA custom-element registration
+ok 600 - PR3: frozen host exports cannot block full HA custom-element registration
+  ---
+  duration_ms: 9.669123
+  type: 'test'
+  ...
+# Subtest: PR3: manifest includes the explicit engines and recreates the HACS resource
+ok 601 - PR3: manifest includes the explicit engines and recreates the HACS resource
+  ---
+  duration_ms: 44.956824
+  type: 'test'
+  ...
+# Subtest: PR3: multiple engines remain fail-closed for unexpected files and missing required files
+ok 602 - PR3: multiple engines remain fail-closed for unexpected files and missing required files
+  ---
+  duration_ms: 50.611204
+  type: 'test'
+  ...
+# Subtest: PR3: syntax isolation catches unclosed engine hidden by following legacy fragment
+ok 603 - PR3: syntax isolation catches unclosed engine hidden by following legacy fragment
+  ---
+  duration_ms: 47.426939
+  type: 'test'
+  ...
+# Subtest: PR3: syntactically invalid legacy script is rejected even if engines parse
+ok 604 - PR3: syntactically invalid legacy script is rejected even if engines parse
+  ---
+  duration_ms: 36.516462
+  type: 'test'
+  ...
+# Subtest: PR3: valid --write is idempotent with all engines present
+ok 605 - PR3: valid --write is idempotent with all engines present
+  ---
+  duration_ms: 73.229729
+  type: 'test'
+  ...
+# Subtest: PR4: cockpit is pure read-only UI without new HA/storage handlers
+ok 606 - PR4: cockpit is pure read-only UI without new HA/storage handlers
+  ---
+  duration_ms: 1.4522
+  type: 'test'
+  ...
+# Subtest: PR4: valid synthetic readings show live cockpit, navigation and clickable chart
+ok 607 - PR4: valid synthetic readings show live cockpit, navigation and clickable chart
+  ---
+  duration_ms: 1.026111
+  type: 'test'
+  ...
+# Subtest: PR4: stale, missing or unknown readings never become fabricated live numbers
+ok 608 - PR4: stale, missing or unknown readings never become fabricated live numbers
+  ---
+  duration_ms: 0.383514
+  type: 'test'
+  ...
+# Subtest: PR4: historical gaps and absent history are represented safely
+ok 609 - PR4: historical gaps and absent history are represented safely
+  ---
+  duration_ms: 0.182132
+  type: 'test'
+  ...
+# Subtest: PR4: existing render chain and non-overview pages remain untouched
+ok 610 - PR4: existing render chain and non-overview pages remain untouched
+  ---
+  duration_ms: 0.528457
+  type: 'test'
+  ...
+# Subtest: PR4 B1: unchanged zero PV and idle Alfen use recent last_reported without false stale warning
+ok 611 - PR4 B1: unchanged zero PV and idle Alfen use recent last_reported without false stale warning
+  ---
+  duration_ms: 0.248317
+  type: 'test'
+  ...
+# Subtest: PR4 B1: last known stable values remain visible but are never counted as current
+ok 612 - PR4 B1: last known stable values remain visible but are never counted as current
+  ---
+  duration_ms: 0.291712
+  type: 'test'
+  ...
+# Subtest: PR4 B2: cockpit-opened detail is moved directly below cockpit and revealed once
+ok 613 - PR4 B2: cockpit-opened detail is moved directly below cockpit and revealed once
+  ---
+  duration_ms: 0.509935
+  type: 'test'
+  ...
+# Subtest: PR4 B3: cockpit footer actions meet 44px mobile touch target
+ok 614 - PR4 B3: cockpit footer actions meet 44px mobile touch target
+  ---
+  duration_ms: 0.182659
+  type: 'test'
+  ...
+# Subtest: PR4 R2: stale power bars show LAST-KNOWN and age, not an unqualified live header
+ok 615 - PR4 R2: stale power bars show LAST-KNOWN and age, not an unqualified live header
+  ---
+  duration_ms: 0.450994
+  type: 'test'
+  ...
+# Subtest: PR4 R3: old Cupra SOC includes age but never counts as a current reading
+ok 616 - PR4 R3: old Cupra SOC includes age but never counts as a current reading
+  ---
+  duration_ms: 0.184452
+  type: 'test'
+  ...
+# Subtest: PR0 E7: distinct component profiles produce exactly identical P1 quarter readings
+ok 617 - PR0 E7: distinct component profiles produce exactly identical P1 quarter readings
+  ---
+  duration_ms: 0.737197
+  type: 'test'
+  ...
+# Subtest: PR0 E7: battery outcome differs even though P1 is identical (constructive proof)
+ok 618 - PR0 E7: battery outcome differs even though P1 is identical (constructive proof)
+  ---
+  duration_ms: 0.263137
+  type: 'test'
+  ...
+# Subtest: PR0 E7/E4: exact EV exclusion needs independent aligned sensors and numerical residual
+ok 619 - PR0 E7/E4: exact EV exclusion needs independent aligned sensors and numerical residual
+  ---
+  duration_ms: 0.109472
+  type: 'test'
+  ...
+# Subtest: PR0 E7: quarter-hour reference applies configured charging and discharge losses
+ok 620 - PR0 E7: quarter-hour reference applies configured charging and discharge losses
+  ---
+  duration_ms: 0.130433
+  type: 'test'
+  ...
+# Subtest: PR0 E6: Netherlands autumn local day has 25 independent UTC hours
+ok 621 - PR0 E6: Netherlands autumn local day has 25 independent UTC hours
+  ---
+  duration_ms: 1.241562
+  type: 'test'
+  ...
+# Subtest: PR0 E6: duplicated 02:30 maps to two distinct UTC instants
+ok 622 - PR0 E6: duplicated 02:30 maps to two distinct UTC instants
+  ---
+  duration_ms: 0.129555
+  type: 'test'
+  ...
+# Subtest: PR0 E6: Netherlands spring local day has 23 UTC hours
+ok 623 - PR0 E6: Netherlands spring local day has 23 UTC hours
+  ---
+  duration_ms: 0.289765
+  type: 'test'
+  ...
+# Subtest: PR0 E6: nonexistent spring 02:30 has no matching CEST/CET candidate
+ok 624 - PR0 E6: nonexistent spring 02:30 has no matching CEST/CET candidate
+  ---
+  duration_ms: 0.110121
+  type: 'test'
+  ...
+# Subtest: PR0 E6: autumn 02:30 occurs twice in the 25-hour local day
+ok 625 - PR0 E6: autumn 02:30 occurs twice in the 25-hour local day
+  ---
+  duration_ms: 0.436124
+  type: 'test'
+  ...
+# Subtest: PR0 E6: spring local day never displays 02:xx
+ok 626 - PR0 E6: spring local day never displays 02:xx
+  ---
+  duration_ms: 0.428987
+  type: 'test'
+  ...
+# Subtest: PR0 legacy: fixture is explicitly observation rather than v2 normative target
+ok 627 - PR0 legacy: fixture is explicitly observation rather than v2 normative target
+  ---
+  duration_ms: 0.13303
+  type: 'test'
+  ...
+# Subtest: PR0 legacy: current planner includes wall loss and chooses cheapest hour
+ok 628 - PR0 legacy: current planner includes wall loss and chooses cheapest hour
+  ---
+  duration_ms: 0.372664
+  type: 'test'
+  ...
+# Subtest: PR0 legacy: existing solar replay result is a characterization
+ok 629 - PR0 legacy: existing solar replay result is a characterization
+  ---
+  duration_ms: 0.354709
+  type: 'test'
+  ...
+# Subtest: PR0 legacy: weighted dynamic contract is characterized with complete synthetic prices
+ok 630 - PR0 legacy: weighted dynamic contract is characterized with complete synthetic prices
+  ---
+  duration_ms: 0.528966
+  type: 'test'
+  ...
+# Subtest: PR0 legacy: 38 battery-kWh with 90% efficiency bills 42.222 wall-kWh
+ok 631 - PR0 legacy: 38 battery-kWh with 90% efficiency bills 42.222 wall-kWh
+  ---
+  duration_ms: 0.197614
+  type: 'test'
+  ...
+# Subtest: PR0 legacy: negative fixed export remuneration is a charge under separate and net settlements
+ok 632 - PR0 legacy: negative fixed export remuneration is a charge under separate and net settlements
+  ---
+  duration_ms: 0.143594
+  type: 'test'
+  ...
+# Subtest: PR0 legacy: negative market export prices increase dynamic-contract costs
+ok 633 - PR0 legacy: negative market export prices increase dynamic-contract costs
+  ---
+  duration_ms: 0.126209
+  type: 'test'
+  ...
+# Subtest: PR0 CI: nested v2 test modules are loaded by the existing top-level glob
+ok 634 - PR0 CI: nested v2 test modules are loaded by the existing top-level glob
+  ---
+  duration_ms: 0.188155
+  type: 'test'
+  ...
+# Subtest: PR0 CI: failure-propagation probe (opt-in, never active in normal CI)
+ok 635 - PR0 CI: failure-propagation probe (opt-in, never active in normal CI)
+  ---
+  duration_ms: 0.047775
+  type: 'test'
+  ...
+# Subtest: PR0 normative: fixtures are explicitly synthetic, not production claims
+ok 636 - PR0 normative: fixtures are explicitly synthetic, not production claims
+  ---
+  duration_ms: 0.03751
+  type: 'test'
+  ...
+# Subtest: PR0 E1: wall energy and EV cost include charging losses
+ok 637 - PR0 E1: wall energy and EV cost include charging losses
+  ---
+  duration_ms: 0.055501
+  type: 'test'
+  ...
+# Subtest: PR0 E4: price must be weighted by measured interval consumption
+ok 638 - PR0 E4: price must be weighted by measured interval consumption
+  ---
+  duration_ms: 0.11166
+  type: 'test'
+  ...
+# Subtest: PR0: negative export remuneration is a charge, not a free credit
+ok 639 - PR0: negative export remuneration is a charge, not a free credit
+  ---
+  duration_ms: 0.043604
+  type: 'test'
+  ...
+# Subtest: PR0 E4: residual threshold requires independent aligned meters
+ok 640 - PR0 E4: residual threshold requires independent aligned meters
+  ---
+  duration_ms: 0.100221
+  type: 'test'
+  ...
+# Subtest: PR0 E3: unpriced intervals remain unknown; no unvalidated price band
+ok 641 - PR0 E3: unpriced intervals remain unknown; no unvalidated price band
+  ---
+  duration_ms: 0.082446
+  type: 'test'
+  ...
+# Subtest: PR0 E5: provenance measured and quality stale remain independent
+ok 642 - PR0 E5: provenance measured and quality stale remain independent
+  ---
+  duration_ms: 0.047421
+  type: 'test'
+  ...
+# Subtest: scenario 1: balans sluit en getallen kloppen
+ok 643 - scenario 1: balans sluit en getallen kloppen
+  ---
+  duration_ms: 1.007236
+  type: 'test'
+  ...
+# Subtest: scenario 2: balans sluit en getallen kloppen
+ok 644 - scenario 2: balans sluit en getallen kloppen
+  ---
+  duration_ms: 0.151777
+  type: 'test'
+  ...
+# Subtest: scenario 3: balans sluit en getallen kloppen
+ok 645 - scenario 3: balans sluit en getallen kloppen
+  ---
+  duration_ms: 0.112371
+  type: 'test'
+  ...
+# Subtest: scenario 4: balans sluit en getallen kloppen
+ok 646 - scenario 4: balans sluit en getallen kloppen
+  ---
+  duration_ms: 0.066758
+  type: 'test'
+  ...
+# Subtest: scenario 5: balans sluit en getallen kloppen
+ok 647 - scenario 5: balans sluit en getallen kloppen
+  ---
+  duration_ms: 0.136287
+  type: 'test'
+  ...
+# Subtest: scenario 3: PV wordt opgeteld, nooit nog eens afgetrokken
+ok 648 - scenario 3: PV wordt opgeteld, nooit nog eens afgetrokken
+  ---
+  duration_ms: 0.109799
+  type: 'test'
+  ...
+# Subtest: scenario 5: 7000 W laden zou boven de aansluiting uitkomen; Woning blijft binnen de grens
+ok 649 - scenario 5: 7000 W laden zou boven de aansluiting uitkomen; Woning blijft binnen de grens
+  ---
+  duration_ms: 0.220712
+  type: 'test'
+  ...
+# Subtest: scenario 6: GoodWe unavailable maar bewezen nacht: PV 0 W is "geschat" en Woning ook
+ok 650 - scenario 6: GoodWe unavailable maar bewezen nacht: PV 0 W is "geschat" en Woning ook
+  ---
+  duration_ms: 0.118719
+  type: 'test'
+  ...
+# Subtest: scenario 6b: nachtbewijs vereist beide voorwaarden (zon onder én laatste waarde < 50 W)
+ok 651 - scenario 6b: nachtbewijs vereist beide voorwaarden (zon onder én laatste waarde < 50 W)
+  ---
+  duration_ms: 0.165225
+  type: 'test'
+  ...
+# Subtest: scenario 7: GoodWe unavailable terwijl de zon schijnt: geen Woning, net blijft exact
+ok 652 - scenario 7: GoodWe unavailable terwijl de zon schijnt: geen Woning, net blijft exact
+  ---
+  duration_ms: 1.505271
+  type: 'test'
+  ...
+# Subtest: scenario 8a: Alfen loopt achter na stoppen van laden: niet consistent, geen getal
+ok 653 - scenario 8a: Alfen loopt achter na stoppen van laden: niet consistent, geen getal
+  ---
+  duration_ms: 0.174271
+  type: 'test'
+  ...
+# Subtest: scenario 8b: GoodWe loopt 40 s achter: alleen de tijdstempelcontrole vangt het
+ok 654 - scenario 8b: GoodWe loopt 40 s achter: alleen de tijdstempelcontrole vangt het
+  ---
+  duration_ms: 0.094309
+  type: 'test'
+  ...
+# Subtest: meetruis: tussen -150 en 0 W wordt 0 W met label; daaronder geen getal
+ok 655 - meetruis: tussen -150 en 0 W wordt 0 W met label; daaronder geen getal
+  ---
+  duration_ms: 0.055803
+  type: 'test'
+  ...
+# Subtest: bovengrens: Woning boven de aansluitcapaciteit is per definitie fout
+ok 656 - bovengrens: Woning boven de aansluitcapaciteit is per definitie fout
+  ---
+  duration_ms: 0.039144
+  type: 'test'
+  ...
+# Subtest: verouderde bron telt niet mee in de live balans
+ok 657 - verouderde bron telt niet mee in de live balans
+  ---
+  duration_ms: 0.05896
+  type: 'test'
+  ...
+# Subtest: een ontbrekende waarde is nooit stilzwijgend 0
+ok 658 - een ontbrekende waarde is nooit stilzwijgend 0
+  ---
+  duration_ms: 0.0727
+  type: 'test'
+  ...
+# Subtest: praktijk niet geconfigureerd: Woning is dan "incl. praktijk" en telt niets af
+ok 659 - praktijk niet geconfigureerd: Woning is dan "incl. praktijk" en telt niets af
+  ---
+  duration_ms: 0.038692
+  type: 'test'
+  ...
+# Subtest: P1-teken omkeerbaar met export_positive
+ok 660 - P1-teken omkeerbaar met export_positive
+  ---
+  duration_ms: 0.039102
+  type: 'test'
+  ...
+# Subtest: statusafleiding: slechtste invoer wint, gemeten wordt berekend
+ok 661 - statusafleiding: slechtste invoer wint, gemeten wordt berekend
+  ---
+  duration_ms: 0.086941
+  type: 'test'
+  ...
+# Subtest: eigenschap: voor willekeurige synchrone invoer geldt Woning + Praktijk + Cupra = P1 + PV
+ok 662 - eigenschap: voor willekeurige synchrone invoer geldt Woning + Praktijk + Cupra = P1 + PV
+  ---
+  duration_ms: 8.360084
+  type: 'test'
+  ...
+# Subtest: kWh per uur uit tellerverschillen, niet geklemd per bucket
+ok 663 - kWh per uur uit tellerverschillen, niet geklemd per bucket
+  ---
+  duration_ms: 0.439086
+  type: 'test'
+  ...
+# Subtest: ontbrekend uur: totaal wordt "(deels)" met dekking, nooit 0
+ok 664 - ontbrekend uur: totaal wordt "(deels)" met dekking, nooit 0
+  ---
+  duration_ms: 0.254773
+  type: 'test'
+  ...
+# Subtest: tellerreset (daling > 0,01 kWh): interval telt niet mee en wordt gemeld
+ok 665 - tellerreset (daling > 0,01 kWh): interval telt niet mee en wordt gemeld
+  ---
+  duration_ms: 0.225929
+  type: 'test'
+  ...
+# Subtest: Woning over de periode duidelijk negatief: geen getal maar "niet consistent"
+ok 666 - Woning over de periode duidelijk negatief: geen getal maar "niet consistent"
+  ---
+  duration_ms: 0.059025
+  type: 'test'
+  ...
+# Subtest: uren sleutelen op UTC: dagen van 23, 24 en 25 uur
+ok 667 - uren sleutelen op UTC: dagen van 23, 24 en 25 uur
+  ---
+  duration_ms: 10.405907
+  type: 'test'
+  ...
+# Subtest: ehBalHours zet statistiekrijen op hun uurstart en laat gaten leeg (null)
+ok 668 - ehBalHours zet statistiekrijen op hun uurstart en laat gaten leeg (null)
+  ---
+  duration_ms: 0.163884
+  type: 'test'
+  ...
+# Subtest: rekenvoorbeeld uit de review: Woning 0,8 / Praktijk 0,4 / Cupra 3,0 kWh
+ok 669 - rekenvoorbeeld uit de review: Woning 0,8 / Praktijk 0,4 / Cupra 3,0 kWh
+  ---
+  duration_ms: 0.226774
+  type: 'test'
+  ...
+# Subtest: scenario 5 kosten: som van de aandelen is gelijk aan de netkosten, zonne-impact 0
+ok 670 - scenario 5 kosten: som van de aandelen is gelijk aan de netkosten, zonne-impact 0
+  ---
+  duration_ms: 0.069038
+  type: 'test'
+  ...
+# Subtest: saldering eindigt per 1 januari 2027 (lokale middernacht)
+ok 671 - saldering eindigt per 1 januari 2027 (lokale middernacht)
+  ---
+  duration_ms: 0.038368
+  type: 'test'
+  ...
+# Subtest: onder saldering is q gelijk aan p; vanaf 2027 zonder q blijft de vergoeding onbekend
+ok 672 - onder saldering is q gelijk aan p; vanaf 2027 zonder q blijft de vergoeding onbekend
+  ---
+  duration_ms: 0.066373
+  type: 'test'
+  ...
+# Subtest: ontbrekende prijs of onvolledige energie geeft geen kosten (nooit 0)
+ok 673 - ontbrekende prijs of onvolledige energie geeft geen kosten (nooit 0)
+  ---
+  duration_ms: 0.051
+  type: 'test'
+  ...
+# Subtest: kostenaggregatie over uren sluit exact en telt dekking mee
+ok 674 - kostenaggregatie over uren sluit exact en telt dekking mee
+  ---
+  duration_ms: 1.168351
+  type: 'test'
+  ...
+# Subtest: regimewissel in één periode: beide regimes zichtbaar, q ontbreekt alleen na 2027
+ok 675 - regimewissel in één periode: beide regimes zichtbaar, q ontbreekt alleen na 2027
+  ---
+  duration_ms: 0.16108
+  type: 'test'
+  ...
+# Subtest: centen verdelen zonder verlies: delen tellen exact op tot het totaal
+ok 676 - centen verdelen zonder verlies: delen tellen exact op tot het totaal
+  ---
+  duration_ms: 0.194847
+  type: 'test'
+  ...
+# Subtest: P1-teken uit vermogen tegenover tellers
+ok 677 - P1-teken uit vermogen tegenover tellers
+  ---
+  duration_ms: 0.178855
+  type: 'test'
+  ...
+# Subtest: PV-vermogen tegenover teller: DC-indicatie bij 2-8 % afwijking
+ok 678 - PV-vermogen tegenover teller: DC-indicatie bij 2-8 % afwijking
+  ---
+  duration_ms: 0.155577
+  type: 'test'
+  ...
+# Subtest: sluitingscontrole: vaak negatieve Woning-uren worden gemeld
+ok 679 - sluitingscontrole: vaak negatieve Woning-uren worden gemeld
+  ---
+  duration_ms: 0.174197
+  type: 'test'
+  ...
+# Subtest: engine draait zonder Home Assistant, DOM of opslag en exporteert al zijn functies
+ok 680 - engine draait zonder Home Assistant, DOM of opslag en exporteert al zijn functies
+  ---
+  duration_ms: 1.009738
+  type: 'test'
+  ...
+# Subtest: Home-lagen zijn vastgezet (v1.33.1: de tegel Huis en (v1.38) de dagbalken, (v1.40.0) het omslaan van de dagregel van de Praktijkruimte en (v3.8) de koppeling naar Geld › Praktijkruimte zijn bewust aangepast; elke verdere wijziging vraagt een nieuwe hash)
+ok 681 - Home-lagen zijn vastgezet (v1.33.1: de tegel Huis en (v1.38) de dagbalken, (v1.40.0) het omslaan van de dagregel van de Praktijkruimte en (v3.8) de koppeling naar Geld › Praktijkruimte zijn bewust aangepast; elke verdere wijziging vraagt een nieuwe hash)
+  ---
+  duration_ms: 2.556218
+  type: 'test'
+  ...
+# Subtest: navigatie: Balans staat in het Inzicht-menu en markeert Inzicht als actief
+ok 682 - navigatie: Balans staat in het Inzicht-menu en markeert Inzicht als actief
+  ---
+  duration_ms: 0.394535
+  type: 'test'
+  ...
+# Subtest: live balans: Woning, verbruik en eigen zon uit vier bronnen, met sluitende controle (scenario 4)
+ok 683 - live balans: Woning, verbruik en eigen zon uit vier bronnen, met sluitende controle (scenario 4)
+  ---
+  duration_ms: 4.35785
+  type: 'test'
+  ...
+# Subtest: verouderde bron: geen Woning-getal en geen fictieve nul
+ok 684 - verouderde bron: geen Woning-getal en geen fictieve nul
+  ---
+  duration_ms: 0.596005
+  type: 'test'
+  ...
+# Subtest: GoodWe unavailable bij zon boven de horizon: onbeschikbaar; bij bewezen nacht: geschat
+ok 685 - GoodWe unavailable bij zon boven de horizon: onbeschikbaar; bij bewezen nacht: geschat
+  ---
+  duration_ms: 1.276189
+  type: 'test'
+  ...
+# Subtest: onbekende eenheid wordt nooit als W aangenomen
+ok 686 - onbekende eenheid wordt nooit als W aangenomen
+  ---
+  duration_ms: 0.29891
+  type: 'test'
+  ...
+# Subtest: gisteren: kWh uit tellers, kosten sluiten en bedragen tellen exact op
+ok 687 - gisteren: kWh uit tellers, kosten sluiten en bedragen tellen exact op
+  ---
+  duration_ms: 11.954767
+  type: 'test'
+  ...
+# Subtest: ontbrekende tellerstatistiek: onderdeel wordt genoemd en nooit als 0 meegeteld
+ok 688 - ontbrekende tellerstatistiek: onderdeel wordt genoemd en nooit als 0 meegeteld
+  ---
+  duration_ms: 3.475654
+  type: 'test'
+  ...
+# Subtest: geen prijshistorie: kosten ontbreken met uitleg, energie blijft zichtbaar
+ok 689 - geen prijshistorie: kosten ontbreken met uitleg, energie blijft zichtbaar
+  ---
+  duration_ms: 6.711953
+  type: 'test'
+  ...
+# Subtest: gat in één uur: totaal is "minimaal" met dekking en niet aangevuld
+ok 690 - gat in één uur: totaal is "minimaal" met dekking en niet aangevuld
+  ---
+  duration_ms: 7.460079
+  type: 'test'
+  ...
+# Subtest: Wh-teller wordt omgerekend; onbekende eenheid sluit de teller uit
+ok 691 - Wh-teller wordt omgerekend; onbekende eenheid sluit de teller uit
+  ---
+  duration_ms: 3.853237
+  type: 'test'
+  ...
+# Subtest: praktijk niet gekoppeld: Woning bevat de praktijk en dat wordt gezegd
+ok 692 - praktijk niet gekoppeld: Woning bevat de praktijk en dat wordt gezegd
+  ---
+  duration_ms: 5.666962
+  type: 'test'
+  ...
+# Subtest: na 1 januari 2027 zonder ingestelde vergoeding: netto en zonvoordeel blijven leeg, afname wordt wel getoond
+ok 693 - na 1 januari 2027 zonder ingestelde vergoeding: netto en zonvoordeel blijven leeg, afname wordt wel getoond
+  ---
+  duration_ms: 6.274999
+  type: 'test'
+  ...
+# Subtest: na 1 januari 2027 met ingestelde vergoeding (getal of sensor): netto = afname − teruglevering × q
+ok 694 - na 1 januari 2027 met ingestelde vergoeding (getal of sensor): netto = afname − teruglevering × q
+  ---
+  duration_ms: 4.262897
+  type: 'test'
+  ...
+# Subtest: meetcontrole: P1-teken, DC-indicatie en sluiting uit twee weken uurdata
+ok 695 - meetcontrole: P1-teken, DC-indicatie en sluiting uit twee weken uurdata
+  ---
+  duration_ms: 11.085531
+  type: 'test'
+  ...
+# Subtest: statistiek-aanroep is alleen lezen: geen servicecalls en geen opslag
+ok 696 - statistiek-aanroep is alleen lezen: geen servicecalls en geen opslag
+  ---
+  duration_ms: 2.597089
+  type: 'test'
+  ...
+# Subtest: periodeknoppen: elke periode krijgt een eigen sleutel en kent vijf keuzes
+ok 697 - periodeknoppen: elke periode krijgt een eigen sleutel en kent vijf keuzes
+  ---
+  duration_ms: 6.015647
+  type: 'test'
+  ...
+# Subtest: fout in de statistiek geeft een duidelijke melding en geen cijfers
+ok 698 - fout in de statistiek geeft een duidelijke melding en geen cijfers
+  ---
+  duration_ms: 0.657432
+  type: 'test'
+  ...
+# Subtest: render van de pagina via de kaart gebruikt de balance-view; Home gebruikt hem niet
+ok 699 - render van de pagina via de kaart gebruikt de balance-view; Home gebruikt hem niet
+  ---
+  duration_ms: 2.514093
+  type: 'test'
+  ...
+# Subtest: nachtbewijs komt ook uit de statistiek als de kaart pas na uitval van de GoodWe wordt geopend
+ok 700 - nachtbewijs komt ook uit de statistiek als de kaart pas na uitval van de GoodWe wordt geopend
+  ---
+  duration_ms: 12.059627
+  type: 'test'
+  ...
+# Subtest: niet-beschikbare waarden tonen één streepje, geen dubbele markering
+ok 701 - niet-beschikbare waarden tonen één streepje, geen dubbele markering
+  ---
+  duration_ms: 0.325411
+  type: 'test'
+  ...
+# Subtest: meetcontrole wordt niet opnieuw opgehaald bij een periodewissel
+ok 702 - meetcontrole wordt niet opnieuw opgehaald bij een periodewissel
+  ---
+  duration_ms: 3.467165
+  type: 'test'
+  ...
+# Subtest: na 2026 zonder uren met data meldt de banner het juiste regime
+ok 703 - na 2026 zonder uren met data meldt de banner het juiste regime
+  ---
+  duration_ms: 1.904518
+  type: 'test'
+  ...
+# Subtest: oudere HA zonder last_reported: constante sensor blijft bruikbaar en de tijdspreiding wordt niet misbruikt
+ok 704 - oudere HA zonder last_reported: constante sensor blijft bruikbaar en de tijdspreiding wordt niet misbruikt
+  ---
+  duration_ms: 0.78564
+  type: 'test'
+  ...
+# Subtest: verloopgrafiek: een kolom per uur, drie lagen, gaten als grijs vlak, toegankelijke samenvatting
+ok 705 - verloopgrafiek: een kolom per uur, drie lagen, gaten als grijs vlak, toegankelijke samenvatting
+  ---
+  duration_ms: 6.092993
+  type: 'test'
+  ...
+# Subtest: verloopgrafiek: 7 dagen per dag, geen grafiek zonder complete uren
+ok 706 - verloopgrafiek: 7 dagen per dag, geen grafiek zonder complete uren
+  ---
+  duration_ms: 7.481943
+  type: 'test'
+  ...
+# Subtest: rustende lader die zelden meldt: Woning blijft zichtbaar (geschat); een oude hoge waarde of een te oude melding niet
+ok 707 - rustende lader die zelden meldt: Woning blijft zichtbaar (geschat); een oude hoge waarde of een te oude melding niet
+  ---
+  duration_ms: 0.763045
+  type: 'test'
+  ...
+# Subtest: batterijhistorie: ontbrekende koppeling geeft een duidelijke melding in plaats van eeuwig laden
+ok 708 - batterijhistorie: ontbrekende koppeling geeft een duidelijke melding in plaats van eeuwig laden
+  ---
+  duration_ms: 1.279533
+  type: 'test'
+  ...
+# Subtest: batterijhistorie: bij een fout staat er een knop om opnieuw te proberen
+ok 709 - batterijhistorie: bij een fout staat er een knop om opnieuw te proberen
+  ---
+  duration_ms: 0.321995
+  type: 'test'
+  ...
+# Subtest: timeout: een hangende aanvraag wordt afgebroken, een snelle niet
+ok 710 - timeout: een hangende aanvraag wordt afgebroken, een snelle niet
+  ---
+  duration_ms: 20.850306
+  type: 'test'
+  ...
+# Subtest: vermogen: laden is positief, ontladen negatief, op basis van de laatste 30 minuten
+ok 711 - vermogen: laden is positief, ontladen negatief, op basis van de laatste 30 minuten
+  ---
+  duration_ms: 0.746753
+  type: 'test'
+  ...
+# Subtest: vermogen: zonder twee punten, te grote gaten of ongeldige waarden is het onbekend, nooit 0 W
+ok 712 - vermogen: zonder twee punten, te grote gaten of ongeldige waarden is het onbekend, nooit 0 W
+  ---
+  duration_ms: 0.218346
+  type: 'test'
+  ...
+# Subtest: dagtotalen: geladen en ontladen apart; resets en gaten maken het onvolledig en tellen niet mee
+ok 713 - dagtotalen: geladen en ontladen apart; resets en gaten maken het onvolledig en tellen niet mee
+  ---
+  duration_ms: 0.64523
+  type: 'test'
+  ...
+# Subtest: per uur: stapfunctie, onbekend vóór de eerste stand en geen aanvulling met latere waarden
+ok 714 - per uur: stapfunctie, onbekend vóór de eerste stand en geen aanvulling met latere waarden
+  ---
+  duration_ms: 0.1461
+  type: 'test'
+  ...
+# Subtest: resterende tijd, stand en niveau
+ok 715 - resterende tijd, stand en niveau
+  ---
+  duration_ms: 0.166289
+  type: 'test'
+  ...
+# Subtest: motor is zuiver: geen HA, DOM, opslag of netwerk
+ok 716 - motor is zuiver: geen HA, DOM, opslag of netwerk
+  ---
+  duration_ms: 1.206973
+  type: 'test'
+  ...
+# Subtest: segment Batterij staat in Energie en toont het dashboard bovenaan
+ok 717 - segment Batterij staat in Energie en toont het dashboard bovenaan
+  ---
+  duration_ms: 0.545087
+  type: 'test'
+  ...
+# Subtest: laden: stand, vermogen uit kWh-verandering, resterende tijd en SIMULATIE-label
+ok 718 - laden: stand, vermogen uit kWh-verandering, resterende tijd en SIMULATIE-label
+  ---
+  duration_ms: 4.261839
+  type: 'test'
+  ...
+# Subtest: ontladen: levert terug in watt en tijd tot leeg
+ok 719 - ontladen: levert terug in watt en tijd tot leeg
+  ---
+  duration_ms: 0.528539
+  type: 'test'
+  ...
+# Subtest: gemeten sensor gaat voor en eenheid kW wordt omgerekend; tekenomkering werkt
+ok 720 - gemeten sensor gaat voor en eenheid kW wordt omgerekend; tekenomkering werkt
+  ---
+  duration_ms: 0.552519
+  type: 'test'
+  ...
+# Subtest: oude laatste wijziging: rust, geen verouderd vermogen
+ok 721 - oude laatste wijziging: rust, geen verouderd vermogen
+  ---
+  duration_ms: 2.869936
+  type: 'test'
+  ...
+# Subtest: zonder historie: vermogen onbekend, nooit 0 W verzonnen
+ok 722 - zonder historie: vermogen onbekend, nooit 0 W verzonnen
+  ---
+  duration_ms: 0.200993
+  type: 'test'
+  ...
+# Subtest: sensor ontbreekt of is onbekend: duidelijke melding zonder cijfers
+ok 723 - sensor ontbreekt of is onbekend: duidelijke melding zonder cijfers
+  ---
+  duration_ms: 0.152187
+  type: 'test'
+  ...
+# Subtest: verouderde gegevens geven een waarschuwing
+ok 724 - verouderde gegevens geven een waarschuwing
+  ---
+  duration_ms: 0.15323
+  type: 'test'
+  ...
+# Subtest: grafiek per uur met tik-bubbel en toegankelijke samenvatting
+ok 725 - grafiek per uur met tik-bubbel en toegankelijke samenvatting
+  ---
+  duration_ms: 4.078562
+  type: 'test'
+  ...
+# Subtest: alleen lezen: geen callService in het fragment
+ok 726 - alleen lezen: geen callService in het fragment
+  ---
+  duration_ms: 0.2995
+  type: 'test'
+  ...
+# Subtest: Huis toont de rest zonder praktijk: Huis + Praktijk + Cupra = Net + zon
+ok 727 - Huis toont de rest zonder praktijk: Huis + Praktijk + Cupra = Net + zon
+  ---
+  duration_ms: 4.794129
+  type: 'test'
+  ...
+# Subtest: zonder praktijkmeting blijft Huis het totaal; praktijk groter dan huis is een meetfout
+ok 728 - zonder praktijkmeting blijft Huis het totaal; praktijk groter dan huis is een meetfout
+  ---
+  duration_ms: 2.916146
+  type: 'test'
+  ...
+# Subtest: zes tabs in vaste volgorde; alleen Home gebruikt de bestaande paginaroute
+ok 729 - zes tabs in vaste volgorde; alleen Home gebruikt de bestaande paginaroute
+  ---
+  duration_ms: 1.255538
+  type: 'test'
+  ...
+# Subtest: catalogus: maximaal vier segmenten per tab, unieke id's, elke bestaande pagina blijft bereikbaar
+ok 730 - catalogus: maximaal vier segmenten per tab, unieke id's, elke bestaande pagina blijft bereikbaar
+  ---
+  duration_ms: 0.26626
+  type: 'test'
+  ...
+# Subtest: routering: Home en de Home-detailpagina's blijven op de Home-tab; oude paginanamen landen op de juiste tab en het juiste segment
+ok 731 - routering: Home en de Home-detailpagina's blijven op de Home-tab; oude paginanamen landen op de juiste tab en het juiste segment
+  ---
+  duration_ms: 0.245077
+  type: 'test'
+  ...
+# Subtest: gekozen segment blijft staan zolang de onderliggende pagina klopt; anders geldt de standaard
+ok 732 - gekozen segment blijft staan zolang de onderliggende pagina klopt; anders geldt de standaard
+  ---
+  duration_ms: 0.091058
+  type: 'test'
+  ...
+# Subtest: segmentbalk: actief segment gemarkeerd, geen balk bij één segment
+ok 733 - segmentbalk: actief segment gemarkeerd, geen balk bij één segment
+  ---
+  duration_ms: 0.251395
+  type: 'test'
+  ...
+# Subtest: Home-lagen blijven vastgezet en de navigatie-fragmenten schrijven niet naar Home Assistant
+ok 734 - Home-lagen blijven vastgezet en de navigatie-fragmenten schrijven niet naar Home Assistant
+  ---
+  duration_ms: 0.180218
+  type: 'test'
+  ...
+# Subtest: periodes: dag in uren, week vanaf maandag, maand in dagen, jaar in maanden
+ok 735 - periodes: dag in uren, week vanaf maandag, maand in dagen, jaar in maanden
+  ---
+  duration_ms: 0.898327
+  type: 'test'
+  ...
+# Subtest: dag met zomertijdwissel heeft 23 of 25 uren (lokale kalender)
+ok 736 - dag met zomertijdwissel heeft 23 of 25 uren (lokale kalender) # SKIP
+  ---
+  duration_ms: 0.074535
+  type: 'test'
+  ...
+# Subtest: kosten = kWh × uurprijs, per dag opgeteld; volledig als elk uur meting en prijs heeft
+ok 737 - kosten = kWh × uurprijs, per dag opgeteld; volledig als elk uur meting en prijs heeft
+  ---
+  duration_ms: 0.530926
+  type: 'test'
+  ...
+# Subtest: ontbrekende meting, ontbrekende prijs en tellerreset worden niet geschat
+ok 738 - ontbrekende meting, ontbrekende prijs en tellerreset worden niet geschat
+  ---
+  duration_ms: 0.173393
+  type: 'test'
+  ...
+# Subtest: zonder enige meting: geen bedrag
+ok 739 - zonder enige meting: geen bedrag
+  ---
+  duration_ms: 0.120406
+  type: 'test'
+  ...
+# Subtest: uurprijzen uit toestandshistorie: geldende prijs halverwege het uur, te oud = onbekend
+ok 740 - uurprijzen uit toestandshistorie: geldende prijs halverwege het uur, te oud = onbekend
+  ---
+  duration_ms: 0.149668
+  type: 'test'
+  ...
+# Subtest: segment Praktijkruimte staat in Geld en gebruikt de kostenpagina
+ok 741 - segment Praktijkruimte staat in Geld en gebruikt de kostenpagina
+  ---
+  duration_ms: 0.798676
+  type: 'test'
+  ...
+# Subtest: ophalen via langetermijnstatistiek en tonen per dag in de maand
+ok 742 - ophalen via langetermijnstatistiek en tonen per dag in de maand
+  ---
+  duration_ms: 8.792933
+  type: 'test'
+  ...
+# Subtest: zonder energieteller: uitleg, geen bedrag en geen aanroep
+ok 743 - zonder energieteller: uitleg, geen bedrag en geen aanroep
+  ---
+  duration_ms: 0.425883
+  type: 'test'
+  ...
+# Subtest: fallback naar toestandshistorie als er geen statistiek is
+ok 744 - fallback naar toestandshistorie als er geen statistiek is
+  ---
+  duration_ms: 0.819233
+  type: 'test'
+  ...
+# Subtest: alleen lezen: geen servicecalls in het fragment
+ok 745 - alleen lezen: geen servicecalls in het fragment
+  ---
+  duration_ms: 0.179287
+  type: 'test'
+  ...
+# Subtest: dag: dubbele en onbekende kwartieren worden niet aangevuld, volledigheid klopt
+ok 746 - dag: dubbele en onbekende kwartieren worden niet aangevuld, volledigheid klopt
+  ---
+  duration_ms: 2.006983
+  type: 'test'
+  ...
+# Subtest: dag met zomer-/wintertijd telt 92 of 100 kwartieren
+ok 747 - dag met zomer-/wintertijd telt 92 of 100 kwartieren
+  ---
+  duration_ms: 0.136135
+  type: 'test'
+  ...
+# Subtest: statistiek: goedkoopste, duurste, gemiddelde, huidig kwartier en afwijking
+ok 748 - statistiek: goedkoopste, duurste, gemiddelde, huidig kwartier en afwijking
+  ---
+  duration_ms: 0.35524
+  type: 'test'
+  ...
+# Subtest: venster: aaneengesloten, niet vóór nu, geen sprong over ontbrekende kwartieren
+ok 749 - venster: aaneengesloten, niet vóór nu, geen sprong over ontbrekende kwartieren
+  ---
+  duration_ms: 0.56508
+  type: 'test'
+  ...
+# Subtest: klassen: drie lagen en een vlakke dag is middel
+ok 750 - klassen: drie lagen en een vlakke dag is middel
+  ---
+  duration_ms: 0.645642
+  type: 'test'
+  ...
+# Subtest: geschiedenis: prijs geldt als stapfunctie en wordt niet teruggevuld vóór de eerste waarde
+ok 751 - geschiedenis: prijs geldt als stapfunctie en wordt niet teruggevuld vóór de eerste waarde
+  ---
+  duration_ms: 0.273837
+  type: 'test'
+  ...
+# Subtest: geschiedenis: een kwartier telt alleen met drie complete, niet-negatieve vijfminutenwaarden
+ok 752 - geschiedenis: een kwartier telt alleen met drie complete, niet-negatieve vijfminutenwaarden
+  ---
+  duration_ms: 0.158435
+  type: 'test'
+  ...
+# Subtest: kosten: saldering tot en met 2026, daarna alleen met bekende vergoeding; afronding sluit exact
+ok 753 - kosten: saldering tot en met 2026, daarna alleen met bekende vergoeding; afronding sluit exact
+  ---
+  duration_ms: 0.218389
+  type: 'test'
+  ...
+# Subtest: weer: eenheden naar m/s, bewolking uit waarde of conditie, dagen zonder dubbelen vanaf vandaag
+ok 754 - weer: eenheden naar m/s, bewolking uit waarde of conditie, dagen zonder dubbelen vanaf vandaag
+  ---
+  duration_ms: 0.80414
+  type: 'test'
+  ...
+# Subtest: weer: indicatie geeft redenen; wind en zon wijzen naar goedkoper, windstil en koud naar duurder
+ok 755 - weer: indicatie geeft redenen; wind en zon wijzen naar goedkoper, windstil en koud naar duurder
+  ---
+  duration_ms: 0.376228
+  type: 'test'
+  ...
+# Subtest: weer: voorspelling blijft compleet na de 9e van de maand (niet-opgevulde dagsleutels)
+ok 756 - weer: voorspelling blijft compleet na de 9e van de maand (niet-opgevulde dagsleutels)
+  ---
+  duration_ms: 0.248476
+  type: 'test'
+  ...
+# Subtest: geschiedenis: een sensor die enkele seconden na de kwartiergrens bijwerkt geeft het nieuwe kwartier de nieuwe prijs
+ok 757 - geschiedenis: een sensor die enkele seconden na de kwartiergrens bijwerkt geeft het nieuwe kwartier de nieuwe prijs
+  ---
+  duration_ms: 0.063766
+  type: 'test'
+  ...
+# Subtest: terugblik: dagen uit weergeschiedenis en beoordeling alleen op duidelijke signalen
+ok 758 - terugblik: dagen uit weergeschiedenis en beoordeling alleen op duidelijke signalen
+  ---
+  duration_ms: 0.375572
+  type: 'test'
+  ...
+# Subtest: motor is zuiver: geen HA, DOM, opslag of netwerk
+ok 759 - motor is zuiver: geen HA, DOM, opslag of netwerk
+  ---
+  duration_ms: 0.338169
+  type: 'test'
+  ...
+# Subtest: voorspelling: gemiddelde per dag, compleet bij 20 uren, niveau ten opzichte van de complete dagen
+ok 760 - voorspelling: gemiddelde per dag, compleet bij 20 uren, niveau ten opzichte van de complete dagen
+  ---
+  duration_ms: 0.455105
+  type: 'test'
+  ...
+# Subtest: segment staat in Geld tussen Kosten en Contracten en gebruikt de kostenpagina
+ok 761 - segment staat in Geld tussen Kosten en Contracten en gebruikt de kostenpagina
+  ---
+  duration_ms: 1.061667
+  type: 'test'
+  ...
+# Subtest: vandaag: kerncijfers, grafiek met toegankelijke samenvatting, vensters en alle kwartieren
+ok 762 - vandaag: kerncijfers, grafiek met toegankelijke samenvatting, vensters en alle kwartieren
+  ---
+  duration_ms: 26.091858
+  type: 'test'
+  ...
+# Subtest: grafiek: assen met 0, gemiddeld en hoogste; per kwartier een aanwijsbare waarde
+ok 763 - grafiek: assen met 0, gemiddeld en hoogste; per kwartier een aanwijsbare waarde
+  ---
+  duration_ms: 19.69288
+  type: 'test'
+  ...
+# Subtest: morgen nog niet bekend: geen verzonnen prijzen; gedeeltelijke dag meldt precies hoeveel bekend is
+ok 764 - morgen nog niet bekend: geen verzonnen prijzen; gedeeltelijke dag meldt precies hoeveel bekend is
+  ---
+  duration_ms: 33.969066
+  type: 'test'
+  ...
+# Subtest: zonder prijssensor met kwartieren: duidelijke melding over de koppeling
+ok 765 - zonder prijssensor met kwartieren: duidelijke melding over de koppeling
+  ---
+  duration_ms: 0.597915
+  type: 'test'
+  ...
+# Subtest: terugkijken: kosten per kwartier uit geschiedenis en 5-minutenstatistiek; ontbrekende kwartieren tellen niet mee
+ok 766 - terugkijken: kosten per kwartier uit geschiedenis en 5-minutenstatistiek; ontbrekende kwartieren tellen niet mee
+  ---
+  duration_ms: 24.169866
+  type: 'test'
+  ...
+# Subtest: terugkijken: ontbrekende koppelingen en een fout geven een melding in plaats van een getal
+ok 767 - terugkijken: ontbrekende koppelingen en een fout geven een melding in plaats van een getal
+  ---
+  duration_ms: 1.396551
+  type: 'test'
+  ...
+# Subtest: weer: zonder weer-entiteit een koppelhint; met entiteit en voorspelling per dag een indicatie met uitleg; bekende dagen tonen de prijs
+ok 768 - weer: zonder weer-entiteit een koppelhint; met entiteit en voorspelling per dag een indicatie met uitleg; bekende dagen tonen de prijs
+  ---
+  duration_ms: 78.598684
+  type: 'test'
+  ...
+# Subtest: terugblik: loader vergelijkt weer en dagprijs; de uitleg noemt de kleine steekproef; fout geeft melding
+ok 769 - terugblik: loader vergelijkt weer en dagprijs; de uitleg noemt de kleine steekproef; fout geeft melding
+  ---
+  duration_ms: 46.393013
+  type: 'test'
+  ...
+# Subtest: review: terugkijken-fout heeft een knop om opnieuw te proberen; chart heeft rol; oude dagcache wordt niet hergebruikt
+ok 770 - review: terugkijken-fout heeft een knop om opnieuw te proberen; chart heeft rol; oude dagcache wordt niet hergebruikt
+  ---
+  duration_ms: 16.088328
+  type: 'test'
+  ...
+# Subtest: prijsvoorspelling: sensor met lijst toont per dag voorspeld gemiddelde, bekende dagen blijven bekend, ook zonder weer-entiteit
+ok 771 - prijsvoorspelling: sensor met lijst toont per dag voorspeld gemiddelde, bekende dagen blijven bekend, ook zonder weer-entiteit
+  ---
+  duration_ms: 50.483839
+  type: 'test'
+  ...
+# Subtest: dagbalken (Praktijkruimte): assen met 0, gemiddeld en hoogste; per dag een aanwijsbare waarde
+ok 772 - dagbalken (Praktijkruimte): assen met 0, gemiddeld en hoogste; per dag een aanwijsbare waarde
+  ---
+  duration_ms: 1.370558
+  type: 'test'
+  ...
+# Subtest: Nu +24 u: vanaf het huidige kwartier 24 uur vooruit over de dagwissel, "morgen" in de bubbel
+ok 773 - Nu +24 u: vanaf het huidige kwartier 24 uur vooruit over de dagwissel, "morgen" in de bubbel
+  ---
+  duration_ms: 32.977148
+  type: 'test'
+  ...
+1..773
+# tests 773
+# suites 0
+# pass 771
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 16110.073128
