@@ -47,8 +47,9 @@ const records=(keyOk,sanitize)=>({empty:()=>({}),
   keep:v=>isObject(v)?Object.fromEntries(Object.entries(v).flatMap(([k,x])=>{const clean=keyOk(k)?sanitize(x):null;return clean?[[k,clean]]:[];})):{}});
 // Gelijk ongeacht de volgorde van de velden.
 const same=(a,b)=>a===b||(a!==null&&b!==null&&typeof a==='object'&&typeof b==='object'&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>same(a[k],b[k])));
-const SHAPE={hours:records(isStamp,sanitizeHour),days:records(k=>/^\d{4}-\d{2}-\d{2}$/.test(k),d=>sanitizeTotals(d,DAY_FIELDS)),
-  months:records(k=>/^\d{4}-\d{2}$/.test(k),m=>sanitizeTotals(m,['electricityMonth','gasMonth'])),backfilledAt:{empty:()=>null,valid:v=>v===null||isStamp(v)}};
+const realDay=k=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(k);if(!m)return false;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3];};
+const SHAPE={hours:records(isStamp,sanitizeHour),days:records(k=>realDay(k),d=>sanitizeTotals(d,DAY_FIELDS)),
+  months:records(k=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k),m=>sanitizeTotals(m,['electricityMonth','gasMonth'])),backfilledAt:{empty:()=>null,valid:v=>v===null||isStamp(v)}};
 function historyFile(stateFile){return stateFile.replace(/\.json$/i,'')+'.history.json';}
 class History{
   constructor(file,{retentionDays=90,clock=()=>Date.now()}={}){this.clock=clock;this.savedAt=null;this.file=file;this.retentionDays=retentionDays;this.data=file?loadState(file,{shape:SHAPE,label:'history',clock}).data:empty();this.dirty=false;}

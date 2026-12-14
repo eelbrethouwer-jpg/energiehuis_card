@@ -30,15 +30,29 @@ class ProductAgent{
     const storedData=d=>isObject(d)&&(d.excluded===true||(isObject(d.head)&&str(d.head.sha)&&maybeStr(d.head.date)&&Array.isArray(d.pulls)&&d.pulls.every(pullOk)&&maybeStr(d.branch)
       &&(d.release===null||d.release===undefined||(isObject(d.release)&&str(d.release.tag)&&maybeStr(d.release.date)))
       &&(d.status===null||d.status===undefined||(isObject(d.status)&&str(d.status.text)&&maybeStr(d.status.file)))));
-    const stored=v=>isObject(v)&&(!v.data||storedData(v.data));
+    // Planning- en privacygegevens van een repository: de scheduler vertrouwt hierop, dus semantisch valideren.
+    const stamp=v=>v===null||v===undefined||(str(v)&&Number.isFinite(Date.parse(v)));
+    const metaOk=v=>(v.failures===undefined||(Number.isInteger(v.failures)&&v.failures>=0&&v.failures<=1000))&&stamp(v.lastSuccess)&&stamp(v.lastFailure)&&stamp(v.nextAttempt)
+      &&maybeStr(v.error)&&(v.private===undefined||typeof v.private==='boolean');
+    const stored=v=>isObject(v)&&metaOk(v)&&(!v.data||storedData(v.data));
+    // Alleen het beschadigde veld wordt hersteld. Een onbekende privacyclassificatie geldt als privé (fail-closed).
+    const mend=x=>{
+      const out={...x};
+      if(!(out.failures===undefined||(Number.isInteger(out.failures)&&out.failures>=0&&out.failures<=1000)))out.failures=0;
+      for(const k of ['lastSuccess','lastFailure','nextAttempt'])if(!stamp(out[k]))out[k]=null;
+      if(!maybeStr(out.error))out.error=null;
+      if(!(out.private===undefined||typeof out.private==='boolean'))out.private=true;
+      if(out.data&&!storedData(out.data))out.data=null;
+      return out;
+    };
     const snapshotMap=v=>isObject(v)&&Object.values(v).every(snapshotEntry);
     const only=(v,item)=>isObject(v)?Object.fromEntries(Object.entries(v).filter(([,x])=>item(x))):{};
     this.state=loadState(this.stateFile,{clock,shape:{
       snapshot:{...optional(snapshotMap),keep:v=>only(v,snapshotEntry)},
       previous:optional(v=>isObject(v)&&snapshotMap(v.snapshot)&&(v.at===undefined||v.at===null||str(v.at))),lastReportAt:optional(v=>typeof v==='string'&&Number.isFinite(Date.parse(v))),status:{empty:()=>'idle',valid:v=>typeof v==='string'},
       // Onleesbare opgeslagen gegevens vervallen; de rest van het record blijft.
-      repos:{empty:()=>({}),valid:v=>isObject(v)&&Object.values(v).every(stored),keep:v=>isObject(v)?Object.fromEntries(Object.entries(v).flatMap(([k,x])=>isObject(x)?[[k,stored(x)?x:{...x,data:null}]]:[])):{}},
-      limitedUntil:optional(v=>typeof v==='string')}}).data;
+      repos:{empty:()=>({}),valid:v=>isObject(v)&&Object.values(v).every(stored),keep:v=>isObject(v)?Object.fromEntries(Object.entries(v).flatMap(([k,x])=>isObject(x)?[[k,stored(x)?x:mend(x)]]:[])):{}},
+      limitedUntil:optional(v=>typeof v==='string'&&Number.isFinite(Date.parse(v)))}}).data;
     this.audit=new AuditLog(path.join(this.dir,'product-audit.jsonl'),{clock});
     this.tools=new ToolRegistry({agentId:'product',audit:this.audit});
     this.tools.register('github.repository',{effect:'read',description:'Repository lezen (GET)',run:(name,files)=>reader.repository(name,files,{includePrivate:config.includePrivate})});

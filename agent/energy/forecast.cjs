@@ -44,7 +44,10 @@ function trackAccuracy(memory,forecast,history,now,monthKey){
   if(forecast.monthlyForecast!=null&&!memory.forecasts[monthKey]&&localParts(now).day<=20)memory.forecasts[monthKey]={madeAt:new Date(now).toISOString(),forecastEur:forecast.monthlyForecast,complete:forecast.quality==='indicative',components:forecast.components,fixedEur:forecast.fixedEur,fixedIncluded:forecast.fixedIncluded};
   for(const [key,entry] of Object.entries(memory.forecasts)){
     const month=history.data.months[key];
-    if(key>=monthKey||entry.actualEur!==undefined||!month)continue;
+    // Een eerder opgeslagen definitieve realisatie (actualEur) heeft geen bronbewijs van maandafsluiting: onbevestigd (legacy).
+    // De oorspronkelijke waarde blijft staan; hij wordt alleen niet meer als definitief getoond.
+    if(entry.actualEur!==undefined){if(key<monthKey)entry.realisation='legacy_unconfirmed';continue;}
+    if(key>=monthKey||!month)continue;
     // Zonder vastgelegde kostendelen of zonder gas in de voorspelling is er niets gelijkwaardigs te vergelijken.
     // Is de betekenis van de sensoren sindsdien veranderd (vaste kosten wel of niet inbegrepen), dan niet vergelijken.
     const redefined=typeof entry.fixedIncluded==='boolean'&&typeof forecast.fixedIncluded==='boolean'&&entry.fixedIncluded!==forecast.fixedIncluded;
@@ -59,7 +62,9 @@ function trackAccuracy(memory,forecast,history,now,monthKey){
     Object.assign(entry,fields.every(complete)?{realisation:'estimated_final',estimatedActualEur:sum,estimatedAsOf:asOf}:{realisation:'partial',partialActualEur:sum,partialAsOf:asOf});
   }
   for(const key of Object.keys(memory.forecasts).sort().slice(0,-24))delete memory.forecasts[key];
-  return Object.entries(memory.forecasts).map(([month,e])=>({month,...e}));
+  // Soorten uitkomst: partial (tussenstand), estimated_final (stand uit het laatste kwartier), legacy_unconfirmed (oude claim),
+  // not_comparable. Een bewezen 'definitief' bestaat niet: geen bron bevestigt een afgesloten maand.
+  return Object.entries(memory.forecasts).map(([month,e])=>{const {actualEur,...rest}=e;return e.realisation==='legacy_unconfirmed'?{month,...rest,legacyActualEur:actualEur,confirmed:false}:{month,...e};});
 }
 // De laatste stand moet uit het laatste kwartier van de maand komen.
 function endOfMonth(stamp,key){
@@ -72,5 +77,5 @@ const number=v=>v===undefined||Number.isFinite(v),stamp=v=>v===undefined||(typeo
 const forecastEntry=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&stamp(v.madeAt)&&Number.isFinite(v.forecastEur)&&(v.complete===undefined||typeof v.complete==='boolean')
   &&(v.components===undefined||(Array.isArray(v.components)&&v.components.every(c=>typeof c==='string')))&&number(v.fixedEur)&&(v.fixedIncluded===undefined||typeof v.fixedIncluded==='boolean')
   &&number(v.actualEur)&&number(v.estimatedActualEur)&&number(v.partialActualEur)&&stamp(v.estimatedAsOf)&&stamp(v.partialAsOf)&&(v.realisation===undefined||typeof v.realisation==='string');
-const forecastMonthKey=k=>/^\d{4}-\d{2}$/.test(k);
+const forecastMonthKey=k=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k);
 module.exports={historyForecast,trackAccuracy,goalStatus,monthInfo,forecastEntry,forecastMonthKey};

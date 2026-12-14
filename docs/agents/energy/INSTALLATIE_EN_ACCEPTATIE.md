@@ -36,6 +36,8 @@
 | Historische trends | `patterns.cjs`, uurhistorie 90 dagen, backfill uit recorder | Backfill kwaliteit na dag 1 |
 | Signalen bij afwijkingen | Balansafwijking, dure import, onbenutte zon, datakwaliteit | Valse alarmen turven (zie criteria) |
 
+**Soorten maandresultaat (vanaf ronde 5):** *gemeten* (stand uit de sensor), *geschat* (`estimated_final`: stand uit het laatste kwartier), *gedeeltelijk* (`partial`), *niet vergelijkbaar* (`not_comparable`) en *legacy/onbevestigd* (`legacy_unconfirmed`: een claim uit een oudere versie zonder bronbewijs; de oorspronkelijke waarde blijft bewaard als `legacyActualEur`). Een bewezen "definitief" bestaat niet: geen bron bevestigt een afgesloten maand. HA-app blijft de zelfstandige verpakking en terugval; niets in dit pakket installeert of activeert.
+
 ## 4. Installatie (pas na jouw toestemming en review)
 1. Maak een **aparte HA-gebruiker zonder beheerdersrechten** en een lang-geldig token. Plak het alleen in het app-optieveld `ha_token` (niet in chat, issue of bestand).
 2. Voeg de repository toe als app-repository in HA, installeer *Energiehuis Energy Agent* en vul `entities_json` met **bestaande** entiteiten (zie `config.example.json`). Laat `approvals_ui` uit.

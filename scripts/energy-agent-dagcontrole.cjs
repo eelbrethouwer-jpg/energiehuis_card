@@ -30,6 +30,8 @@ const open=(state.decisions||[]).filter(d=>!d.supersededBy&&reviewState(d,state.
 add(true,'voorstellen die op beoordeling wachten',`${open.length}`);
 const forecast=latest.monthForecast||{};
 add(true,'maandprognose',forecast.monthlyForecast!=null?`€ ${Number(forecast.monthlyForecast).toFixed(2)} (kwaliteit ${forecast.quality}; status ${forecast.status}; doel € ${forecast.targetEur ?? 'n.v.t.'})`:`geen prognose (${forecast.quality||'onbekend'})`);
+const legacy=Object.values(state.memory?.forecasts||{}).filter(f=>f.actualEur!==undefined&&f.realisation!=='estimated_final').length;
+add(true,'oude maandrealisaties (legacy, onbevestigd)',`${legacy} (worden niet als definitief getoond; oorspronkelijke waarde blijft bewaard)`);
 const hist=read(file.replace(/\.json$/i,'')+'.history.json');
 const hours=hist&&hist.hours?Object.keys(hist.hours).length:0;
 add(hours>0,'uurhistorie opgebouwd',`${hours} uren, ${hist?.days?Object.keys(hist.days).length:0} dagen`);
