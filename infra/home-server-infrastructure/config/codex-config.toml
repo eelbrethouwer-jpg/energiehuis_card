@@ -1,0 +1,4 @@
+# Voorzichtige standaard voor Codex CLI (per account). SLEUTELS/WAARDEN TE VERIFIËREN tegen de officiële Codex-documentatie (niet raadpleegbaar tijdens het schrijven)
+# of met `codex --help`. Doel: schrijven alleen binnen de werkmap, geen netwerk-/rechtenuitbreiding zonder vraag.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"

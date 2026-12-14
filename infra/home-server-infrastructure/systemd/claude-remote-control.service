@@ -1,0 +1,27 @@
+# Gebruikersservice (per AI-account): houdt `claude remote-control` draaiend na sluiten van de terminal en na een herstart.
+# Installeren als het AI-account:  mkdir -p ~/.config/systemd/user && cp claude-remote-control.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now claude-remote-control
+# VOORWAARDEN (handmatig, eenmalig, door Eelco): `claude auth login` (claude.ai-account, géén API-sleutel/setup-token) en de eenmalige
+# bevestigingen van `claude remote-control` (werkmap vertrouwen, "Enable Remote Control?") interactief in tmux accepteren.
+# De officiële documentatie zegt: het proces moet blijven draaien; bij >~10 min netwerkuitval stopt de server (hier: Restart=always);
+# sessies zijn ~4 uur na het stoppen te hervatten met dezelfde opdracht in dezelfde map (daarna nieuwe sessie).
+[Unit]
+Description=Claude Code Remote Control (%u)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/work
+Environment=PATH=/opt/node/bin:%h/.npm-global/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# worktree: elke sessie een eigen git-worktree (voorkomt conflicten tussen gelijktijdige sessies)
+ExecStart=%h/.npm-global/bin/claude remote-control --spawn worktree --capacity 3 --permission-mode default --name %H-%u
+Restart=always
+RestartSec=30
+# Geen API-sleutels of tokens in de omgeving: Remote Control weigert API-sleutel/setup-token-authenticatie.
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

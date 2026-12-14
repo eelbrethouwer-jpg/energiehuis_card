@@ -1,0 +1,11 @@
+{
+  "_opmerking": "Voorbeeld-ACL: pas tags en gebruikers aan in de Tailscale-beheerconsole. Principe: standaard niets, alleen wat nodig is. De ontwikkel-VM mag NIET naar Proxmox.",
+  "tagOwners": { "tag:proxmox": ["autogroup:admin"], "tag:dev": ["autogroup:admin"] },
+  "acls": [
+    { "action": "accept", "src": ["autogroup:member"], "dst": ["tag:dev:22"] },
+    { "action": "accept", "src": ["autogroup:member"], "dst": ["tag:proxmox:8006,22"] }
+  ],
+  "tests": [
+    { "src": "tag:dev", "deny": ["tag:proxmox:8006", "tag:proxmox:22"] }
+  ]
+}

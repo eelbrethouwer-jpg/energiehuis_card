@@ -1,0 +1,21 @@
+#cloud-config
+# Sjabloon voor de ontwikkel-VM (06-development-vm.sh vult __ADMIN_USER__ en __ADMIN_KEY__ in). Geen wachtwoorden, geen tokens.
+# Hergebruik: dezelfde template voor toekomstige ontwikkelomgevingen (kloon + ander sjabloon-bestand).
+hostname: dev-ai
+manage_etc_hosts: true
+users:
+  - name: __ADMIN_USER__
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"   # ALLEEN het beheeraccount (key-only SSH via Tailscale); AI-accounts krijgen NOOIT sudo (07-development-bootstrap.sh)
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __ADMIN_KEY__
+disable_root: true
+ssh_pwauth: false
+package_update: true
+package_upgrade: true
+packages: [qemu-guest-agent, unattended-upgrades, ufw, curl, ca-certificates]
+runcmd:
+  - [systemctl, enable, --now, qemu-guest-agent]
+  - [bash, -c, "echo 'AI-accounts worden NIET hier aangemaakt: zie scripts/07-development-bootstrap.sh' > /etc/motd.hsi"]
