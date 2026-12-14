@@ -16,8 +16,9 @@ function startDemo({port=0,quarantine=false}={}){
   const own=new Ownership(path.join(dir,'own.db'),{instanceId:quarantine?'vm-B':'vm-A',dataDir:dir});
   const log=new CentralLog(path.join(dir,'platform.jsonl'));
   const gates=new GateStore(own.db);
-  gates.require('demo-review');gates.require('demo-consent');gates.grant('demo-consent',M.FAKE_COMMIT,'review','demo');
-  gates.require('demo-praktijk');gates.grant('demo-praktijk',M.FAKE_COMMIT,'review','demo');gates.grant('demo-praktijk',M.FAKE_COMMIT,'consent','demo');
+  gates.require('demo-review');gates.require('demo-consent');const art=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname,'fixtures','fake-agent.cjs'))).digest('hex');
+  gates.grant('demo-consent',M.FAKE_COMMIT,'review','demo',art);
+  gates.require('demo-praktijk');gates.grant('demo-praktijk',M.FAKE_COMMIT,'review','demo',art);gates.grant('demo-praktijk',M.FAKE_COMMIT,'consent','demo',art);
   const sup=new Supervisor({ownership:own,gates,log,root:__dirname,baseDelayMs:50,maxCrashes:2,allowFixtures:true});
   for(const m of Object.values(M).filter(x=>x&&x.source==='fixture')){sup.register(validateManifest(m).manifest);sup.start(m.id);}
   const fx=(items,extra={})=>async()=>({source:'fixture',items,...extra});
