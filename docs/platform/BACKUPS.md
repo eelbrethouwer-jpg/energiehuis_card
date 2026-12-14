@@ -26,3 +26,6 @@ Maandelijks (en vóór elke platformupdate): herstel de nieuwste back-up op een 
 
 ## RC2 (PLATFORM-13)
 Onderhoudsmodus is verplicht; alle bestandslocks worden tegelijk gepakt (globale consistentie); expliciete allowlist van agentmappen en de extensies `.json`/`.jsonl` (ruwe SQLite-bestanden apart via checkpoint + `VACUUM INTO`); symlinks worden geweigerd; aantallen en groottes zijn begrensd; het archief wordt **vóór uitpakken** gecontroleerd (alleen gewone bestanden en mappen, geen absolute of `..`-paden); manifestpaden volgen een vast patroon; extra bestanden buiten het manifest worden gemeld; versleuteling met `age` is getest met een echte `age`-binary (zonder sleutel onleesbaar). Dit is **geen productiebackup**: er is geen planning, geen offsite-kopie en geen geteste herstelproef op een schone VM.
+
+## RC3 (PLATFORM-13/11)
+Onderhoudsprotocol via `supervisor.quiesce()` (agents bewezen gestopt, release hervat ze, ook bij een fout); SQLite telt mee in alle limieten; unieke manifestpaden; archief- en ontsleutelgrens; atomische promotie (`.part` → doel); herstel via staging met herstelmarkering vóór extractie. Echte `age`-tests zijn alleen ontwikkelaarsbewijs; er is geen productiebackup.

@@ -23,17 +23,28 @@ function createApi({supervisor,log,auth=null,controlDir=path.join(__dirname,'..'
     dataSource:supervisor.list().some(a=>a.source==='fixture')?'fixture':'live',
     quarantined:supervisor.ownership.quarantined,agents:supervisor.list().length,
     states:supervisor.list().reduce((m,a)=>(m[a.state]=(m[a.state]||0)+1,m),{}),at:new Date().toISOString()});
-  const equal=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length>=32&&a.length===b.length&&crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b));
+  // Vergelijk op BYTE-lengte (geen string-lengte); een verschil in lengte is gewoon 403, nooit een uitzondering.
+  const equal=(a,b)=>{if(typeof a!=='string'||typeof b!=='string')return false;const x=Buffer.from(a,'utf8'),y=Buffer.from(b,'utf8');return x.length>=32&&x.length===y.length&&crypto.timingSafeEqual(x,y);};
   const freshConfirm=t=>Number.isFinite(t)&&t<=Date.now()&&Date.now()-t<=120000;
   async function readBody(req,max=16384){return new Promise((resolve,reject)=>{let n=0;const chunks=[];req.on('data',c=>{n+=c.length;if(n>max){reject(Object.assign(Error('te groot'),{status:413}));req.destroy();}else chunks.push(c);});req.on('end',()=>resolve(Buffer.concat(chunks).toString('utf8')));req.on('error',reject);});}
   async function handle(req,res){
     const url=new URL(req.url,'http://x'),p=url.pathname;
-    // Schrijfacties van agents naar het platform: ALTIJD met fencing (epoch + fence); een weigering stopt de agent via de supervisor.
-    if(p==='/agent/v1/report'&&req.method==='POST'){
-      const id=agentId(String(req.headers['x-agent-id']||'')),epoch=Number(req.headers['x-agent-epoch']),fence=String(req.headers['x-agent-fence']||'');
-      try{supervisor.ownership.verify(id,epoch,fence);}catch(e){log.write('warn',id||'onbekend','Geweigerde agentschrijfactie (fencing): '+e.message);supervisor.fenced(id,e.message);return fail(res,409,'Fencing geweigerd');}
-      let body;try{body=JSON.parse(await readBody(req));}catch{return fail(res,400,'Ongeldige JSON');}
-      log.write('info',id,String(body&&body.message||'rapport').slice(0,200));return send(res,200,{ok:true});
+    // Schrijfacties van agents (PLATFORM-16): alleen geauthenticeerd (loopback + geldige epoch/fence + actieve vrijgave). Een ongeldig of
+    // onbekend verzoek heeft NOOIT effect op een agent (geen stop, geen blokkade): anders kan iedereen een agent stilleggen.
+    if((p==='/agent/v1/report'||p==='/agent/v1/stop')&&req.method==='POST'){
+      const loop=a=>a==='127.0.0.1'||a==='::1'||a==='::ffff:127.0.0.1';
+      const id=String(req.headers['x-agent-id']||''),epoch=Number(req.headers['x-agent-epoch']),fence=String(req.headers['x-agent-fence']||'');
+      const denied=()=>{log.write('warn','platform','Geweigerde agentaanvraag (niet geauthenticeerd)');return fail(res,403,'Niet toegestaan');};
+      if(!loop(req.socket.remoteAddress)||!/^[a-z][a-z0-9-]{1,31}$/.test(id)||!Number.isInteger(epoch)||!/^[0-9a-f]{64}$/.test(fence)||!supervisor.agents.has(id))return denied();
+      try{supervisor.authorizeWrite(id,epoch,fence);}catch{return denied();}
+      let body={};
+      if(p==='/agent/v1/report'){
+        try{body=JSON.parse(await readBody(req));}catch{return fail(res,400,'Ongeldige JSON');}
+        // TOCTOU: na het lezen van de body opnieuw valideren, onmiddellijk vóór de write.
+        try{supervisor.authorizeWrite(id,epoch,fence);}catch{return denied();}
+        log.write('info',id,String(body&&body.message||'rapport').slice(0,200));return send(res,200,{ok:true});
+      }
+      log.write('info',id,'Agent vraagt zelf om te stoppen');supervisor.stop(id);return send(res,200,{ok:true});
     }
     if(p.startsWith('/api/v1/')){
       const who=auth?auth(req):null;
