@@ -567,3 +567,17 @@ Uitslag van de reviewer (issue #116): **24 van 27 statisch VERIFIED** (alleen vo
 | (algemeen) | Exact HEAD-testbewijs voor alle suites; verschil 8 versus 9 tests | [Bewijs herstelronde 4](../evidence/2026-12-14-herstel4.md) | 773/773 Amsterdam, 771 + 2 overgeslagen UTC |
 
 Restrisico's: zie het bewijsbestand. ENERGY-06: bestaande historische `actualEur`-claims worden niet gemigreerd (reviewer: label als legacy vóór productie) — **niet opgelost in deze ronde**.
+
+
+## Nachtreview 3 en vijfde ronde (14-12)
+
+Uitslag van de reviewer (genoemd in de opdracht): **25 van 27 statisch VERIFIED**; CORE-03 gedeeltelijk open; QUALITY-01 BLOCKER; PITMASTER-05 statisch geverifieerd; twee nieuwe Pitmaster-bevindingen; architectuur GO MET OPMERKINGEN. De oorspronkelijke 27 blijven hierboven; **nieuwe bevindingen staan apart**.
+
+| ID | Status na ronde 5 | Herstel | Bewijs |
+| --- | --- | --- | --- |
+| CORE-03 (restant) | REVIEW_READY (vijfde ronde) | Product-records: `failures` 0..1000 geheel, tijdstempels, `error`, privacyclassificatie (onbekend = privé), `limitedUntil`, `lastReportAt`; alleen het kapotte veld wordt hersteld, origineel bewaard; `forecastMonthKey` en historiesleutels accepteren alleen echte maanden/dagen | `tests/herstel5.test.cjs` |
+| ENERGY-06 (restant) | REVIEW_READY | oude `actualEur` wordt `legacy_unconfirmed` (`legacyActualEur`, `confirmed:false`), oorspronkelijke waarde blijft in het geheugen; geen "definitief" zonder bronbewijs | idem |
+| QUALITY-01 | OPEN — BLOCKER (isolatie niet aangetoond) | TestLab-pakket uitgebreid: preflight met daemon-identiteit (P1–P11), parallelle-procesproef, onbeheerde-hostuitvoeringproef, GO/NO-GO-uitslag, herhaalbaar | `tests/testlab-package.test.cjs`; **niet uitgevoerd op echte infrastructuur** |
+| PITMASTER-06 (nieuw, HOOG) | REVIEW_READY | `bbq_planner_card` `claude/pitmaster-herstel-5` | zie BBQ-bewijs |
+| PITMASTER-07 (nieuw, MIDDEL) | REVIEW_READY | idem | idem |
+| PLATFORM-01..08 (nieuw) | ontwerp + RC1 | `docs/platform/`, `platform/` (branch `claude/platform-rc1`) | zie `docs/platform/ARCHITECTUUR.md` §10 |
