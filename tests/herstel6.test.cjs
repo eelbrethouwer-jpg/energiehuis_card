@@ -68,7 +68,7 @@ test('ENERGY-11 een lopende of toekomstige maand met actualEur blijft nergens ra
 test('ENERGY-11 geen enkel gebruiker-zichtbaar onderdeel leest actualEur rechtstreeks (UI, status, rapporten)',()=>{
   const root=path.resolve(__dirname,'..');
   const hits=[];
-  const scan=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory()){if(!['node_modules','.git','tests','evidence'].includes(e.name))scan(p);}else if(/\.(cjs|js|mjs)$/.test(e.name)&&!/energy_agent_app/.test(p)&&fs.readFileSync(p,'utf8').includes('actualEur'))hits.push(path.relative(root,p));}};
+  const scan=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory()){if(!['node_modules','.git','tests','evidence'].includes(e.name))scan(p);}else if(/\.(cjs|js|mjs)$/.test(e.name)&&!/energy_agent_app/.test(p)&&fs.readFileSync(p,'utf8').includes('actualEur'))hits.push(path.relative(root,p).split(path.sep).join('/'));}};
   scan(path.join(root,'agent'));
   assert.deepEqual(hits,['agent/energy/forecast.cjs'],'alleen de forecastmodule kent actualEur (en toont hem als legacy)');
   for(const f of ['agent/ui.cjs','agent/status-server.cjs'])assert.doesNotMatch(fs.readFileSync(path.join(root,f),'utf8'),/actualEur/);
