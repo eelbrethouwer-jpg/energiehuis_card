@@ -32,6 +32,9 @@ function judge({method,path,query},entities){
 const WS_ALLOWED=[c=>c.type==='get_states',c=>c.type==='history/history_during_period'&&Array.isArray(c.entity_ids)&&c.entity_ids.length>0&&c.entity_ids.length<=20&&c.entity_ids.every(i=>ENTITY.test(i)),
   c=>c.type==='frontend/get_user_data'&&c.key==='bbq_planner_session_v1'];
 const allowWsCommand=(c,entities=null)=>Boolean(c&&typeof c==='object'&&!Array.isArray(c)&&WS_ALLOWED.some(f=>f(c))&&(!entities||c.type!=='history/history_during_period'||c.entity_ids.every(i=>entities.includes(i))));
+// Attribuutfiltering: alleen wat de agent nodig heeft (eenheid, klasse, naam en prijsverwachting); verder niets (geen tokens, locaties of foto-URL's).
+const DEFAULT_ATTRS=['unit_of_measurement','device_class','state_class','friendly_name','forecast','prices','data','raw_today','raw_tomorrow','forecast_published_at','published_at','last_publication','publication_time','forecast_updated_at','last_forecast_update','forecast_valid_until','valid_until'];
+const keepAttributes=(s,attrs)=>{if(!s||typeof s!=='object')return s;const allow=Array.isArray(attrs)&&attrs.length?attrs:DEFAULT_ATTRS;return {...s,attributes:Object.fromEntries(Object.entries(s.attributes||{}).filter(([k])=>allow.includes(k)))};};
 const filterStates=(list,entities)=>Array.isArray(list)?list.filter(s=>s&&typeof s.entity_id==='string'&&entities.includes(s.entity_id)):[];
 // Clients: {agentId:{tokenSha256, entities:[...]}}; entities is VERPLICHT en niet leeg (geen "alles").
 function validateClients(clients){
@@ -45,11 +48,14 @@ function createProxy({upstream,token,clients,log=()=>{},fetcher=globalThis.fetch
   if(!token)throw Error('Geen Home Assistant-token voor de proxy');
   validateClients(clients);
   const base=new URL(upstream);
-  const identify=raw=>{const h=sha(raw||'');for(const [id,c] of Object.entries(clients))if(c.tokenSha256.length===h.length&&crypto.timingSafeEqual(Buffer.from(c.tokenSha256),Buffer.from(h)))return {id,entities:c.entities};return null;};
+  const identify=raw=>{const h=sha(raw||'');for(const [id,c] of Object.entries(clients))if(c.tokenSha256.length===h.length&&crypto.timingSafeEqual(Buffer.from(c.tokenSha256),Buffer.from(h)))return {id,entities:c.entities,attributes:c.attributes};return null;};
   const deny=(res,status,reason)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({code:String(status),message:reason}));};
   const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://x');
-    const who=identify(req.headers['x-agent-token']);
+    if(String(req.url||'').length>2048){log({type:'denied',reason:'url te lang'});return deny(res,414,'url te lang');}
+    // De agent stuurt zijn PROXYtoken als Authorization: Bearer (HomeAssistantReader) of als x-agent-token; het HA-token verlaat de proxy nooit.
+    const bearer=/^Bearer\s+(\S+)$/i.exec(req.headers.authorization||'');
+    const who=identify(req.headers['x-agent-token']||(bearer&&bearer[1]));
     if(!who){log({type:'denied',reason:'onbekende client'});return deny(res,401,'client niet herkend');}
     const verdict=judge({method:req.method,path:url.pathname,query:url.searchParams},who.entities);
     if(!verdict.allow){log({type:'denied',agent:who.id,method:req.method,path:url.pathname,reason:verdict.reason});return deny(res,verdict.status,verdict.reason);}
@@ -59,7 +65,9 @@ function createProxy({upstream,token,clients,log=()=>{},fetcher=globalThis.fetch
       const chunks=[];let n=0;
       for await(const chunk of r.body){n+=chunk.length;if(n>MAX_BODY){try{await r.body.cancel();}catch{}log({type:'too_large',agent:who.id});res.writeHead(502);return res.end();}chunks.push(Buffer.from(chunk));}
       let out=Buffer.concat(chunks);
-      if(verdict.bulk&&r.ok){try{out=Buffer.from(JSON.stringify(filterStates(JSON.parse(out.toString('utf8')),who.entities)));}catch{res.writeHead(502);return res.end();}}
+      if(verdict.bulk&&r.ok){try{out=Buffer.from(JSON.stringify(filterStates(JSON.parse(out.toString('utf8')),who.entities).map(x=>keepAttributes(x,who.attributes))));}catch{res.writeHead(502);return res.end();}}
+      if(r.status>=300&&r.status<400){log({type:'upstream_redirect',agent:who.id,status:r.status});res.writeHead(502);return res.end();}   // nooit een doorverwijzing doorgeven of volgen
+      if(r.ok&&!verdict.bulk&&/^\/api\/states\//.test(url.pathname)){try{out=Buffer.from(JSON.stringify(keepAttributes(JSON.parse(out.toString('utf8')),who.attributes)));}catch{res.writeHead(502);return res.end();}}
       log({type:'allowed',agent:who.id,path:url.pathname,status:r.status});
       res.writeHead(r.status,{'content-type':r.headers.get('content-type')||'application/json','cache-control':'no-store'});res.end(out);
     }catch(e){log({type:'error',reason:e.name});res.writeHead(502);res.end();}
@@ -101,4 +109,4 @@ function createProxy({upstream,token,clients,log=()=>{},fetcher=globalThis.fetch
   });
   return server;
 }
-module.exports={judge,allowWsCommand,filterStates,validateClients,createProxy,sha};
+module.exports={keepAttributes,DEFAULT_ATTRS,judge,allowWsCommand,filterStates,validateClients,createProxy,sha};

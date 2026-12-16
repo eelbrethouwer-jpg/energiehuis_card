@@ -10,14 +10,21 @@ const STALE_HEARTBEAT_MS=180000;
 const finite=n=>Number.isFinite(n)?n:null;
 
 function dataQuality(latest,now){
-  if(!latest||!latest.readings)return {overall:'unknown',sources:[],missing:[],stale:[],reason:'Er is nog geen analyse met gegevens opgeslagen.'};
+  if(!latest||!latest.readings)return {overall:'unknown',sources:[],missing:[],stale:[],costs:null,priceValidation:null,reason:'Er is nog geen analyse met gegevens opgeslagen.'};
   const sources=Object.entries(latest.readings).filter(([,r])=>r&&r.quality!=='not_configured').map(([key,r])=>({key,label:SOURCE_LABEL[key]||key,quality:r.quality,measuredAt:r.measuredAt||null,lastSeen:r.lastSeen||null}));
   const missing=sources.filter(s=>s.quality==='missing'||s.quality==='unavailable').map(s=>s.label);
   const stale=sources.filter(s=>s.quality==='stale').map(s=>s.label);
   const measured=sources.filter(s=>s.quality==='measured').length;
-  const overall=!sources.length?'unknown':measured===sources.length?'good':measured===0?'poor':'partial';
+  // Kosten: zonder gaskosten (of zonder stroomkosten) zijn maandkosten onvolledig; dat verlaagt de betrouwbaarheid expliciet.
+  const c=latest.costs||{},gasState=latest.readings.gasCostMonth?.quality??'not_configured',elecState=latest.readings.electricityCostMonth?.quality??'not_configured';
+  const costs={complete:c.complete===true,gas:gasState,electricity:elecState,missing:[...(elecState==='measured'?[]:['Stroomkosten (maand)']),...(gasState==='measured'?[]:['Gaskosten (maand)'])]};
+  if(costs.missing.length&&!missing.includes('Gaskosten (maand)')&&gasState!=='measured')missing.push('Gaskosten (maand)'+(gasState==='not_configured'?' — niet ingesteld':''));
+  const pv=latest.priceValidation&&latest.priceValidation.level?{level:latest.priceValidation.level,findings:(latest.priceValidation.findings||[]).filter(f=>f.severity!=='info').map(f=>f.message)}:null;
+  let overall=!sources.length?'unknown':measured===sources.length?'good':measured===0?'poor':'partial';
+  if(overall==='good'&&(!costs.complete||(pv&&pv.level!=='valid')))overall='partial';
+  if(pv&&pv.level==='invalid'&&overall!=='unknown')overall='poor';
   const ageMin=Number.isFinite(Date.parse(latest.at))?Math.max(0,Math.round((now-Date.parse(latest.at))/60000)):null;
-  return {overall,sources,missing,stale,analysisAgeMinutes:ageMin,priceFreshness:latest.chargingPlan?.priceSource?.freshness??latest.charging?.priceSource?.freshness??null};
+  return {overall,sources,missing,stale,costs,priceValidation:pv,analysisAgeMinutes:ageMin,priceFreshness:latest.chargingPlan?.priceSource?.freshness??latest.charging?.priceSource?.freshness??null};
 }
 function confidenceOf(item,dq){
   if(dq.overall==='unknown')return {level:'onbekend',why:['Geen gegevens van de laatste analyse.']};
@@ -31,20 +38,41 @@ function confidenceOf(item,dq){
   if(item.kind==='charge_plan'&&item.powerSource==='configured')why.push('Laadvermogen is de bovengrens, niet waargenomen (load balancing kan het verlagen)');
   if(item.kind==='charge_plan'&&item.powerSource==='observed')why.push('Rekent met het waargenomen laadvermogen');
   if(item.savingBasis==='simulation')why.push('Besparing is een simulatie, geen meting');
-  const level=bad.length||absent.length?'laag':(dq.priceFreshness==='unverified'||item.savingBasis==='simulation')?'matig':'hoog';
+  // Kostenafhankelijke adviezen: zonder complete maandkosten is een prognose onbetrouwbaar en een drempelmelding hooguit een ondergrens.
+  let cap=null;
+  if((item.kind==='goal'||item.kind==='budget')&&dq.costs&&!dq.costs.complete){why.push(`${dq.costs.missing.join(' en ')} ontbreekt: maandkosten zijn onvolledig${item.kind==='budget'?' (de getoonde kosten zijn een ondergrens)':''}`);cap=item.kind==='goal'?'laag':'matig';}
+  if(item.kind.startsWith('charge')&&dq.priceValidation){
+    if(dq.priceValidation.level==='invalid'){cap='laag';why.push('Prijscontrole mislukt: '+dq.priceValidation.findings.join(' '));}
+    else if(dq.priceValidation.level==='uncertain'){cap=cap||'matig';why.push('Prijscontrole onzeker: '+dq.priceValidation.findings.join(' '));}
+  }
+  let level=bad.length||absent.length?'laag':(dq.priceFreshness==='unverified'||item.savingBasis==='simulation')?'matig':'hoog';
+  if(level==='hoog'&&dq.overall!=='good'){level='matig';why.push('Niet alle gegevensbronnen zijn volledig en actueel');}
+  const rank={laag:0,matig:1,hoog:2};if(cap&&rank[cap]<rank[level])level=cap;
   return {level,why};
 }
 function calculationOf(item){
   if(item.savingBasis!=='simulation')return null;
   const base=finite(item.baselineCostEur),exp=finite(item.expectedCostEur);
   if(base===null||exp===null)return null;
-  return {baselineCostEur:base,expectedCostEur:exp,differenceEur:Math.round((base-exp)*100)/100,kwh:finite(item.kwh),powerUsedKw:finite(item.powerUsedKw),blocks:Array.isArray(item.blocks)?item.blocks.map(b=>({start:b.start,end:b.end,kwh:finite(b.kwh),costEur:finite(b.costEur)})):null,
-    text:'Directe start kost € '+base.toFixed(2).replace('.',',')+'; het voorgestelde schema kost € '+exp.toFixed(2).replace('.',',')+' op de bekende prijzen. Verschil € '+(base-exp).toFixed(2).replace('.',',')+' (simulatie).'};
+  // Weergave in hele centen; het verschil komt uit de afgeronde bedragen zodat de getoonde som altijd klopt.
+  const bc=Math.round(base*100),ec=Math.round(exp*100),diff=Math.max(0,bc-ec)/100;
+  return {baselineCostEur:bc/100,expectedCostEur:ec/100,differenceEur:diff,kwh:finite(item.kwh),powerUsedKw:finite(item.powerUsedKw),blocks:Array.isArray(item.blocks)?item.blocks.map(b=>({start:b.start,end:b.end,kwh:finite(b.kwh),costEur:finite(b.costEur)})):null,
+    text:'Directe start kost € '+(bc/100).toFixed(2).replace('.',',')+'; het voorgestelde schema kost € '+(ec/100).toFixed(2).replace('.',',')+' op de bekende prijzen. Verschil € '+diff.toFixed(2).replace('.',',')+' (simulatie).'};
 }
 function present(item,dq,now,reviews){
   const calc=calculationOf(item);
   return {id:item.id,kind:item.kind,kindLabel:KIND_LABEL[item.kind]||item.kind,title:item.title||'Advies',reason:item.reason||'',action:item.action||'',createdAt:item.createdAt,expiresAt:item.expiresAt||null,
-    savingEur:item.savingBasis==='simulation'?finite(item.estimatedSavingEur):null,savingBasis:item.savingBasis==='simulation'?'simulation':'unknown',calculation:calc,confidence:confidenceOf(item,dq)};
+    savingEur:item.savingBasis==='simulation'?(calc?calc.differenceEur:finite(item.estimatedSavingEur)):null,savingBasis:item.savingBasis==='simulation'?'simulation':'unknown',calculation:calc,confidence:confidenceOf(item,dq)};
+}
+// Betrouwbaarheid van het geheel (Home): nooit 'hoog' zolang kosten onvolledig zijn, bronnen ontbreken of de prijscontrole twijfelt.
+function reliabilityOf(dq){
+  if(dq.overall==='unknown')return {level:'onbekend',reasons:['Nog geen analyse beschikbaar']};
+  const reasons=[];
+  if(dq.missing.length)reasons.push('Ontbreekt: '+dq.missing.join(', '));
+  if(dq.stale.length)reasons.push('Verouderd: '+dq.stale.join(', '));
+  if(dq.costs&&!dq.costs.complete&&!reasons.some(r=>/Gaskosten|Stroomkosten/.test(r)))reasons.push(dq.costs.missing.join(' en ')+' ontbreekt');
+  if(dq.priceValidation&&dq.priceValidation.level!=='valid')reasons.push('Prijscontrole: '+dq.priceValidation.findings.join(' '));
+  return {level:dq.overall==='good'?'hoog':dq.overall==='poor'?'laag':'matig',reasons};
 }
 function agentState(agent,now){
   if(!agent)return {state:'unavailable',label:'Niet verbonden'};
@@ -60,9 +88,10 @@ function buildView(data,now=Date.now()){
   const live=decisions.filter(x=>x&&!x.supersededBy&&(!x.expiresAt||Date.parse(x.expiresAt)>now)&&x.kind in PRIORITY);
   const rank=x=>(PRIORITY[x.kind]??99)*1e13-Date.parse(x.createdAt||0);
   const active=[...live].sort((a,b)=>rank(a)-rank(b)).map(x=>present(x,dq,now));
-  const history=decisions.slice(-50).reverse().map(x=>({id:x.id,kind:x.kind,kindLabel:KIND_LABEL[x.kind]||x.kind,title:x.title||'Advies',createdAt:x.createdAt,expiresAt:x.expiresAt||null,
-    expired:!!x.expiresAt&&Date.parse(x.expiresAt)<=now,superseded:!!x.supersededBy,savingEur:x.savingBasis==='simulation'?finite(x.estimatedSavingEur):null}));
-  return {schema:1,agent:agentState(data?.agent,now),dataQuality:dq,top:active[0]||null,active,history,
+  const history=decisions.slice(-100).reverse().map(x=>({id:x.id,kind:x.kind,kindLabel:KIND_LABEL[x.kind]||x.kind,title:x.title||'Advies',reason:String(x.reason||'').slice(0,240),createdAt:x.createdAt,expiresAt:x.expiresAt||null,
+    expired:!!x.expiresAt&&Date.parse(x.expiresAt)<=now,superseded:!!x.supersededBy,savingEur:x.savingBasis==='simulation'?finite(x.estimatedSavingEur):null,savingBasis:x.savingBasis==='simulation'?'simulation':'unknown',kwh:finite(x.kwh),powerSource:x.powerSource||null}));
+  const historySummary={total:history.length,active:active.length,expired:history.filter(h=>h.expired&&!h.superseded).length,superseded:history.filter(h=>h.superseded).length};
+  return {schema:1,agent:agentState(data?.agent,now),dataQuality:dq,reliability:reliabilityOf(dq),top:active[0]||null,active,history,historySummary,
     note:'Alle bedragen zijn simulaties op bekende prijzen of onbekend; de agent kan niets aansturen.'};
 }
-module.exports={buildView,dataQuality,confidenceOf,calculationOf,PRIORITY,KIND_LABEL};
+module.exports={reliabilityOf,buildView,dataQuality,confidenceOf,calculationOf,PRIORITY,KIND_LABEL};

@@ -20,6 +20,8 @@
     "sessionKwh": [30, 40],
     "maxChargeKw": 6.7,
     "useObservedPower": true,
+    "batteryKwh": null,
+    "targetSoc": null,
     "efficiency": 0.9,
     "exportValueEurKwh": null
   },
@@ -39,6 +41,7 @@
     "electricityCostToday": "sensor.kosten_zonneplan_stroom_dag",
     "electricityCostMonth": "sensor.kosten_zonneplan_stroom_maand",
     "electricityCostYear": "sensor.kosten_zonneplan_stroom_jaar",
-    "gasCostMonth": ""
+    "gasCostMonth": "",
+    "cupraSoc": ""
   }
 }

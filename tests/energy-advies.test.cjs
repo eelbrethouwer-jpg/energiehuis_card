@@ -48,7 +48,7 @@ test('advies: hoog sluipverbruik wordt advies zonder verzonnen besparing; laag v
 });
 
 const iso=ms=>new Date(ms).toISOString();
-const latest=(over={})=>({at:iso(NOW-5*60000),readings:{net:{quality:'measured'},charger:{quality:'measured'},price:{quality:'measured'},solar:{quality:'measured'},house:{quality:'measured'}},chargingPlan:{priceSource:{freshness:'verified'}},...over});
+const latest=(over={})=>({at:iso(NOW-5*60000),readings:{net:{quality:'measured'},charger:{quality:'measured'},price:{quality:'measured'},solar:{quality:'measured'},house:{quality:'measured'},electricityCostMonth:{quality:'measured'},gasCostMonth:{quality:'measured'}},costs:{complete:true,electricityMonth:100,gasMonth:20,targetEur:200},priceValidation:{level:'valid',findings:[]},chargingPlan:{priceSource:{freshness:'verified'}},...over});
 const item=(o)=>({id:o.kind+Math.random(),createdAt:iso(NOW-3600000),expiresAt:iso(NOW+3600000),title:o.kind,reason:'r',action:'a',estimatedSavingEur:null,savingBasis:'unknown',...o});
 test('weergave: hoogste prioriteit eerst, verlopen en vervangen adviezen niet actief maar wel in de historie',()=>{
   const decisions=[item({kind:'solar'}),item({kind:'charge_plan',savingBasis:'simulation',estimatedSavingEur:1.5,baselineCostEur:4,expectedCostEur:2.5,kwh:30,blocks:[{start:iso(NOW+7200000),end:iso(NOW+10800000),kwh:15,costEur:1.2}]}),
@@ -64,7 +64,7 @@ test('weergave: een bedrag zonder simulatie wordt nooit getoond (onbekend, geen 
   assert.equal(v.top.savingEur,null);assert.equal(v.top.calculation,null);assert.equal(v.top.savingBasis,'unknown');
 });
 test('weergave: ontbrekende of verouderde bron verlaagt de betrouwbaarheid en staat expliciet vermeld',()=>{
-  const l=latest({readings:{net:{quality:'measured'},charger:{quality:'measured'},price:{quality:'stale',lastSeen:iso(NOW-86400000)},solar:{quality:'missing'}}});
+  const l=latest({readings:{net:{quality:'measured'},charger:{quality:'measured'},price:{quality:'stale',lastSeen:iso(NOW-86400000)},solar:{quality:'missing'},electricityCostMonth:{quality:'measured'},gasCostMonth:{quality:'measured'}}});
   const dq=dataQuality(l,NOW);assert.equal(dq.overall,'partial');assert.deepEqual(dq.stale,['Stroomprijs']);assert.deepEqual(dq.missing,['Zonnepanelen']);
   const v=buildView({agent:{status:'active',heartbeat:iso(NOW-60000)},latest:l,decisions:[item({kind:'charge_timing'})]},NOW);
   assert.equal(v.top.confidence.level,'laag');assert.ok(v.top.confidence.why.some(w=>/Stroomprijs: verouderd/.test(w)));
@@ -167,4 +167,24 @@ test('laadplan: met waargenomen 4 kW wordt 40 kWh niet meer als haalbaar voorges
 test('advies: laadplan meldt de herkomst van het vermogen in de betrouwbaarheid',()=>{
   const v=buildView({agent:null,latest:latest(),decisions:[item({kind:'charge_plan',powerSource:'configured',powerUsedKw:6.7,savingBasis:'simulation',estimatedSavingEur:1,baselineCostEur:3,expectedCostEur:2})]},NOW);
   assert.ok(v.top.confidence.why.some(w=>/bovengrens, niet waargenomen/.test(w)));assert.equal(v.top.calculation.powerUsedKw,6.7);
+});
+
+// --- Betrouwbaarheid bij ontbrekende gaskosten (fixture toonde ten onrechte 'hoog') ---
+test('ontbrekende gaskosten: totaalbetrouwbaarheid nooit hoog; maanddoel laag, budget hooguit matig, met uitleg',()=>{
+  const l=latest({readings:{net:{quality:'measured'},charger:{quality:'measured'},price:{quality:'measured'},solar:{quality:'measured'},house:{quality:'measured'},electricityCostMonth:{quality:'measured'},gasCostMonth:{quality:'not_configured'}},costs:{complete:false,electricityMonth:150,gasMonth:null,targetEur:200}});
+  const v=buildView({agent:{status:'active',heartbeat:iso(NOW-1000)},latest:l,decisions:[item({kind:'goal'}),item({kind:'budget'}),item({kind:'solar'})]},NOW);
+  assert.equal(v.dataQuality.overall,'partial');assert.equal(v.reliability.level,'matig');assert.ok(v.reliability.reasons.some(r=>/Gaskosten/.test(r)),v.reliability.reasons.join('|'));
+  const by=k=>v.active.find(x=>x.kind===k);
+  assert.equal(by('goal').confidence.level,'laag');assert.equal(by('budget').confidence.level,'matig');assert.ok(by('budget').confidence.why.some(w=>/Gaskosten.*ontbreekt.*ondergrens/.test(w)));
+  assert.notEqual(by('solar').confidence.level,'hoog','ook zonder eigen kostenafhankelijkheid niet hoog bij onvolledig geheel');
+  assert.deepEqual(v.dataQuality.costs.missing,['Gaskosten (maand)']);
+});
+test('volledig en gemeten: wél hoog voor een niet-gesimuleerd advies',()=>{
+  const v=buildView({agent:{status:'active',heartbeat:iso(NOW-1000)},latest:latest(),decisions:[item({kind:'solar'})]},NOW);
+  assert.equal(v.reliability.level,'hoog');assert.equal(v.top.confidence.level,'hoog');
+});
+test('prijscontrole beïnvloedt betrouwbaarheid van laadadvies: onzeker → hooguit matig, ongeldig → laag',()=>{
+  const mk=pv=>buildView({agent:null,latest:latest({priceValidation:pv}),decisions:[item({kind:'charge_timing'})]},NOW);
+  assert.equal(mk({level:'uncertain',findings:[{severity:'warn',message:'Tijdzone ontbreekt'}]}).top.confidence.level,'matig');
+  const bad=mk({level:'invalid',findings:[{severity:'error',message:'Eenheid onbekend'}]});assert.equal(bad.top.confidence.level,'laag');assert.equal(bad.reliability.level,'laag');
 });
