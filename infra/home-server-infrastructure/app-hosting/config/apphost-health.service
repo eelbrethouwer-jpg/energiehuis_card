@@ -1,0 +1,12 @@
+[Unit]
+Description=Healthcheck apps (Familie planner, HomeHub Core, Caddy)
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/apphost-health
+DynamicUser=yes
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+IPAddressDeny=any
+IPAddressAllow=localhost

@@ -1,0 +1,7 @@
+[Unit]
+Description=Healthcheck apps elke 5 minuten
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+[Install]
+WantedBy=timers.target

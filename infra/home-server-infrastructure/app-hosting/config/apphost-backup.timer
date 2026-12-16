@@ -1,0 +1,8 @@
+[Unit]
+Description=Dagelijkse back-up apps
+[Timer]
+OnCalendar=*-*-* 02:40:00
+Persistent=true
+RandomizedDelaySec=600
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,30 @@
+== A. Familie planner (Node v22.23.5) ==
+seed: 225de6108d26 leden=2 items=4 taken=3
+PASS  bron gevuld met gesimuleerde gegevens en gestopt
+PASS  export gemaakt en SHA256SUMS kloppen (SHA256SUMS database.db database.secret familie-planner.env manifest.json verify.txt )
+PASS  exportmap is 0700
+PASS  export weigert een bestaande exportmap (NO-GO)
+PASS  release uitgerold via aanwijzer current (service niet gestart)
+PASS  deploy weigert een verkeerde SHA-256 (NO-GO)
+PASS  import weigert een beschadigde export (NO-GO)
+PASS  na de mislukte import is er niets geschreven
+PASS  import zonder versleutelingssleutel = NO-GO (tokens zouden onbruikbaar worden)
+PASS  er is geen nieuwe (verkeerde) sleutel aangemaakt
+PASS  import gelukt (dienst niet gestart)
+PASS  tweede import weigert: bestaande productiegegevens worden nooit overschreven
+PASS  .secret is 0600
+PASS  versleutelingssleutel identiek overgenomen
+PASS  bron-database ongewijzigd (alleen gelezen)
+fingerprint: 225de6108d26 leden=2 items=4 taken=3
+PASS  inhoud identiek na migratie (inloggen met hetzelfde wachtwoord, leden, boodschappen, taken): 225de6108d26a8483dc593a3aa30640666661a14a8c13688898e77cb88e71032
+PASS  healthcheck: OK   Familie planner (direct)
+[waarschuwing] APP_SECRET niet gezet; een sleutel is aangemaakt in <tmp>/x.db.secret. Zet APP_SECRET in de omgeving voor productie.
+PASS  dagelijkse back-up gemaakt en gecontroleerd (--verify-backup)
+== B. HomeHub Core ==
+PASS  Core-bron met 3 gesimuleerde gebruikers en export (gelijk aan wat 46-homehub-export.ps1 maakt)
+PASS  HomeHub-database geïmporteerd na integriteits- en schemacontrole
+PASS  tweede HomeHub-import weigert (geen overschrijving)
+PASS  gebruikerslijst identiek na migratie
+PASS  Core start op geïmporteerde database: {"status":"ok","version":"0.11.0"}
+PASS  HomeHub-back-up met het bestaande backup-commando
+== KLAAR: alle controles geslaagd (tijdelijke map <tmp>) ==

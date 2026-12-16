@@ -1,0 +1,41 @@
+# VOORBEELD (niet geïnstalleerd). Gebaseerd op deploy/familie-planner.service van de app, strenger afgeschermd en alleen op loopback (Caddy staat ervoor).
+[Unit]
+Description=Familie planner (Family Hub)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+User=planner
+Group=planner
+WorkingDirectory=/opt/familie-planner/current
+EnvironmentFile=/etc/familie-planner.env
+# Node >= 22.18 (de app draait .ts rechtstreeks); NIET de Node 20 van Debian.
+ExecStart=/opt/node/bin/node --no-warnings server/index.ts
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+# LET OP: MemoryDenyWriteExecute NIET aanzetten (Node/V8 JIT).
+ReadWritePaths=/var/lib/familie-planner
+MemoryHigh=300M
+MemoryMax=450M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

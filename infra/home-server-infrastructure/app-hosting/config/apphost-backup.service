@@ -1,0 +1,9 @@
+[Unit]
+Description=Back-up van Familie planner en HomeHub (consistent, gecontroleerd)
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/apphost-backup
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true

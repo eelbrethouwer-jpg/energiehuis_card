@@ -1,0 +1,40 @@
+# VOORBEELD (niet geïnstalleerd). Gebaseerd op infra/linux-vm/systemd/homehub-core.service.example uit de HomeHub-repo, met een gecorrigeerd
+# ingangsbestand: Core start via core/src/main.ts (het voorbeeld noemde core/server.ts, dat bestaat niet).
+[Unit]
+Description=HomeHub Core
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+User=homehub
+Group=homehub
+EnvironmentFile=/etc/homehub/core.env
+WorkingDirectory=/opt/homehub/current
+ExecStart=/opt/node/bin/node --no-warnings core/src/main.ts
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+ReadWritePaths=/var/lib/homehub
+MemoryHigh=300M
+MemoryMax=450M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target
