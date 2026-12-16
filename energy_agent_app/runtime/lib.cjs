@@ -14,7 +14,7 @@ const {PROVIDERS,summarize}=require('./core/ai-provider.cjs');
 const {ToolRegistry}=require('./core/policy.cjs');
 
 const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,fixedCostsIncludedInSensors:false,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
-  charging:{enabled:false,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:null,efficiency:0.9,exportValueEurKwh:null},
+  charging:{enabled:false,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:null,efficiency:0.9,exportValueEurKwh:null,useObservedPower:true},
   historyRetentionDays:90,historyBackfillDays:0,approvalsUi:false,aiProvider:'none'});
 function finite(value){
   if(value===null||value===undefined||typeof value==='boolean'||String(value).trim()===''||['unknown','unavailable','none','null'].includes(String(value).toLowerCase()))return null;
@@ -79,6 +79,7 @@ function validateConfig(raw){
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(ch.departureTime))throw Error('charging.departureTime must be HH:MM');
   if(!Array.isArray(ch.sessionKwh)||!ch.sessionKwh.length||ch.sessionKwh.length>4||ch.sessionKwh.some(x=>!Number.isFinite(x)||x<=0||x>100))throw Error('charging.sessionKwh must be 1..4 values up to 100');
   if(ch.maxChargeKw!==null&&(!Number.isFinite(ch.maxChargeKw)||ch.maxChargeKw<=0||ch.maxChargeKw>22))throw Error('charging.maxChargeKw must be 0..22 or null');
+  if(typeof ch.useObservedPower!=='boolean')throw Error('charging.useObservedPower must be true or false');
   if(!Number.isFinite(ch.efficiency)||ch.efficiency<=0||ch.efficiency>1)throw Error('charging.efficiency must be 0..1');
   if(ch.exportValueEurKwh!==null&&!Number.isFinite(ch.exportValueEurKwh))throw Error('charging.exportValueEurKwh must be a number or null');
   if(!Number.isInteger(c.historyRetentionDays)||c.historyRetentionDays<7||c.historyRetentionDays>400)throw Error('historyRetentionDays must be 7..400');
@@ -332,7 +333,7 @@ class EnergyAgent{
     const now=Date.parse(result.at),part=(name,fn)=>{try{result[name]=fn();}catch(error){result[name]={status:'failed',quality:'failed',reason:error.message};this.logger.error(`Energy Agent ${name}:`,error.message);}};
     part('historyStatus',()=>{this.history.record(result);this.history.prune(now);return {status:'ok',hours:Object.keys(this.history.data.hours).length,backfilledAt:this.history.data.backfilledAt};});
     part('patterns',()=>require('./energy/patterns.cjs').analyzePatterns(this.history,{...result.powerW,house:require('./energy/history.cjs').houseValue(result)},now));
-    part('chargingPlan',()=>require('./energy/charging.cjs').planSessions({priceEntity:states[this.config.entities.price],settings:this.config.charging,solar:result.patterns?.solar,now}));
+    part('chargingPlan',()=>require('./energy/charging.cjs').planSessions({priceEntity:states[this.config.entities.price],settings:{...this.config.charging,observed:require('./energy/charge-power.cjs').observedChargePower(this.history,now,{maxKw:this.config.charging.maxChargeKw})},solar:result.patterns?.solar,now}));
     part('monthForecast',()=>{
       const {historyForecast,trackAccuracy}=require('./energy/forecast.cjs'),{dateKey}=require('./energy/time.cjs');
       const forecast=historyForecast({history:this.history,costs:result.costs,now,target:this.config.monthlyTargetEur,fixedMonthly:this.config.fixedMonthlyEur,fixedIncluded:this.config.fixedCostsIncludedInSensors===true});

@@ -131,3 +131,40 @@ test('laadplan met maxChargeKw 6,7: 30 en 40 kWh worden nooit sneller dan het ma
     for(const b of s.blocks){const hours=(Date.parse(b.end)-Date.parse(b.start))/H;assert.ok(b.kwh/hours<=6.7+1e-6,`blok boven 6,7 kW: ${b.kwh/hours}`);}
   }
 });
+
+// --- Waargenomen laadvermogen (load balancing in HA kan het vermogen verlagen) ---
+const {observedChargePower}=require('../agent/energy/charge-power.cjs');
+function chargerHistory(values,{partial=0}={}){
+  const h=new History(null,{clock:()=>NOW});
+  values.forEach((w,i)=>{const t=Date.UTC(2026,11,10,0)+i*H;for(let q=0;q<4;q++)h.setQuarter('charger',t+q*Q,w);});
+  for(let i=0;i<partial;i++){const t=Date.UTC(2026,11,12,0)+i*H;h.setQuarter('charger',t,6000);h.setQuarter('charger',t+Q,0);h.setQuarter('charger',t+2*Q,0);h.setQuarter('charger',t+3*Q,0);}
+  return h;
+}
+test('waargenomen laadvermogen: mediaan van volledige laaduren, deels gebruikte uren en stand-by tellen niet mee',()=>{
+  const r=observedChargePower(chargerHistory([...Array(10).fill(5000),...Array(10).fill(3000),...Array(10).fill(0)],{partial:6}),NOW,{maxKw:6.7});
+  assert.equal(r.hours,20);assert.equal(r.medianKw,4);assert.equal(r.effectiveKw,4);assert.equal(r.quality,'limited');assert.ok(r.p25Kw<=r.medianKw&&r.p90Kw>=r.medianKw);
+});
+test('waargenomen laadvermogen: te weinig uren = geen cijfer; boven de bovengrens geldt de bovengrens',()=>{
+  const few=observedChargePower(chargerHistory(Array(5).fill(5000)),NOW,{maxKw:6.7});assert.equal(few.effectiveKw,null);assert.equal(few.quality,'insufficient_history');
+  const high=observedChargePower(chargerHistory(Array(30).fill(9000)),NOW,{maxKw:6.7});assert.equal(high.effectiveKw,6.7);assert.equal(high.exceedsMax,true);assert.equal(high.quality,'indicative');
+  assert.equal(observedChargePower(new History(null,{clock:()=>NOW}),NOW).effectiveKw,null);
+});
+test('laadplan: met waargenomen 4 kW wordt 40 kWh niet meer als haalbaar voorgesteld; zonder waarneming geldt de bovengrens met een duidelijke aanname',()=>{
+  const now=Date.parse('2026-12-16T20:00:00Z');
+  const forecast=[];for(let i=0;i<10;i++)forecast.push({start_date:new Date(now+i*H).toISOString(),end_date:new Date(now+(i+1)*H).toISOString(),price:0.12});
+  const entity={state:'0.12',last_updated:new Date(now-60000).toISOString(),attributes:{unit_of_measurement:'EUR/kWh',forecast}};
+  const base={enabled:true,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:6.7,efficiency:0.9,exportValueEurKwh:null,priceMaxAgeMinutes:180,useObservedPower:true};
+  const observed=observedChargePower(chargerHistory(Array(30).fill(4000)),NOW,{maxKw:6.7});
+  const withObs=planSessions({priceEntity:entity,settings:{...base,observed},solar:null,now});
+  assert.equal(withObs.powerBasis.source,'observed');assert.equal(withObs.powerBasis.usedKw,4);
+  assert.equal(withObs.sessions.find(s=>s.kwh===30).feasible,true);assert.equal(withObs.sessions.find(s=>s.kwh===40).feasible,false,'40 kWh past niet in 10 uur bij 4 kW');
+  assert.match(withObs.assumptions.join(' '),/waargenomen mediaan/);
+  const none=planSessions({priceEntity:entity,settings:{...base,observed:observedChargePower(new History(null,{clock:()=>NOW}),NOW,{maxKw:6.7})},solar:null,now});
+  assert.equal(none.powerBasis.source,'configured');assert.equal(none.powerBasis.usedKw,6.7);assert.match(none.assumptions.join(' '),/bovengrens.*te weinig laadhistorie/);
+  assert.equal(none.sessions.find(s=>s.kwh===40).feasible,true);
+  const off=planSessions({priceEntity:entity,settings:{...base,useObservedPower:false,observed},solar:null,now});assert.equal(off.powerBasis.usedKw,6.7);
+});
+test('advies: laadplan meldt de herkomst van het vermogen in de betrouwbaarheid',()=>{
+  const v=buildView({agent:null,latest:latest(),decisions:[item({kind:'charge_plan',powerSource:'configured',powerUsedKw:6.7,savingBasis:'simulation',estimatedSavingEur:1,baselineCostEur:3,expectedCostEur:2})]},NOW);
+  assert.ok(v.top.confidence.why.some(w=>/bovengrens, niet waargenomen/.test(w)));assert.equal(v.top.calculation.powerUsedKw,6.7);
+});

@@ -19,6 +19,7 @@
     "departureTime": "07:00",
     "sessionKwh": [30, 40],
     "maxChargeKw": 6.7,
+    "useObservedPower": true,
     "efficiency": 0.9,
     "exportValueEurKwh": null
   },

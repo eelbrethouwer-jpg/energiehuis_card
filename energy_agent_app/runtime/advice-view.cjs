@@ -28,6 +28,8 @@ function confidenceOf(item,dq){
   for(const s of bad)why.push(`${s.label}: ${s.quality==='stale'?'verouderd':'niet beschikbaar'}`);
   for(const k of absent)why.push(`${SOURCE_LABEL[k]||k}: niet ingesteld`);
   if(item.kind.startsWith('charge')&&dq.priceFreshness==='unverified')why.push('Actualiteit van de prijsverwachting is niet aantoonbaar');
+  if(item.kind==='charge_plan'&&item.powerSource==='configured')why.push('Laadvermogen is de bovengrens, niet waargenomen (load balancing kan het verlagen)');
+  if(item.kind==='charge_plan'&&item.powerSource==='observed')why.push('Rekent met het waargenomen laadvermogen');
   if(item.savingBasis==='simulation')why.push('Besparing is een simulatie, geen meting');
   const level=bad.length||absent.length?'laag':(dq.priceFreshness==='unverified'||item.savingBasis==='simulation')?'matig':'hoog';
   return {level,why};
@@ -36,7 +38,7 @@ function calculationOf(item){
   if(item.savingBasis!=='simulation')return null;
   const base=finite(item.baselineCostEur),exp=finite(item.expectedCostEur);
   if(base===null||exp===null)return null;
-  return {baselineCostEur:base,expectedCostEur:exp,differenceEur:Math.round((base-exp)*100)/100,kwh:finite(item.kwh),blocks:Array.isArray(item.blocks)?item.blocks.map(b=>({start:b.start,end:b.end,kwh:finite(b.kwh),costEur:finite(b.costEur)})):null,
+  return {baselineCostEur:base,expectedCostEur:exp,differenceEur:Math.round((base-exp)*100)/100,kwh:finite(item.kwh),powerUsedKw:finite(item.powerUsedKw),blocks:Array.isArray(item.blocks)?item.blocks.map(b=>({start:b.start,end:b.end,kwh:finite(b.kwh),costEur:finite(b.costEur)})):null,
     text:'Directe start kost € '+base.toFixed(2).replace('.',',')+'; het voorgestelde schema kost € '+exp.toFixed(2).replace('.',',')+' op de bekende prijzen. Verschil € '+(base-exp).toFixed(2).replace('.',',')+' (simulatie).'};
 }
 function present(item,dq,now,reviews){
