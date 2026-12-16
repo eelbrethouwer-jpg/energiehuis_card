@@ -7992,7 +7992,7 @@ const EHNV_TABS=Object.freeze([
  {id:'energy',label:'Energie',icon:'bolt'},
  {id:'auto',label:'Auto',icon:'car'},
  {id:'money',label:'Geld',icon:'euro'},
- {id:'agent',label:'Agent',icon:'chart'},
+ {id:'agent',label:'AI Advies',icon:'chart'},
  {id:'more',label:'Meer',icon:'dots'}
 ]);
 // show(el,heading,isHead): welke kinderen van <main> zichtbaar zijn in dit segment.
@@ -8020,7 +8020,9 @@ const EHNV_SEGMENTS=Object.freeze({
   {id:'practice',label:'Praktijk',view:'costs',title:['Praktijkruimte','Kosten per dag, week, maand en jaar'],inject:card=>ehPcHtml(card),show:el=>ehNvIsHead(el)}
  ]),
  agent:Object.freeze([
-  {id:'insights',label:'Inzichten',view:'more',title:['Energy Agent','Adviezen en besparing uit de zelfstandige achtergrondagent'],inject:card=>ehAgHtml(card),show:el=>ehNvIsHead(el)}
+  {id:'insights',label:'Advies',view:'more',title:['AI Advies','Belangrijkste advies, uitleg en besparing uit de zelfstandige achtergrondagent'],inject:card=>ehAgHtml(card),show:el=>ehNvIsHead(el)},
+  {id:'history',label:'Historie',view:'more',title:['Advieshistorie','Eerdere adviezen en wanneer ze verliepen'],inject:card=>ehAgHistoryHtml(card),show:el=>ehNvIsHead(el)},
+  {id:'status',label:'Status',view:'more',title:['Agentstatus','Laatste analyse en betrouwbaarheid van de gegevens'],inject:card=>ehAgStatusHtml(card),show:el=>ehNvIsHead(el)}
  ]),
  more:Object.freeze([
   {id:'sources',label:'Bronnen & data',view:'more',folds:[[(el,h)=>/Datakwaliteit/.test(h),'Datakwaliteit en extra controles']],title:['Bronnen & data','Welke sensoren gekoppeld zijn en hoe actueel ze zijn'],show:(el,h)=>ehNvIsHead(el)||(!ehNvIsGas(el,h)&&!ehNvIsSun(el,h))},
@@ -9369,6 +9371,51 @@ function ehPcCss(){
 // Energy Agent: read-only view over the separate local runtime. Never assumes that a frontend is a running agent.
 function ehAgMoney(n){return Number.isFinite(n)?'€ '+ehFmt(n,2):'—';}
 function ehAgTime(s){const t=Date.parse(s||'');return Number.isFinite(t)?new Date(t).toLocaleString('nl-NL',{dateStyle:'short',timeStyle:'short'}):'—';}
+
+// --- AI Advies (v1.46): belangrijkste advies, uitleg, historie en status. Alles komt uit data.view van de agent; er wordt niets verzonnen.
+const EHAG_STATE={live:'Actief',stale:'Geen recente heartbeat',error:'Fout',unavailable:'Niet verbonden'};
+function ehAgConfidence(c){return c?c.level==='hoog'?'hoog':c.level==='matig'?'matig':c.level==='laag'?'laag':'onbekend':'onbekend';}
+function ehAgQualityHtml(view){
+ const dq=view?.dataQuality;if(!dq)return '';
+ if(dq.overall==='unknown')return '<p class="ehag-note">Gegevens: nog geen analyse beschikbaar. '+ehEsc(dq.reason||'')+'</p>';
+ const parts=[];
+ if(dq.missing?.length)parts.push('Ontbreekt: '+dq.missing.map(ehEsc).join(', '));
+ if(dq.stale?.length)parts.push('Verouderd: '+dq.stale.map(ehEsc).join(', '));
+ if(dq.priceFreshness==='unverified')parts.push('Actualiteit prijsverwachting niet aantoonbaar');
+ return '<p class="ehag-note'+(parts.length?' ehag-warn':'')+'">'+(parts.length?ehEsc(parts.join(' · ')):'Alle gebruikte bronnen zijn actueel gemeten.')+(Number.isFinite(dq.analysisAgeMinutes)?' Laatste analyse '+dq.analysisAgeMinutes+' min geleden.':'')+'</p>';
+}
+function ehAgTopHtml(view){
+ const t=view?.top;
+ if(!t)return '<div class="ehag-top"><span class="ehag-kicker">BELANGRIJKSTE ADVIES</span><p class="ehag-note">Er is nu geen actueel advies. De agent adviseert alleen op basis van betrouwbare gegevens; ontbreken die, dan blijft dit leeg.</p>'+ehAgQualityHtml(view)+'</div>';
+ const calc=t.calculation;
+ return '<div class="ehag-top"><span class="ehag-kicker">BELANGRIJKSTE ADVIES · '+ehEsc(t.kindLabel)+'</span><h3>'+ehEsc(t.title)+'</h3>'+
+  '<p><strong>Waarom:</strong> '+ehEsc(t.reason)+'</p><p><strong>Wat kun je doen:</strong> '+ehEsc(t.action)+'</p>'+
+  (t.savingBasis==='simulation'&&Number.isFinite(t.savingEur)?'<p class="ehag-save"><strong>Mogelijke besparing: '+ehAgMoney(t.savingEur)+'</strong> <em>simulatie, geen gerealiseerde besparing</em></p>':'<p class="ehag-note">Besparing: nog niet berekend.</p>')+
+  (calc?'<details class="ehag-calc"><summary>Berekening</summary><p>'+ehEsc(calc.text)+'</p>'+(Array.isArray(calc.blocks)&&calc.blocks.length?'<ul>'+calc.blocks.map(b=>'<li>'+ehAgTime(b.start)+' – '+ehAgTime(b.end)+(Number.isFinite(b.kwh)?' · '+ehFmt(b.kwh,1)+' kWh':'')+(Number.isFinite(b.costEur)?' · '+ehAgMoney(b.costEur):'')+'</li>').join('')+'</ul>':'')+'</details>':'')+
+  '<p class="ehag-conf"><strong>Betrouwbaarheid: '+ehEsc(ehAgConfidence(t.confidence))+'</strong>'+(t.confidence?.why?.length?' — '+t.confidence.why.map(ehEsc).join('; '):'')+'</p>'+
+  '<small>Geldig tot '+ehAgTime(t.expiresAt)+'</small>'+ehAgQualityHtml(view)+'</div>';
+}
+function ehAgHistoryHtml(card){
+ const view=card._ehAgData?.view;
+ if(!view)return '<section class="ehag"><p class="ehag-note">'+(card._ehAgError?'Agent niet bereikbaar; geen historie beschikbaar.':'Nog geen gegevens van de agent geladen.')+'</p></section>';
+ const rows=(view.history||[]).slice(0,30).map(x=>'<li><time>'+ehAgTime(x.createdAt)+'</time><span><strong>'+ehEsc(x.kindLabel)+'</strong> · '+ehEsc(x.title)+'</span><em>'+(x.superseded?'vervangen':x.expired?'verlopen':'actueel')+(Number.isFinite(x.savingEur)?' · simulatie '+ehAgMoney(x.savingEur):'')+'</em></li>').join('');
+ return '<section class="ehag" aria-label="Advieshistorie"><div class="ehag-lead"><div><span class="ehag-kicker">ADVIESHISTORIE</span><h2>Eerdere adviezen</h2><p>Bedragen zijn simulaties; gerealiseerde besparing is pas aangetoond na een gemeten uitkomst.</p></div></div>'+(rows?'<ol class="ehag-activities">'+rows+'</ol>':'<p class="ehag-note">Nog geen adviezen opgeslagen.</p>')+'</section>';
+}
+function ehAgStatusHtml(card){
+ const view=card._ehAgData?.view,a=view?.agent;
+ const state=card._ehAgError?'unavailable':a?.state||'unavailable';
+ return '<section class="ehag" aria-label="Agentstatus"><div class="ehag-lead"><div><span class="ehag-kicker">AGENTSTATUS</span><h2>'+ehEsc(EHAG_STATE[state]||'Onbekend')+'</h2><p>De agent draait los van dit dashboard. Staat dit niet op Actief, dan zijn de adviezen mogelijk verouderd.</p></div><span class="ehag-status '+(state==='live'?'live':'')+'">'+ehEsc(EHAG_STATE[state]||'Onbekend')+'</span></div>'+
+  (view?'<div class="ehag-grid"><div><small>Laatste succesvolle analyse</small><strong>'+ehAgTime(a?.lastAnalysis)+'</strong></div><div><small>Heartbeat</small><strong>'+ehAgTime(a?.heartbeat)+'</strong></div></div><h3 class="ehag-section">Gegevensbronnen</h3><ul class="ehag-sources">'+(view.dataQuality?.sources||[]).map(x=>'<li><span>'+ehEsc(x.label)+'</span><em class="'+(x.quality==='measured'?'ok':'bad')+'">'+ehEsc(x.quality==='measured'?'actueel':x.quality==='stale'?'verouderd':'ontbreekt')+'</em></li>').join('')+'</ul>'+ehAgQualityHtml(view):'<p class="ehag-note">'+(card._ehAgError?'Agent niet bereikbaar ('+ehEsc(card._ehAgError)+').':'Nog geen gegevens van de agent geladen.')+'</p>')+'</section>';
+}
+// Compacte weergave op het hoofdscherm. Alleen als de agent bereikbaar is geweest; nooit een verzonnen advies.
+function ehAgHomeHtml(card){
+ const view=card._ehAgData?.view;if(!view||card._ehAgError)return '';
+ const t=view.top,state=view.agent?.state;
+ const dim=state!=='live';
+ return '<section class="ehag-home'+(dim?' dim':'')+'" aria-label="AI Advies"><div><span class="ehag-kicker">AI ADVIES'+(card._ehAgData?.demo===true?' · TESTDATA':'')+'</span>'+
+  (t?'<strong>'+ehEsc(t.title)+'</strong><p>'+ehEsc(String(t.reason).slice(0,140))+(String(t.reason).length>140?'…':'')+'</p>'+(t.savingBasis==='simulation'&&Number.isFinite(t.savingEur)?'<em>Simulatie: '+ehAgMoney(t.savingEur)+'</em>':''):'<strong>Geen actueel advies</strong>')+
+  (dim?'<small class="ehag-warn">Geen recente analyse: advies kan verouderd zijn.</small>':'')+'</div><button type="button" data-ehag-open="1">Bekijk</button></section>';
+}
 function ehAgHtml(card){
  const data=card._ehAgData,agent=data?.agent,latest=data?.latest,advice=Array.isArray(data?.advice)?data.advice:[],activities=Array.isArray(data?.activities)?data.activities:[];
  const demo=data?.demo===true;
@@ -9381,13 +9428,14 @@ function ehAgHtml(card){
  return '<section class="ehag" aria-label="Energy Agent">'+
   '<div class="ehag-lead"><div><span class="ehag-kicker">ENERGIEHUIS · AGENT'+(demo?' · TESTDATA':'')+'</span><h2>Rust in je energie</h2><p>Zelfstandige analyse en advies. Autoladen wordt niet aangestuurd.</p></div><span class="ehag-status '+(live?'live':'')+'">'+ehEsc(status)+'</span></div>'+
   (live?'':'<p class="ehag-note">Deze kaart kan de lokale Windows-agent op een iPhone niet bereiken. Installeer de Energiehuis Energy Agent-app in Home Assistant en open daarna Energy Agent via de Home Assistant-zijbalk. Daar zie je de live status en adviezen via een afgeschermde verbinding.</p>')+
+  (data?.view?ehAgTopHtml(data.view):'')+
   '<div class="ehag-grid"><div><small>Laatste analyse</small><strong>'+ehAgTime(agent?.lastAnalysis)+'</strong></div><div><small>Heartbeat</small><strong>'+ehAgTime(agent?.heartbeat)+'</strong></div><div><small>Stroomkosten deze maand</small><strong>'+ehAgMoney(measured)+'</strong><em>'+ (complete?'Totaal inclusief gas beschikbaar':'Gas en vaste kosten kunnen ontbreken') +'</em></div><div><small>Doel per maand</small><strong>'+ehAgMoney(latest?.costs?.targetEur)+'</strong></div></div>'+
   '<div class="ehag-savings"><span class="ehag-kicker">BESPARING DOOR ADVIES</span><div class="ehag-grid"><div><small>Laatste mogelijke besparing</small><strong>'+ehAgMoney(summary.latestSimulatedOpportunityEur)+'</strong><em>Simulatie, geen gerealiseerde besparing</em></div><div><small>Aangetoonde besparing</small><strong>—</strong><em>Pas na gemeten uitkomst en betrouwbare vergelijking</em></div></div></div>'+
   '<h3 class="ehag-section">Adviezen</h3>'+(rows||'<p class="ehag-note">Nog geen advies. De agent wacht op voldoende betrouwbare gegevens.</p>')+
   '<h3 class="ehag-section">Activiteiten en waarschuwingen</h3>'+(activities.length?'<ol class="ehag-activities">'+activities.slice(-5).reverse().map(x=>'<li><time>'+ehAgTime(x.at)+'</time><span>'+ehEsc(x.kind||'Observatie')+(x.source?' · '+ehEsc(x.source):'')+'</span></li>').join('')+'</ol>':'<p class="ehag-note">Geen recente waarschuwingen opgeslagen.</p>')+
   '<p class="ehag-foot">Alle bedragen uit adviezen zijn scenario’s. De agent kan je auto niet starten of stoppen.</p></section>';
 }
-function ehAgCss(){return '/* EHAG AGENT */ .ehag{display:grid;gap:12px;color:#eaf8f5;padding-bottom:90px}.ehag-lead,.ehag-savings,.ehag-advice{border:1px solid #78cdb047;background:linear-gradient(145deg,#102c37,#0a1e2b);border-radius:18px;padding:17px}.ehag-lead{display:flex;justify-content:space-between;align-items:start;gap:16px}.ehag-lead h2{margin:4px 0 7px;font-size:23px}.ehag-lead p,.ehag-advice p{margin:5px 0;color:#bad3d8;line-height:1.5}.ehag-kicker{font-size:10px;letter-spacing:.14em;color:#69dcad;font-weight:800}.ehag-status,.ehag-pill{border-radius:999px;padding:6px 10px;background:#40505a;color:#ecf3f5;font-size:11px;font-weight:750;white-space:nowrap}.ehag-status.live{background:#145c45;color:#d8fff1}.ehag-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ehag-grid>div{background:#102b39;border:1px solid #9ed5cf2c;border-radius:13px;padding:13px;min-width:0}.ehag-grid small,.ehag-grid em{display:block;color:#a8c9cd;font-size:11px;font-style:normal}.ehag-grid strong{display:block;font-size:18px;margin:6px 0;overflow-wrap:anywhere}.ehag-section{font-size:15px;margin:9px 0 0}.ehag-advice h3{margin:9px 0;font-size:15px}.ehag-advice small,.ehag-foot,.ehag-note{color:#bed3d9;font-size:12px;line-height:1.5}.ehag-note{border-left:3px solid #e8ba70;padding:10px;background:#8b6b2323}.ehag-foot{margin:3px 0 0}.ehag-activities{list-style:none;padding:0;margin:0;display:grid;gap:7px}.ehag-activities li{display:flex;gap:10px;justify-content:space-between;border:1px solid #9ed5cf2c;background:#102b39;border-radius:10px;padding:10px;font-size:12px}.ehag-activities time{color:#a8c9cd;white-space:nowrap}@media(max-width:390px){.ehag-lead{flex-direction:column}.ehag-grid strong{font-size:15px}}';}
+function ehAgCss(){return '/* EHAG AGENT */ .ehag-top{border:1px solid #69dcad66;background:linear-gradient(145deg,#12403f,#0a2a31);border-radius:18px;padding:17px}.ehag-top h3{margin:6px 0}.ehag-top p{margin:6px 0;color:#d3e6e8;line-height:1.5}.ehag-save em,.ehag-home em{color:#9cc9d1;font-style:normal;font-size:12px}.ehag-warn{color:#ffd68a}.ehag-calc{margin:6px 0;color:#bad3d8}.ehag-calc summary{cursor:pointer;min-height:44px;display:flex;align-items:center}.ehag-sources{list-style:none;margin:0;padding:0;display:grid;gap:6px}.ehag-sources li{display:flex;justify-content:space-between;gap:10px;background:#102b39;border-radius:12px;padding:10px 13px}.ehag-sources em{font-style:normal;font-weight:700}.ehag-sources em.ok{color:#69dcad}.ehag-sources em.bad{color:#ffd68a}.ehag-home{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;padding:14px 16px;border:1px solid #69dcad66;background:linear-gradient(145deg,#12403f,#0a2a31);border-radius:18px;color:#eaf8f5;min-width:0}.ehag-home.dim{opacity:.8;border-color:#ffd68a66}.ehag-home>div{min-width:0}.ehag-home strong{display:block;margin:3px 0}.ehag-home p{margin:2px 0;color:#bad3d8;font-size:13px;overflow-wrap:anywhere}.ehag-home button{min-height:44px;min-width:76px;border-radius:12px;border:1px solid #69dcad;background:#145c45;color:#eafff6;font-weight:700}.ehag{display:grid;gap:12px;color:#eaf8f5;padding-bottom:90px}.ehag-lead,.ehag-savings,.ehag-advice{border:1px solid #78cdb047;background:linear-gradient(145deg,#102c37,#0a1e2b);border-radius:18px;padding:17px}.ehag-lead{display:flex;justify-content:space-between;align-items:start;gap:16px}.ehag-lead h2{margin:4px 0 7px;font-size:23px}.ehag-lead p,.ehag-advice p{margin:5px 0;color:#bad3d8;line-height:1.5}.ehag-kicker{font-size:10px;letter-spacing:.14em;color:#69dcad;font-weight:800}.ehag-status,.ehag-pill{border-radius:999px;padding:6px 10px;background:#40505a;color:#ecf3f5;font-size:11px;font-weight:750;white-space:nowrap}.ehag-status.live{background:#145c45;color:#d8fff1}.ehag-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ehag-grid>div{background:#102b39;border:1px solid #9ed5cf2c;border-radius:13px;padding:13px;min-width:0}.ehag-grid small,.ehag-grid em{display:block;color:#a8c9cd;font-size:11px;font-style:normal}.ehag-grid strong{display:block;font-size:18px;margin:6px 0;overflow-wrap:anywhere}.ehag-section{font-size:15px;margin:9px 0 0}.ehag-advice h3{margin:9px 0;font-size:15px}.ehag-advice small,.ehag-foot,.ehag-note{color:#bed3d9;font-size:12px;line-height:1.5}.ehag-note{border-left:3px solid #e8ba70;padding:10px;background:#8b6b2323}.ehag-foot{margin:3px 0 0}.ehag-activities{list-style:none;padding:0;margin:0;display:grid;gap:7px}.ehag-activities li{display:flex;gap:10px;justify-content:space-between;border:1px solid #9ed5cf2c;background:#102b39;border-radius:10px;padding:10px;font-size:12px}.ehag-activities time{color:#a8c9cd;white-space:nowrap}@media(max-width:390px){.ehag-lead{flex-direction:column}.ehag-grid strong{font-size:15px}}';}
 (function ehAgInstall(){
  const P=EnergiehuisCard.prototype,previous=P._render;
  P._ehAgLoad=function(){
@@ -9396,7 +9444,18 @@ function ehAgCss(){return '/* EHAG AGENT */ .ehag{display:grid;gap:12px;color:#e
   const url=this.config?.agent_status_url||'http://127.0.0.1:8765/status';
   fetch(url,{method:'GET',cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{this._ehAgData=data;this._ehAgError=null;}).catch(e=>{this._ehAgError=String(e.message||e);this._ehAgData=null;}).finally(()=>{this._ehAgFetchedAt=Date.now();this._ehAgFetching=false;this._schedule();if(!this._ehAgTimer)this._ehAgTimer=setTimeout(()=>{this._ehAgTimer=null;if(this.isConnected&&this._ehNvCur?.tab==='agent')this._ehAgLoad();},31000);});
  };
- P._render=function(){previous.call(this);const style=this.shadowRoot?.querySelector?.('style');if(style&&!style.textContent.includes('/* EHAG AGENT */'))style.textContent+='\n'+ehAgCss();};
+ P._render=function(){
+  previous.call(this);
+  const root=this.shadowRoot,style=root?.querySelector?.('style');
+  if(style&&!style.textContent.includes('/* EHAG AGENT */'))style.textContent+='\n'+ehAgCss();
+  // Hoofdscherm: alleen als de statusadres is ingesteld of de agent eerder bereikbaar was (anders geen mislukte aanvraag bij elke weergave).
+  if(this._view==='overview'&&this.config&&(this.config.agent_status_url||this._ehAgData)){
+   this._ehAgLoad?.();
+   const metrics=root?.querySelector?.('.body .metrics'),html=ehAgHomeHtml(this);
+   if(metrics&&html&&!root.querySelector('.ehag-home'))metrics.insertAdjacentHTML('beforebegin',html);
+   if(!this._ehAgHomeEvents&&root){this._ehAgHomeEvents=true;root.addEventListener('click',e=>{if(e.target?.closest?.('[data-ehag-open]')){e.preventDefault();this._ehNvGo?.('agent','insights');}});}
+  }
+ };
  const previousDisconnect=P.disconnectedCallback;
  P.disconnectedCallback=function(){if(this._ehAgTimer)clearTimeout(this._ehAgTimer);this._ehAgTimer=null;previousDisconnect?.call(this);};
 })();

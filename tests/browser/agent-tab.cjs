@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{res.setHeader('content-type',req.url=
    await page.evaluate(()=>{const c=document.querySelector('energiehuis-card');c.setConfig({mobile_fixed_navigation:false});c._hass={states:{},connected:true,callWS:async()=>[]};c._render();c._ehNvGo('agent','insights');});
    await page.waitForFunction(()=>document.querySelector('energiehuis-card').shadowRoot.querySelector('.ehag-status')?.textContent==='Actief');
    const result=await page.evaluate(()=>{const r=document.querySelector('energiehuis-card').shadowRoot;return {nav:[...r.querySelectorAll('.navitem')].map(x=>x.getAttribute('aria-label')),text:r.querySelector('.ehag')?.textContent,overflow:document.documentElement.scrollWidth>innerWidth+1};});
-   assert.deepEqual(result.nav,['Home','Energie','Auto','Geld','Agent','Meer']);
+   assert.deepEqual(result.nav,['Home','Energie','Auto','Geld','AI Advies','Meer']);
    assert.match(result.text,/Simulatie, geen gerealiseerde besparing/);
    assert.match(result.text,/Aangetoonde besparing/);
    assert.equal(result.overflow,false,`Agent page overflow at ${width}px`);

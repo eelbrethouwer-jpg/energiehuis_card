@@ -20,7 +20,7 @@ const tabs=await page.locator('energiehuis-card').evaluate(card=>{
  out.routes.energy=go('energy');out.routes.sun=go('energy','sun');out.routes.battery=go('energy','battery');out.routes.auto=go('auto');out.routes.plan=go('auto','plan');out.routes.money=go('money');out.routes.check=go('more','check');
  return out;
 });
-assert.deepEqual(tabs.labels,['Home','Energie','Auto','Geld','Agent','Meer'],'Zes tabs in de onderbalk');
+assert.deepEqual(tabs.labels,['Home','Energie','Auto','Geld','AI Advies','Meer'],'Zes tabs in de onderbalk');
 assert.equal(tabs.menu,false,'Het Inzicht-uitklapmenu bestaat niet meer');
 assert.equal(tabs.routes.energy.view,'balance');assert.deepEqual(tabs.routes.energy.bar,['Balans','Zon','Batterij','Gas & water']);
 assert.deepEqual([tabs.routes.sun.view,tabs.routes.sun.seg.seg],['more','sun']);assert.ok(tabs.routes.sun.hidden>0,'Zon toont alleen de zon-onderdelen');

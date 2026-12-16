@@ -17,7 +17,7 @@ const {EHNV_TABS,EHNV_SEGMENTS,EHNV_HOME_VIEWS,ehNvWhere,ehNvNavigation,ehNvSegm
 const plain=x=>JSON.parse(JSON.stringify(x));
 
 test('zes tabs in vaste volgorde; alleen Home gebruikt de bestaande paginaroute',()=>{
- assert.deepEqual(plain(EHNV_TABS.map(t=>t.label)),['Home','Energie','Auto','Geld','Agent','Meer']);
+ assert.deepEqual(plain(EHNV_TABS.map(t=>t.label)),['Home','Energie','Auto','Geld','AI Advies','Meer']);
  const html=ehNvNavigation({tab:'energy',seg:'balance'});
  assert.equal((html.match(/<button/g)||[]).length,6);
  assert.match(html,/data-eh-page="overview"/);

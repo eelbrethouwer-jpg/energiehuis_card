@@ -4,6 +4,7 @@ const {savingsSummary}=require('./intelligence.cjs');
 const {health}=require('./core/health.cjs');
 const {reviewState,versionOf}=require('./core/approvals.cjs');
 const {page}=require('./ui.cjs');
+const {buildView}=require('./advice-view.cjs');
 
 function statusPayload(store,now=Date.now(),{approvals=false,agent=null}={}){
   const a=store.data.agent||{};
@@ -13,7 +14,7 @@ function statusPayload(store,now=Date.now(),{approvals=false,agent=null}={}){
   const advice=(store.data.decisions||[]).filter(x=>!x.supersededBy&&(!x.expiresAt||Date.parse(x.expiresAt)>now)).slice(-20).map(x=>({...x,version:versionOf(x),review:reviewState(x,reviews,now)}));
   return {agent:{...a,live},health:health(a,{now}),latest:store.data.latest||null,advice,activities:(store.data.observations||[]).slice(-20),
     savings:savingsSummary(store.data.decisions,store.data.outcomes||[]),outcomes:(store.data.outcomes||[]).slice(-10),
-    approvalsEnabled:approvals,permissions:agent?agent.tools.list():[]};
+    view:buildView(store.data,now),approvalsEnabled:approvals,permissions:agent?agent.tools.list():[]};
 }
 const LOCAL_HOST=/^(127\.0\.0\.1|localhost)(:\d+)?$/i;
 function createStatusServer(store,haUrl,port=8765,options={}){

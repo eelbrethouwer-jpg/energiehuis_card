@@ -2,6 +2,7 @@
 // Deterministische patroonherkenning: mediaan en MAD per lokaal uur. Geen getraind model.
 const {localParts,dateKey,zonedToUtc}=require('./time.cjs');
 const {HOUR}=require('./history.cjs');
+const {standbyReport}=require('./standby.cjs');
 const DAY=86400000;
 function median(values){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 function quantile(values,q){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b),i=(s.length-1)*q,lo=Math.floor(i);return s[lo]+(s[Math.ceil(i)]-s[lo])*(i-lo);}
@@ -50,7 +51,9 @@ function practiceReport(history,now){
   const recentAvg=avg(recent),previousAvg=previous.length===7?avg(previous):null;
   return {quality:daily.length>=7?'indicative':'limited',daily:daily.slice(-14),averageKwhPerDay:recentAvg,previousAverageKwhPerDay:previousAvg,changeFraction:previousAvg>0?(recentAvg-previousAvg)/previousAvg:null,nightStandbyW:night.length?median(night):null};
 }
-function analyzePatterns(history,powerW,now){
-  return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};
+function analyzePatterns(history,powerW,now,options={}){
+  const prices=history.hourly('price',now-14*DAY,Math.floor(now/HOUR)*HOUR).map(r=>r.value).filter(Number.isFinite);
+  const measuredPrice=prices.length>=48?median(prices):null;   // alleen een gemeten gemiddelde, nooit een aangenomen tarief
+  return {standby:standbyReport(history,now,{priceEurKwh:measuredPrice,...(options.standby||{})}),anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};
 }
 module.exports={median,quantile,profile,anomalies,solarSurplus,dailyEnergy,practiceReport,analyzePatterns};

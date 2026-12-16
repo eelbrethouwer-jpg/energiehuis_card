@@ -1,0 +1,118 @@
+'use strict';
+// AI Advies: sluipverbruik, weergavemodel en grenzen. Alleen fictieve testdata (niet gemeten).
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {History}=require('../agent/energy/history.cjs');
+const {standbyReport}=require('../agent/energy/standby.cjs');
+const {analyzePatterns}=require('../agent/energy/patterns.cjs');
+const {adviceFrom}=require('../agent/intelligence.cjs');
+const {buildView,dataQuality}=require('../agent/advice-view.cjs');
+const {statusPayload}=require('../agent/status-server.cjs');
+
+const NOW=Date.parse('2026-12-16T12:00:00Z'),Q=900000,H=3600000;
+// Winter: lokale tijd = UTC+1. Vult nachturen (lokaal 00–05) van `nights` dagen met `watts`, optioneel een piek in één uur.
+function fill(nights,watts,{price=null,spikeHour=null,skipHours=[]}={}){
+  const h=new History(null,{clock:()=>NOW});
+  for(let d=1;d<=nights;d++)for(let hour=0;hour<24;hour++){
+    if(skipHours.includes(hour))continue;
+    const t=Date.UTC(2026,11,16-d,hour-1);
+    const w=hour<6?(hour===spikeHour?watts+900:watts):600;
+    for(let q=0;q<4;q++){h.setQuarter('house',t+q*Q,w);if(price!==null)h.setQuarter('price',t+q*Q,price);}
+  }
+  return h;
+}
+test('sluipverbruik: mediaan van het laagste nachtvermogen, jaarverbruik en alleen met gemeten tarief een bedrag',()=>{
+  const r=standbyReport(fill(10,200,{spikeHour:2}),NOW);
+  assert.equal(r.quality,'indicative');assert.equal(r.baselineW,200);   // de piek in één uur verhoogt het minimum niet
+  assert.ok(Math.abs(r.annualKwh-1752)<0.01);assert.equal(r.annualCostEur,null);assert.equal(r.priceEurKwh,null);
+  const p=standbyReport(fill(10,200),NOW,{priceEurKwh:0.3});assert.ok(Math.abs(p.annualCostEur-525.6)<0.01);
+});
+test('sluipverbruik: te weinig nachten of te weinig gemeten uren geven géén cijfer (nooit nul of raden)',()=>{
+  const few=standbyReport(fill(4,200),NOW);assert.equal(few.quality,'insufficient_history');assert.equal(few.baselineW,null);
+  const gaps=standbyReport(fill(10,200,{skipHours:[0,1,2,3]}),NOW);   // per nacht maar 2 meetuur: telt niet mee
+  assert.equal(gaps.quality,'insufficient_history');
+  assert.equal(standbyReport(new History(null,{clock:()=>NOW}),NOW).baselineW,null);
+});
+test('patronen: standby gebruikt een gemeten gemiddeld tarief, anders blijft het bedrag onbekend',()=>{
+  const without=analyzePatterns(fill(10,200),{house:300},NOW);assert.equal(without.standby.annualCostEur,null);
+  const withP=analyzePatterns(fill(10,200,{price:0.25}),{house:300},NOW);assert.ok(Math.abs(withP.standby.annualCostEur-438)<0.01);
+});
+test('advies: hoog sluipverbruik wordt advies zonder verzonnen besparing; laag verbruik niet',()=>{
+  const base=at=>({at,costs:{electricityMonth:null,knownMonthly:null,targetEur:200},readings:{},powerW:{},patterns:null});
+  const hi=adviceFrom({...base('2026-12-16T12:00:00.000Z'),patterns:{anomalies:[],solar:{},practice:{},standby:{baselineW:210,nights:10,quality:'indicative',annualKwh:1840,annualCostEur:null,basis:'Basis.'}}},{});
+  const s=hi.find(x=>x.kind==='standby');assert.ok(s);assert.match(s.reason,/210 W/);assert.match(s.reason,/bedrag onbekend/);
+  assert.equal(s.estimatedSavingEur,null);assert.equal(s.savingBasis,'unknown');
+  const lo=adviceFrom({...base('2026-12-16T12:00:00.000Z'),patterns:{anomalies:[],solar:{},practice:{},standby:{baselineW:90,nights:10,quality:'indicative',annualKwh:788,annualCostEur:null,basis:'B'}}},{});
+  assert.ok(!lo.some(x=>x.kind==='standby'));
+  const euro=adviceFrom({...base('2026-12-16T12:00:00.000Z'),patterns:{anomalies:[],solar:{},practice:{},standby:{baselineW:210,nights:10,quality:'limited',annualKwh:1840,annualCostEur:460,basis:'B'}}},{});
+  assert.match(euro.find(x=>x.kind==='standby').reason,/€ 460,0/);
+});
+
+const iso=ms=>new Date(ms).toISOString();
+const latest=(over={})=>({at:iso(NOW-5*60000),readings:{net:{quality:'measured'},charger:{quality:'measured'},price:{quality:'measured'},solar:{quality:'measured'},house:{quality:'measured'}},chargingPlan:{priceSource:{freshness:'verified'}},...over});
+const item=(o)=>({id:o.kind+Math.random(),createdAt:iso(NOW-3600000),expiresAt:iso(NOW+3600000),title:o.kind,reason:'r',action:'a',estimatedSavingEur:null,savingBasis:'unknown',...o});
+test('weergave: hoogste prioriteit eerst, verlopen en vervangen adviezen niet actief maar wel in de historie',()=>{
+  const decisions=[item({kind:'solar'}),item({kind:'charge_plan',savingBasis:'simulation',estimatedSavingEur:1.5,baselineCostEur:4,expectedCostEur:2.5,kwh:30,blocks:[{start:iso(NOW+7200000),end:iso(NOW+10800000),kwh:15,costEur:1.2}]}),
+    item({kind:'budget',expiresAt:iso(NOW-1000)}),item({kind:'standby',supersededBy:'x'})];
+  const v=buildView({agent:{status:'active',heartbeat:iso(NOW-60000),lastAnalysis:iso(NOW-300000)},latest:latest(),decisions},NOW);
+  assert.equal(v.top.kind,'charge_plan');assert.deepEqual(v.active.map(x=>x.kind),['charge_plan','solar']);
+  assert.equal(v.history.length,4);assert.equal(v.history.find(x=>x.kind==='budget').expired,true);assert.equal(v.history.find(x=>x.kind==='standby').superseded,true);
+  assert.equal(v.top.calculation.differenceEur,1.5);assert.match(v.top.calculation.text,/simulatie/);assert.equal(v.top.savingBasis,'simulation');
+  assert.equal(v.agent.state,'live');assert.equal(v.dataQuality.overall,'good');assert.equal(v.top.confidence.level,'matig');   // simulatie = nooit "hoog"
+});
+test('weergave: een bedrag zonder simulatie wordt nooit getoond (onbekend, geen rekenregel)',()=>{
+  const v=buildView({agent:null,latest:latest(),decisions:[item({kind:'goal',estimatedSavingEur:99,savingBasis:'measured'})]},NOW);
+  assert.equal(v.top.savingEur,null);assert.equal(v.top.calculation,null);assert.equal(v.top.savingBasis,'unknown');
+});
+test('weergave: ontbrekende of verouderde bron verlaagt de betrouwbaarheid en staat expliciet vermeld',()=>{
+  const l=latest({readings:{net:{quality:'measured'},charger:{quality:'measured'},price:{quality:'stale',lastSeen:iso(NOW-86400000)},solar:{quality:'missing'}}});
+  const dq=dataQuality(l,NOW);assert.equal(dq.overall,'partial');assert.deepEqual(dq.stale,['Stroomprijs']);assert.deepEqual(dq.missing,['Zonnepanelen']);
+  const v=buildView({agent:{status:'active',heartbeat:iso(NOW-60000)},latest:l,decisions:[item({kind:'charge_timing'})]},NOW);
+  assert.equal(v.top.confidence.level,'laag');assert.ok(v.top.confidence.why.some(w=>/Stroomprijs: verouderd/.test(w)));
+});
+test('weergave: zonder gegevens of agent geen verzonnen waarden',()=>{
+  const v=buildView({},NOW);assert.equal(v.top,null);assert.deepEqual(v.active,[]);assert.equal(v.dataQuality.overall,'unknown');assert.equal(v.agent.state,'unavailable');
+  assert.equal(buildView({agent:{status:'error'}},NOW).agent.state,'error');
+  assert.equal(buildView({agent:{status:'active',heartbeat:iso(NOW-10*60000)}},NOW).agent.state,'stale');
+  assert.equal(buildView({agent:{status:'active',heartbeat:iso(NOW+10*60000)}},NOW).agent.state,'stale');   // heartbeat uit de toekomst telt niet als live
+});
+test('status-API bevat het weergavemodel en blijft achterwaarts compatibel',()=>{
+  const store={data:{agent:{status:'active',heartbeat:iso(NOW-1000)},latest:latest(),decisions:[item({kind:'budget'})],observations:[],approvals:[],outcomes:[]}};
+  const p=statusPayload(store,NOW);assert.equal(p.view.top.kind,'budget');assert.ok(Array.isArray(p.advice)&&p.savings&&p.agent.live===true);
+});
+test('grenzen: advies- en standby-modules hebben geen netwerk-, proces- of schrijfcode',()=>{
+  for(const f of ['agent/advice-view.cjs','agent/energy/standby.cjs']){
+    const t=fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+    assert.doesNotMatch(t,/require\(['"]node:(http|https|net|child_process|fs|dgram|tls)['"]\)|\bfetch\(|callService|\/api\/services/,f);
+  }
+});
+
+// --- Gegevenskoppeling: wat de agent daadwerkelijk bij Home Assistant doet (afgedwongen in code, NIET door het token) ---
+const http=require('node:http');
+const {HomeAssistantReader}=require('../agent/lib.cjs');
+test('koppeling: de lezer doet uitsluitend GET op /api/states en /api/history/period en volgt geen doorverwijzing',async()=>{
+  const seen=[];
+  const server=http.createServer((req,res)=>{
+    seen.push({method:req.method,path:req.url.split('?')[0],auth:req.headers.authorization});
+    if(req.url.startsWith('/api/states')){res.writeHead(200,{'content-type':'application/json'});return res.end('[]');}
+    if(req.url.startsWith('/api/history/period')){res.writeHead(307,{location:'/api/services/switch/turn_off'});return res.end();}   // een doorverwijzing naar een schrijf-eindpunt
+    res.writeHead(404);res.end();
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  try{
+    const reader=new HomeAssistantReader(`http://127.0.0.1:${server.address().port}`,'TESTTOKEN-niet-echt-1234567890',null,{retryDelayMs:1});
+    await reader.states();
+    await assert.rejects(()=>reader.history(['sensor.x'],NOW-3600000,NOW));          // 307 is geen succes en wordt niet gevolgd
+    assert.ok(seen.length>=2);
+    assert.ok(seen.every(r=>r.method==='GET'),JSON.stringify(seen));
+    assert.ok(seen.every(r=>/^\/api\/(states|history\/period\/.+)$/.test(r.path)),JSON.stringify(seen));
+    assert.ok(!seen.some(r=>r.path.startsWith('/api/services')),'nooit een service-aanroep');
+  }finally{await new Promise(r=>server.close(r));}
+});
+test('koppeling: in de Energy-runtime staat geen schrijfmethode of service-eindpunt (statische controle)',()=>{
+  const root=path.join(__dirname,'..','agent');
+  const files=['lib.cjs','run.cjs','planning.cjs','intelligence.cjs','advice-view.cjs',...fs.readdirSync(path.join(root,'core')).map(f=>'core/'+f),...fs.readdirSync(path.join(root,'energy')).map(f=>'energy/'+f)];
+  for(const f of files){
+    const t=fs.readFileSync(path.join(root,f),'utf8');
+    assert.doesNotMatch(t,/\/api\/services|callService|callWS|method\s*:\s*['"](POST|PUT|PATCH|DELETE)['"]/,f);
+  }
+});

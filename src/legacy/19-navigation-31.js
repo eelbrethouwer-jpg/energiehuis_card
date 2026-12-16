@@ -8,7 +8,7 @@ const EHNV_TABS=Object.freeze([
  {id:'energy',label:'Energie',icon:'bolt'},
  {id:'auto',label:'Auto',icon:'car'},
  {id:'money',label:'Geld',icon:'euro'},
- {id:'agent',label:'Agent',icon:'chart'},
+ {id:'agent',label:'AI Advies',icon:'chart'},
  {id:'more',label:'Meer',icon:'dots'}
 ]);
 // show(el,heading,isHead): welke kinderen van <main> zichtbaar zijn in dit segment.
@@ -36,7 +36,9 @@ const EHNV_SEGMENTS=Object.freeze({
   {id:'practice',label:'Praktijk',view:'costs',title:['Praktijkruimte','Kosten per dag, week, maand en jaar'],inject:card=>ehPcHtml(card),show:el=>ehNvIsHead(el)}
  ]),
  agent:Object.freeze([
-  {id:'insights',label:'Inzichten',view:'more',title:['Energy Agent','Adviezen en besparing uit de zelfstandige achtergrondagent'],inject:card=>ehAgHtml(card),show:el=>ehNvIsHead(el)}
+  {id:'insights',label:'Advies',view:'more',title:['AI Advies','Belangrijkste advies, uitleg en besparing uit de zelfstandige achtergrondagent'],inject:card=>ehAgHtml(card),show:el=>ehNvIsHead(el)},
+  {id:'history',label:'Historie',view:'more',title:['Advieshistorie','Eerdere adviezen en wanneer ze verliepen'],inject:card=>ehAgHistoryHtml(card),show:el=>ehNvIsHead(el)},
+  {id:'status',label:'Status',view:'more',title:['Agentstatus','Laatste analyse en betrouwbaarheid van de gegevens'],inject:card=>ehAgStatusHtml(card),show:el=>ehNvIsHead(el)}
  ]),
  more:Object.freeze([
   {id:'sources',label:'Bronnen & data',view:'more',folds:[[(el,h)=>/Datakwaliteit/.test(h),'Datakwaliteit en extra controles']],title:['Bronnen & data','Welke sensoren gekoppeld zijn en hoe actueel ze zijn'],show:(el,h)=>ehNvIsHead(el)||(!ehNvIsGas(el,h)&&!ehNvIsSun(el,h))},
