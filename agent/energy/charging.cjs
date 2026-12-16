@@ -51,7 +51,7 @@ function planSessions({priceEntity,settings,solar,now}){
   const assumed=window.some(s=>s.assumed),durationBasis=assumed?'inferred':window.every(s=>s.explicit)?'source':'quarter';
   const unverified=health.freshness!=='verified';
   return {status:'ready',priceSource:{lastSeen:health.lastSeen,kind:'forecast_attributes',freshness:health.freshness},durationBasis,departAt:new Date(departAt).toISOString(),departDate:dateKey(departAt),pricesKnownUntil:new Date(covered).toISOString(),completeHorizon:covered>=departAt&&!gaps.length&&!assumed,gaps,sessions,
-    assumptions:[`Maximaal ${settings.maxChargeKw} kW, rendement ${Math.round(settings.efficiency*100)}%.`,exportValue===null?'Zonnestroom niet meegerekend: geen terugleverwaarde ingesteld.':'Zonverwachting = gebruikelijk overschot per uur uit de eigen historie, geen weersverwachting.','Alleen bekende prijzen; load balancing blijft leidend.',
+    assumptions:['Het opgegeven vermogen is een bovengrens: de load balancing in Home Assistant en de laadpaal bepalen het werkelijke vermogen en kunnen het verlagen. Dit advies houdt daar geen rekening mee en stuurt niets aan; plan dus marge in.',`Maximaal ${settings.maxChargeKw} kW, rendement ${Math.round(settings.efficiency*100)}%.`,exportValue===null?'Zonnestroom niet meegerekend: geen terugleverwaarde ingesteld.':'Zonverwachting = gebruikelijk overschot per uur uit de eigen historie, geen weersverwachting.','Alleen bekende prijzen; load balancing blijft leidend.',
       ...(unverified?['Onzeker: het publicatiemoment van de prijsverwachting is niet bekend; controleer of de prijzen actueel zijn.']:[]),
       ...(assumed?['Onzeker: de bron noemt geen vakduur; die is uit de tijdstippen afgeleid.']:[])]};
 }

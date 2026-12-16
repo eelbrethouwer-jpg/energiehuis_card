@@ -116,3 +116,18 @@ test('koppeling: in de Energy-runtime staat geen schrijfmethode of service-eindp
     assert.doesNotMatch(t,/\/api\/services|callService|callWS|method\s*:\s*['"](POST|PUT|PATCH|DELETE)['"]/,f);
   }
 });
+
+// --- Alfen/Cupra: maximaal 6,7 kW laadvermogen (opgave Eelco 16-12-2026) ---
+const {planSessions}=require('../agent/energy/charging.cjs');
+test('laadplan met maxChargeKw 6,7: 30 en 40 kWh worden nooit sneller dan het maximum ingepland en blijven haalbaar tot 07:00',()=>{
+  const now=Date.parse('2026-12-16T20:00:00Z');   // 21:00 lokaal
+  const forecast=[];for(let i=0;i<10;i++)forecast.push({start_date:new Date(now+i*H).toISOString(),end_date:new Date(now+(i+1)*H).toISOString(),price:i<3?0.30:i<8?0.12:0.25});
+  const entity={state:'0.30',last_updated:new Date(now-60000).toISOString(),attributes:{unit_of_measurement:'EUR/kWh',forecast}};
+  const plan=planSessions({priceEntity:entity,settings:{enabled:true,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:6.7,efficiency:0.9,exportValueEurKwh:null,priceMaxAgeMinutes:180},solar:null,now});
+  assert.equal(plan.status,'ready',JSON.stringify(plan).slice(0,300));
+  for(const s of plan.sessions){
+    assert.equal(s.feasible,true);
+    const kwh=s.blocks.reduce((a,b)=>a+b.kwh,0);assert.ok(Math.abs(kwh-s.kwh)<0.05,'geleverde kWh = gevraagd');
+    for(const b of s.blocks){const hours=(Date.parse(b.end)-Date.parse(b.start))/H;assert.ok(b.kwh/hours<=6.7+1e-6,`blok boven 6,7 kW: ${b.kwh/hours}`);}
+  }
+});
