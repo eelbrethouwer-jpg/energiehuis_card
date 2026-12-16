@@ -1,6 +1,7 @@
 'use strict';
 // Weergavemodel voor "AI Advies" (kaart en Ingress-pagina). Zuiver en deterministisch: leest alleen wat de agent al heeft opgeslagen.
 // Verzint nooit gegevens: ontbreekt iets, dan staat dat er expliciet bij. Bedragen komen uitsluitend uit opgeslagen simulaties.
+const {savingsSummary}=require('./intelligence.cjs');
 const PRIORITY=Object.freeze({budget:1,goal:2,charge_plan:3,charge_advice:4,charge_timing:5,anomaly:6,standby:7,solar:8,practice:9});
 const KIND_LABEL=Object.freeze({budget:'Maandbudget',goal:'Maanddoel',charge_plan:'Laadplan Cupra',charge_advice:'Laadadvies',charge_timing:'Laadmoment',anomaly:'Afwijkend verbruik',standby:'Sluipverbruik',solar:'Zonneoverschot',practice:'Praktijkruimte'});
 const SOURCE_LABEL=Object.freeze({net:'P1 (net)',solar:'Zonnepanelen',charger:'Laadpaal',price:'Stroomprijs',house:'Huisverbruik',practice:'Praktijkruimte',gasCostMonth:'Gaskosten',waterToday:'Water'});
@@ -74,6 +75,29 @@ function reliabilityOf(dq){
   if(dq.priceValidation&&dq.priceValidation.level!=='valid')reasons.push('Prijscontrole: '+dq.priceValidation.findings.join(' '));
   return {level:dq.overall==='good'?'hoog':dq.overall==='poor'?'laag':'matig',reasons};
 }
+
+// Maandbudgetbewaking: toont wat bekend is en zegt expliciet wat ontbreekt. Een prognose is alleen "indicatief" als alle kostendelen bekend zijn;
+// zonder gas is het een ondergrens, zonder voldoende historie is er geen prognose (nooit een verzonnen definitief bedrag).
+function budgetOf(latest){
+  const c=latest?.costs;if(!c||!Number.isFinite(c.targetEur))return {status:'onbekend',note:'Geen maandbudget of kosten beschikbaar.'};
+  const known=Number.isFinite(c.knownMonthly)?c.knownMonthly:null,target=c.targetEur,complete=c.complete===true;
+  const f=latest.monthForecast||{},q=f.quality;
+  const forecast=known===null?null:q==='indicative'&&complete&&Number.isFinite(f.monthlyForecast)?{kind:'indicatief',eur:f.monthlyForecast,rangeEur:f.rangeEur||null}:
+    q==='lower_bound'&&Number.isFinite(f.monthlyForecast)?{kind:'ondergrens',eur:f.monthlyForecast,note:'Onvolledig: '+((f.missing||['gas']).join(', '))+' ontbreekt; de werkelijke kosten zijn hoger of gelijk.'}:null;
+  let status='onbekend';
+  if(known!==null){const r=known/target;status=!complete?'onvolledig':r>=1?'overschreden':r>=0.8?'let_op':'op_koers';}
+  return {targetEur:target,knownEur:known,complete,fraction:known===null?null:Math.round(known/target*1000)/1000,status,forecast,
+    note:known===null?'Stroomkosten deze maand onbekend.':!complete?'Gaskosten of stroomkosten ontbreken: het getoonde bedrag is een ondergrens en er is geen definitieve prognose.':null};
+}
+// Mogelijke besparing zonder dubbeltelling: alle laadplannen betreffen DEZELFDE laadbehoefte, dus telt alleen het beste (persoonlijke) plan mee; nooit een som.
+// Alleen simulaties; "gerealiseerd" staat apart en wordt nooit opgeteld bij "mogelijk".
+function potentialSavings(active,savings){
+  const charge=active.filter(x=>x.kind.startsWith('charge')&&x.savingBasis==='simulation'&&Number.isFinite(x.savingEur));
+  const best=[...charge].sort((a,b)=>b.savingEur-a.savingEur)[0]||null;
+  const items=charge.map(x=>({id:x.id,title:x.title,savingEur:x.savingEur,counted:best&&x.id===best.id,why:best&&x.id===best.id?'Beste laadplan':'Telt niet mee: zelfde laadbehoefte als het beste plan'}));
+  const realised=Number.isFinite(savings?.estimatedRealisedEur)?{eur:savings.estimatedRealisedEur,count:savings.estimatedCount,basis:'geschat op gemeten uitkomsten; geen garantie'}:null;
+  return {possibleEur:best?best.savingEur:null,basis:best?'simulation':'unknown',items,realised,rule:'Alleen het beste laadplan telt; overige adviezen hebben geen berekende besparing. Mogelijk en gerealiseerd worden nooit opgeteld.'};
+}
 function agentState(agent,now){
   if(!agent)return {state:'unavailable',label:'Niet verbonden'};
   const hb=Date.parse(agent.heartbeat||'');
@@ -91,7 +115,7 @@ function buildView(data,now=Date.now()){
   const history=decisions.slice(-100).reverse().map(x=>({id:x.id,kind:x.kind,kindLabel:KIND_LABEL[x.kind]||x.kind,title:x.title||'Advies',reason:String(x.reason||'').slice(0,240),createdAt:x.createdAt,expiresAt:x.expiresAt||null,
     expired:!!x.expiresAt&&Date.parse(x.expiresAt)<=now,superseded:!!x.supersededBy,savingEur:x.savingBasis==='simulation'?finite(x.estimatedSavingEur):null,savingBasis:x.savingBasis==='simulation'?'simulation':'unknown',kwh:finite(x.kwh),powerSource:x.powerSource||null}));
   const historySummary={total:history.length,active:active.length,expired:history.filter(h=>h.expired&&!h.superseded).length,superseded:history.filter(h=>h.superseded).length};
-  return {schema:1,agent:agentState(data?.agent,now),dataQuality:dq,reliability:reliabilityOf(dq),top:active[0]||null,active,history,historySummary,
+  return {schema:1,agent:agentState(data?.agent,now),dataQuality:dq,reliability:reliabilityOf(dq),budget:budgetOf(data?.latest),potentialSavings:potentialSavings(active,savingsSummary(decisions,data?.outcomes||[])),top:active[0]||null,active,history,historySummary,
     note:'Alle bedragen zijn simulaties op bekende prijzen of onbekend; de agent kan niets aansturen.'};
 }
-module.exports={reliabilityOf,buildView,dataQuality,confidenceOf,calculationOf,PRIORITY,KIND_LABEL};
+module.exports={budgetOf,potentialSavings,reliabilityOf,buildView,dataQuality,confidenceOf,calculationOf,PRIORITY,KIND_LABEL};

@@ -193,7 +193,7 @@ test('prijscontrole beïnvloedt betrouwbaarheid van laadadvies: onzeker → hoog
 const {createStatusServer}=require('../agent/status-server.cjs');
 test('adviesroute: GET geeft alleen het weergavemodel; POST, vreemde Host en vreemde Origin worden geweigerd',async()=>{
   const store={data:{agent:{status:'active',heartbeat:iso(Date.now()-1000)},latest:latest({powerW:{net:918273},readings:{net:{quality:'measured',entityId:'sensor.geheim_p1'}},costs:{complete:false,electricityMonth:120,gasMonth:null,targetEur:200}}),
-    decisions:[item({kind:'budget'})],observations:[{kind:'data_quality',source:'net'}],approvals:[],outcomes:[]}};
+    decisions:[item({kind:'budget',createdAt:iso(Date.now()-60000),expiresAt:iso(Date.now()+3600000)})],observations:[{kind:'data_quality',source:'net'}],approvals:[],outcomes:[]}};
   const server=createStatusServer(store,'http://homeassistant.local:8123',0,{host:'127.0.0.1'});
   await new Promise(r=>server.once('listening',r));
   const port=server.address().port,url=`http://127.0.0.1:${port}/api/energiehuis_energy_agent/advice`;
@@ -208,4 +208,33 @@ test('adviesroute: GET geeft alleen het weergavemodel; POST, vreemde Host en vre
     const raw=await new Promise(r=>{const q=http.request({host:'127.0.0.1',port,path:'/api/energiehuis_energy_agent/advice',headers:{host:'evil.example'}},x=>r(x.statusCode));q.end();});
     assert.equal(raw,403,'vreemde Host-header (DNS-rebinding)');
   }finally{await new Promise(r=>server.close(r));}
+});
+
+// --- Maandbudget en besparing zonder dubbeltelling ---
+const {budgetOf,potentialSavings}=require('../agent/advice-view.cjs');
+test('budget: bekend en volledig → status op basis van het maanddoel; prognose alleen indicatief bij volledige kosten',()=>{
+  const full=budgetOf({costs:{targetEur:200,knownMonthly:120,complete:true},monthForecast:{quality:'indicative',monthlyForecast:190,rangeEur:[170,210]}});
+  assert.equal(full.status,'op_koers');assert.equal(full.forecast.kind,'indicatief');assert.equal(full.note,null);
+  assert.equal(budgetOf({costs:{targetEur:200,knownMonthly:170,complete:true}}).status,'let_op');
+  assert.equal(budgetOf({costs:{targetEur:200,knownMonthly:205,complete:true}}).status,'overschreden');
+});
+test('budget: zonder gaskosten onvolledig, prognose hooguit ondergrens, zonder historie geen prognose',()=>{
+  const lb=budgetOf({costs:{targetEur:200,knownMonthly:150,complete:false},monthForecast:{quality:'lower_bound',monthlyForecast:180,missing:['gas']}});
+  assert.equal(lb.status,'onvolledig');assert.equal(lb.forecast.kind,'ondergrens');assert.match(lb.forecast.note,/gas ontbreekt/);assert.match(lb.note,/ondergrens/);
+  assert.equal(budgetOf({costs:{targetEur:200,knownMonthly:150,complete:false},monthForecast:{quality:'insufficient_history'}}).forecast,null);
+  // een "indicatieve" prognose wordt niet getoond als de kosten volgens de agent onvolledig zijn
+  assert.equal(budgetOf({costs:{targetEur:200,knownMonthly:150,complete:false},monthForecast:{quality:'indicative',monthlyForecast:180}}).forecast,null);
+  assert.equal(budgetOf({costs:{targetEur:200,knownMonthly:null,complete:false}}).status,'onbekend');assert.equal(budgetOf(null).status,'onbekend');
+});
+test('besparing: laadplannen voor dezelfde behoefte worden niet opgeteld; alleen het beste telt; gerealiseerd staat apart',()=>{
+  const act=[{id:'a',kind:'charge_plan',title:'Persoonlijk',savingEur:1.5,savingBasis:'simulation'},{id:'b',kind:'charge_plan',title:'30 kWh',savingEur:1.2,savingBasis:'simulation'},{id:'c',kind:'charge_advice',title:'Scenario',savingEur:0.9,savingBasis:'simulation'},{id:'d',kind:'standby',title:'x',savingEur:null,savingBasis:'unknown'}];
+  const s=potentialSavings(act,{estimatedRealisedEur:3.1,estimatedCount:2});
+  assert.equal(s.possibleEur,1.5);assert.equal(s.items.filter(i=>i.counted).length,1);assert.equal(s.items.length,3);assert.ok(s.items.find(i=>i.id==='b').why.startsWith('Telt niet mee'));
+  assert.equal(s.realised.eur,3.1);assert.ok(s.possibleEur+s.realised.eur!==s.possibleEur,'apart gehouden');
+  assert.equal(potentialSavings([],{}).possibleEur,null);assert.equal(potentialSavings([{id:'x',kind:'charge_plan',title:'t',savingEur:2,savingBasis:'unknown'}],{}).possibleEur,null,'zonder simulatie geen bedrag');
+});
+test('weergavemodel bevat budget en besparing zonder dubbeltelling',()=>{
+  const decisions=[item({kind:'charge_plan',title:'A',savingBasis:'simulation',estimatedSavingEur:1.5,baselineCostEur:4,expectedCostEur:2.5}),item({kind:'charge_plan',title:'B',savingBasis:'simulation',estimatedSavingEur:1.2,baselineCostEur:4,expectedCostEur:2.8})];
+  const v=buildView({agent:null,latest:latest({costs:{complete:true,electricityMonth:100,knownMonthly:120,gasMonth:20,targetEur:200}}),decisions},NOW);
+  assert.equal(v.budget.status,'op_koers');assert.equal(v.potentialSavings.possibleEur,1.5);
 });
