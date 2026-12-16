@@ -19,6 +19,10 @@ function validatePriceEntity(entity,now,{maxAgeMinutes=120,tomorrowAfterHour=15}
   const raw=String(entity.attributes?.unit_of_measurement??'').trim().toLowerCase();
   unit={raw:raw||null,factor:UNITS[raw]??null,known:raw in UNITS};
   const slots=entries(entity).sort((a,b)=>a.t-b.t);
+  if(!slots.length){
+    const rawNums=KEYS.flatMap(k=>Array.isArray(entity.attributes?.[k])?entity.attributes[k]:[]).map(x=>{let v=x?.price_tax_included??x?.price_incl_tax??x?.price??x?.value??x?.price_per_kwh??x?.tariff??x?.amount;if(v&&typeof v==='object')v=v.amount??v.value;return Number(String(v).replace(',','.'));}).filter(Number.isFinite);
+    if(rawNums.length){add('error','implausible_raw',`Alle ${rawNums.length} prijzen liggen buiten het plausibele bereik (${Math.min(...rawNums)} tot ${Math.max(...rawNums)}): waarschijnlijk een verkeerde eenheid (ct/kWh of €/MWh zonder eenheid). Geen advies.`);return out();}
+  }
   if(!slots.length){add('error','no_forecast','Geen bruikbare prijsverwachting in de attributen (geen herkenbare lijst met tijdstip en prijs).');return out();}
   const prices=slots.map(s=>s.p),med=median(prices);
   priceRange={min:Math.min(...prices),max:Math.max(...prices),median:med};
