@@ -192,7 +192,7 @@ test('prijscontrole beïnvloedt betrouwbaarheid van laadadvies: onzeker → hoog
 // --- A3: adviesroute voor de Home Assistant-brug (alleen loopback, alleen GET, alleen het weergavemodel) ---
 const {createStatusServer}=require('../agent/status-server.cjs');
 test('adviesroute: GET geeft alleen het weergavemodel; POST, vreemde Host en vreemde Origin worden geweigerd',async()=>{
-  const store={data:{agent:{status:'active',heartbeat:iso(Date.now()-1000)},latest:latest({powerW:{net:1234},readings:{net:{quality:'measured',entityId:'sensor.geheim_p1'}},costs:{complete:false,electricityMonth:120,gasMonth:null,targetEur:200}}),
+  const store={data:{agent:{status:'active',heartbeat:iso(Date.now()-1000)},latest:latest({powerW:{net:918273},readings:{net:{quality:'measured',entityId:'sensor.geheim_p1'}},costs:{complete:false,electricityMonth:120,gasMonth:null,targetEur:200}}),
     decisions:[item({kind:'budget'})],observations:[{kind:'data_quality',source:'net'}],approvals:[],outcomes:[]}};
   const server=createStatusServer(store,'http://homeassistant.local:8123',0,{host:'127.0.0.1'});
   await new Promise(r=>server.once('listening',r));
@@ -202,7 +202,7 @@ test('adviesroute: GET geeft alleen het weergavemodel; POST, vreemde Host en vre
     assert.match(res.headers.get('cache-control'),/no-store/);assert.equal(res.headers.get('access-control-allow-origin'),null,'geen CORS: de browser gaat via Home Assistant');
     const body=await res.json();
     assert.equal(body.schema,1);assert.equal(body.view.top.kind,'budget');assert.equal(body.costs.complete,false);assert.equal(body.costs.gasMonth,null);
-    const text=JSON.stringify(body);for(const verboden of ['sensor.geheim_p1','1234','permissions','observations'])assert.ok(!text.includes(verboden),'ruwe gegevens horen er niet in: '+verboden);
+    const text=JSON.stringify(body);for(const verboden of ['sensor.geheim_p1','918273','permissions','observations'])assert.ok(!text.includes(verboden),'ruwe gegevens horen er niet in: '+verboden);
     assert.equal((await fetch(url,{method:'POST'})).status,404);assert.equal((await fetch(url,{method:'PUT'})).status,404);
     assert.equal((await fetch(url,{headers:{Origin:'http://evil.example'}})).status,403);
     const raw=await new Promise(r=>{const q=http.request({host:'127.0.0.1',port,path:'/api/energiehuis_energy_agent/advice',headers:{host:'evil.example'}},x=>r(x.statusCode));q.end();});
