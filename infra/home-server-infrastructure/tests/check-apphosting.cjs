@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),cp=require('child_process');
 const root=path.join(__dirname,'..','app-hosting');let fail=0;const bad=m=>{console.log('FOUT: '+m);fail++;},ok=m=>console.log('OK:   '+m);
 const sh=fs.readdirSync(path.join(root,'scripts')).filter(f=>f.endsWith('.sh')).concat(['../rehearsal/rehearsal.sh']);
 const forbidden=[/\bmkfs/,/\bwipefs\b/,/\bsgdisk\b/,/\bdd\s+if=/,/qm\s+destroy/,/rm\s+-rf\s+\/(\s|$)/,/(curl|wget)[^|\n]*\|\s*(ba)?sh\b/,/\bsudo\s+su\b/,/chmod\s+-R\s+777/,/DROP\s+TABLE/i];
-const mutating=['40-vm103-create.sh','41-vm103-bootstrap.sh','42-apps-deploy.sh','43-familyplanner-export.sh','44-familyplanner-import.sh','45-homehub-import.sh'];
+const mutating=['50-apphost-update.sh','40-vm103-create.sh','41-vm103-bootstrap.sh','42-apps-deploy.sh','43-familyplanner-export.sh','44-familyplanner-import.sh','45-homehub-import.sh'];
 for(const f of sh){const p=path.join(root,'scripts',f),t=fs.readFileSync(p,'utf8'),n=path.basename(f);
   cp.spawnSync('bash',['-n',p]).status===0?ok(n+' syntax'):bad(n+' syntax');
   for(const re of forbidden){const hit=t.split('\n').filter(l=>re.test(l)&&!/^\s*#/.test(l)&&!/^(Gebruik|usage)/.test(l)&&!/Rollback:|`qm destroy/.test(l));if(hit.length)bad(n+' verboden patroon '+re+': '+hit[0].trim());}

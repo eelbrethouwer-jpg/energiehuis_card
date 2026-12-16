@@ -1,0 +1,24 @@
+PASS  uitgangssituatie: oude versie draait met gesimuleerde gegevens
+PASS  dry-run: alle controles geslaagd, niets gewijzigd
+PASS  update geslaagd: aanwijzer wijst naar de nieuwe release
+PASS  gegevens identiek na de update (leden, boodschappen, taken)
+PASS  back-up vooraf gemaakt
+PASS  update gelogd (JSON-regels)
+PASS  last-update.json geschreven
+PASS  verkeerde SHA-256 = NO-GO
+PASS  niet-bevoegde goedkeurder = NO-GO
+PASS  manifest goedgekeurd door een ander dan de opgegeven goedkeurder = NO-GO
+PASS  commit-id in manifest ≠ commit-id in tarball = NO-GO
+PASS  ontbrekende schemaChange (geen aanname) = NO-GO
+PASS  na de weigeringen is de installatie ongewijzigd
+PASS  kapotte release: update meldt falen (exit 1)
+PASS  rollback: aanwijzer staat weer op de vorige release
+PASS  rollback: vorige versie draait weer en is gezond
+PASS  rollback: gegevens identiek
+PASS  rollback gelogd
+PASS  database-beschadigende release: update meldt falen
+PASS  database teruggezet uit back-up; app gezond
+PASS  gegevens identiek na database-rollback
+PASS  databaseherstel gelogd
+PASS  tweede gelijktijdige update wordt geweigerd (lock)
+== KLAAR: alle controles geslaagd (tijdelijke map <tmp>) ==
