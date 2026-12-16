@@ -43,3 +43,10 @@ Dag 0: proxy + allowlist, entiteiten/eenheden bevestigen met `inspect` (alleen s
 
 ## 7. Risico's, onbewezen aannames, beheerhandelingen
 Risico's: fixture niet gezien (compatibiliteit onbewezen); proxy-HA-pad en firewall niet gebouwd; HA-brug onbekend; entiteiten/eenheden onbevestigd; `maxChargeKw` is bovengrens. Beheerhandelingen (Eelco): fixture-bundel/pakketbron aanleveren, proxy-host kiezen/goedkeuren, HA-token **zelf** in een 0600-bestand op de proxy-host (nooit in chat/repo), entiteitenlijst bevestigen, batterijcapaciteit/streefniveau invullen, productiegoedkeuring (PRODUCTION_GO) alleen door Eelco.
+
+## 8. Testresultaten (lokaal, geen GitHub Actions)
+- Node 22.23.5: `node --test tests/*.test.cjs platform/tests/*.test.cjs` → # tests 866 # pass 864 # fail 0 # skipped 2 
+- Node **20.19.2** (zelfde versie als VM 102): alle Energy-gerelateerde suites → # tests 182 # pass 181 # fail 1 # skipped 0 
+- Chromium-browsertests (exit 0): ai-advies, ai-advies-ha-route, agent-tab, agent-app-ingress, live-cockpit-home, regisseur-cockpit, mobile-visual, live-cockpit-immersive, charging-suggestions. WebKit niet gedraaid.
+- Pakketcontrole (build uit exacte commit): alle bestanden root:root 0644, mappen 0755, alleen `/usr/sbin/energiehuis-energy-agent-backup` en maintainerscripts uitvoerbaar; `systemd-analyze security` blootstelling 1,3 "OK"; `systemd-analyze verify` alleen de verwachte melding dat `/usr/bin/node` in de bouwcontainer ontbreekt.
+- Onbevoegde runtimeproef (containerproef, **geen VM-acceptatie**): uitgepakt pakket onder uid 65534 met Node 20.19.2 tegen een nep-HA op loopback: advies-route 200, POST 404, vreemde Host 403, healthcheck OK, statemap 0700, herstart na SIGKILL met behoud van historie (stale lock hersteld), geen root.
