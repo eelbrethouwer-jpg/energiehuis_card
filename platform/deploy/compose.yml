@@ -1,0 +1,52 @@
+# VOORBEELD (RC1, niet geïnstalleerd). Eén service per agent, minimale rechten, eigen netwerk per connector.
+# Images op digest (vervang <digest>), secrets als Docker secrets. Zie docs/platform/RECHTEN.md.
+name: agent-platform
+x-agent-defaults: &agent
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  mem_limit: 256m
+  cpus: 0.5
+  tmpfs: ["/tmp:size=16m,mode=1777"]
+  logging: {driver: json-file, options: {max-size: "5m", max-file: "3"}}
+services:
+  runtime:                       # supervisor + API + Control Center (één replica: single-writer)
+    <<: *agent
+    image: agent-platform/runtime@sha256:<digest>
+    user: "10001:10001"
+    deploy: {replicas: 1}
+    ports: ["127.0.0.1:8480:8480"]      # alleen lokaal; Tailscale levert de toegang (geen poort naar internet)
+    volumes: ["platform-data:/data/platform"]
+    networks: [intern]
+  agent-product:
+    <<: *agent
+    image: agent-platform/agent-product@sha256:<digest>
+    user: "10002:10002"
+    volumes: ["product-data:/data"]
+    networks: [net-github]
+    secrets: []                  # publieke repositories: geen token
+  agent-energy:
+    <<: *agent
+    image: agent-platform/agent-energy@sha256:<digest>
+    user: "10003:10003"
+    volumes: ["energy-data:/data"]
+    networks: [net-ha-read]
+    secrets: []                  # GEEN HA-token: de agent bereikt HA uitsluitend via ha-read-proxy (PLATFORM-12)
+    environment: {HOME_ASSISTANT_URL: "http://ha-read-proxy:8124"}
+  ha-read-proxy:                 # enige houder van het HA-token; laat alleen GET-routes door
+    <<: *agent
+    image: agent-platform/ha-read-proxy@sha256:<digest>
+    user: "10009:10009"
+    networks: [net-ha-read, net-ha-upstream]
+    secrets: [ha_token]
+networks:
+  intern: {internal: true}
+  net-github: {}                 # uitgaand beperkt tot api.github.com:443 met een firewallregel op de VM
+  net-ha-read: {internal: true}
+  net-ha-upstream: {}            # uitgaand beperkt tot de HA-VM:8123
+volumes: {platform-data: {}, product-data: {}, energy-data: {}}
+secrets:
+  ha_token: {file: /srv/agent-platform/secrets/ha_token}
+# De Worker draait NIET hier maar op de aparte TestLab-VM (docs/platform/WORKERPROTOCOL.md).
