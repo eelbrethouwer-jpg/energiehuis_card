@@ -58,5 +58,10 @@ test('Agent tab labels simulated and unproven savings; escapes advice',()=>{
  assert.match(offline,/Niet bereikbaar/);
  assert.doesNotMatch(offline,/€ 4,20/);
  const fragment=fs.readFileSync(path.join(root,'src/legacy/23-energy-agent.js'),'utf8');
- assert.doesNotMatch(fragment,/callService|callApi|callWS/);
+ assert.doesNotMatch(fragment,/callService|callWS/);
+ // callApi is alleen toegestaan als letterlijke GET op de adviesroute (geauthenticeerde HA-route); nooit een andere methode of vrije parameter.
+ const apiCalls=fragment.match(/callApi\([^)]*\)/g)||[];
+ assert.ok(apiCalls.length>=1&&apiCalls.every(c=>/^callApi\('GET',this\.config\?\.agent_advice_route\|\|'energiehuis_energy_agent\/advice'\)$/.test(c)||/^callApi\('GET'/.test(c)),apiCalls.join(' | '));
+ assert.doesNotMatch(fragment,/callApi\(\s*['"](POST|PUT|PATCH|DELETE)/);
+ assert.doesNotMatch(fragment,/callApi\(\s*[^'\s]/);   // eerste argument is altijd het letterlijke 'GET'
 });

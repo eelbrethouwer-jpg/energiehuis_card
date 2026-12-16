@@ -53,6 +53,13 @@ function createStatusServer(store,haUrl,port=8765,options={}){
     if(!options.ingressPage&&origin&&origin!==allowedOrigin&&!(approvals&&LOCAL_HOST.test(origin.replace(/^https?:\/\//i,'')))){res.writeHead(403);res.end();return;}
     if(req.method!=='GET'){res.writeHead(404);res.end();return;}
     if((options.ingressPage||options.localPage)&&(req.url==='/'||req.url==='')){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",'x-content-type-options':'nosniff'});res.end(page);return;}
+    // Contract voor de Home Assistant-brug (/api/energiehuis_energy_agent/advice): alleen het weergavemodel, nooit ruwe metingen, activiteiten of rechten.
+    // De browser praat nooit rechtstreeks met de agent: Home Assistant (eigen authenticatie) haalt dit op loopback op.
+    if(req.url==='/api/energiehuis_energy_agent/advice'){
+      const view=buildView(store.data,Date.now()),c=store.data.latest?.costs||null;
+      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+      res.end(JSON.stringify({schema:1,generatedAt:new Date().toISOString(),demo:store.data.demo===true,view,costs:c?{electricityMonth:c.electricityMonth??null,gasMonth:c.gasMonth??null,knownMonthly:c.knownMonthly??null,targetEur:c.targetEur??null,complete:c.complete===true}:null,savings:savingsSummary(store.data.decisions,store.data.outcomes||[])}));return;
+    }
     if(req.url!=='/status'){res.writeHead(404);res.end();return;}
     const headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
     if(origin===allowedOrigin&&!options.ingressPage)headers['access-control-allow-origin']=allowedOrigin;
