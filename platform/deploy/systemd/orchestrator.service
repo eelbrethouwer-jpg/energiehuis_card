@@ -1,0 +1,15 @@
+# VOORBEELD (niet geïnstalleerd; de worker staat standaard UIT: het noodstopbestand bestaat). Alleen-lezen PoC-worker.
+[Unit]
+Description=AI Orchestrator readonly-runner (PoC)
+ConditionPathExists=!/etc/agents/orchestrator.disabled
+[Service]
+User=orch-runner
+ExecStart=/usr/bin/node /opt/agents/current/platform/orchestrator/poc.cjs
+Restart=no
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+MemoryMax=128M
+CPUQuota=20%

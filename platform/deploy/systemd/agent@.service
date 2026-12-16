@@ -1,0 +1,44 @@
+# VOORBEELD (niet geïnstalleerd, niet gevalideerd met systemd-analyze). Sjabloon: één productie-agent per instantie, bijv. agent@energy.service.
+# Eigen serviceaccount per agent (agent-<id>), geen shell, geen sudo, geen netwerk behalve wat de agent zelf nodig heeft.
+[Unit]
+Description=Energiehuis-agent %i (productie-runtime, onafhankelijk van Claude Code/Codex)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=agent-%i
+Group=agent-%i
+ExecStart=/usr/bin/node /opt/agents/current/agent/run.cjs start /etc/agents/%i.json
+Restart=on-failure
+RestartSec=10
+# Opslag en configuratie: alleen leesbaar/schrijfbaar voor dit account.
+StateDirectory=agents/%i
+StateDirectoryMode=0700
+ConfigurationDirectory=agents
+# Geheimen komen via een credential-bestand, niet via de omgeving of de repository (systemd LoadCredential; op de VM te verifiëren).
+LoadCredential=ha-read-proxy-url:/etc/agents/credentials/%i.proxy
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+LockPersonality=yes
+# Resourcebegrenzing (schattingen, niet gemeten: 14-dagen capaciteitsmeting beslist)
+MemoryMax=256M
+CPUQuota=25%
+TasksMax=64
+# Logging naar journald (geen geheimen; bestaande redactie in de agent)
+SyslogIdentifier=agent-%i
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+# VOORBEELD (niet geïnstalleerd). Back-up van agentstatus met het bestaande platform/runtime/backup.cjs (age-versleuteling, verificatie in een lege map).
+[Unit]
+Description=Back-up agentstatus
+[Service]
+Type=oneshot
+User=agent-backup
+ExecStart=/usr/bin/node /opt/agents/current/platform/runtime/backup.cjs --help
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+ReadOnlyPaths=/var/lib/agents
+ReadWritePaths=/var/backups/agents

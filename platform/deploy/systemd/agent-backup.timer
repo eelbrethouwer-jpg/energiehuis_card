@@ -1,0 +1,9 @@
+# VOORBEELD (niet geïnstalleerd). Dagelijks; de ExecStart van de service is bewust nog een --help-plaatshouder: de aanroep volgt na review.
+[Unit]
+Description=Dagelijkse back-up agentstatus
+[Timer]
+OnCalendar=*-*-* 03:17:00
+Persistent=true
+RandomizedDelaySec=300
+[Install]
+WantedBy=timers.target
