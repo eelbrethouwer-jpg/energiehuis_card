@@ -85,7 +85,7 @@ function budgetOf(latest){
   const forecast=known===null?null:q==='indicative'&&complete&&Number.isFinite(f.monthlyForecast)?{kind:'indicatief',eur:f.monthlyForecast,rangeEur:f.rangeEur||null}:
     q==='lower_bound'&&Number.isFinite(f.monthlyForecast)?{kind:'ondergrens',eur:f.monthlyForecast,note:'Onvolledig: '+((f.missing||['gas']).join(', '))+' ontbreekt; de werkelijke kosten zijn hoger of gelijk.'}:null;
   let status='onbekend';
-  if(known!==null){const r=known/target;status=!complete?'onvolledig':r>=1?'overschreden':r>=0.8?'let_op':'op_koers';}
+  if(known!==null){const r=known/target;status=r>=1?'overschreden':!complete?'onvolledig':r>=0.8?'let_op':'op_koers';}
   return {targetEur:target,knownEur:known,complete,fraction:known===null?null:Math.round(known/target*1000)/1000,status,forecast,
     note:known===null?'Stroomkosten deze maand onbekend.':!complete?'Gaskosten of stroomkosten ontbreken: het getoonde bedrag is een ondergrens en er is geen definitieve prognose.':null};
 }

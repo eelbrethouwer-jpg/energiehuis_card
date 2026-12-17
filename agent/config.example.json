@@ -3,6 +3,7 @@
   "stateFile": "./agent-state.json",
   "intervalMinutes": 15,
   "sensorMaxAgeMinutes": 30,
+  "costSensorMaxAgeMinutes": 360,
   "statusPort": 8765,
   "monthlyTargetEur": 200,
   "fixedMonthlyEur": 0,
@@ -16,8 +17,12 @@
   "chargingScenario": null,
   "charging": {
     "enabled": false,
+    "socMaxAgeMinutes": 180,
     "departureTime": "07:00",
-    "sessionKwh": [30, 40],
+    "sessionKwh": [
+      30,
+      40
+    ],
     "maxChargeKw": 6.7,
     "useObservedPower": true,
     "batteryKwh": null,

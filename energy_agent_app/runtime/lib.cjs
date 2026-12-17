@@ -13,8 +13,8 @@ const {Scheduler}=require('./core/scheduler.cjs');
 const {PROVIDERS,summarize}=require('./core/ai-provider.cjs');
 const {ToolRegistry}=require('./core/policy.cjs');
 
-const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,fixedCostsIncludedInSensors:false,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
-  charging:{enabled:false,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:null,efficiency:0.9,exportValueEurKwh:null,useObservedPower:true,batteryKwh:null,targetSoc:null},
+const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,costSensorMaxAgeMinutes:360,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,fixedCostsIncludedInSensors:false,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
+  charging:{enabled:false,socMaxAgeMinutes:180,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:null,efficiency:0.9,exportValueEurKwh:null,useObservedPower:true,batteryKwh:null,targetSoc:null},
   historyRetentionDays:90,historyBackfillDays:0,approvalsUi:false,aiProvider:'none'});
 function finite(value){
   if(value===null||value===undefined||typeof value==='boolean'||String(value).trim()===''||['unknown','unavailable','none','null'].includes(String(value).toLowerCase()))return null;
@@ -68,6 +68,7 @@ function validateConfig(raw){
   const c={...DEFAULTS,...raw,features:{...DEFAULTS.features,...raw.features},charging:{...DEFAULTS.charging,...raw.charging}};
   if(!Number.isInteger(c.intervalMinutes)||c.intervalMinutes<1||c.intervalMinutes>1440)throw Error('intervalMinutes must be 1..1440');
   if(!Number.isFinite(c.sensorMaxAgeMinutes)||c.sensorMaxAgeMinutes<1||c.sensorMaxAgeMinutes>1440)throw Error('sensorMaxAgeMinutes must be 1..1440');
+  if(!Number.isFinite(c.costSensorMaxAgeMinutes)||c.costSensorMaxAgeMinutes<1||c.costSensorMaxAgeMinutes>2880)throw Error('costSensorMaxAgeMinutes must be 1..2880');
   if(!Number.isInteger(c.statusPort)||c.statusPort<1||c.statusPort>65535)throw Error('statusPort must be 1..65535');
   if(c.statusHost&&c.statusHost!=='127.0.0.1'&&!(c.statusHost==='0.0.0.0'&&c.statusAllowedPeer==='172.30.32.2'&&c.ingressPage===true))throw Error('Non-loopback status requires Home Assistant ingress peer restriction');
   if(!Number.isFinite(c.monthlyTargetEur)||c.monthlyTargetEur<=0||!Number.isFinite(c.fixedMonthlyEur)||c.fixedMonthlyEur<0)throw Error('Invalid financial settings');
@@ -81,6 +82,7 @@ function validateConfig(raw){
   if(ch.maxChargeKw!==null&&(!Number.isFinite(ch.maxChargeKw)||ch.maxChargeKw<=0||ch.maxChargeKw>22))throw Error('charging.maxChargeKw must be 0..22 or null');
   if(ch.batteryKwh!==null&&(!Number.isFinite(ch.batteryKwh)||ch.batteryKwh<20||ch.batteryKwh>120))throw Error('charging.batteryKwh must be 20..120 or null');
   if(ch.targetSoc!==null&&(!Number.isFinite(ch.targetSoc)||ch.targetSoc<20||ch.targetSoc>100))throw Error('charging.targetSoc must be 20..100 or null');
+  if(!Number.isFinite(ch.socMaxAgeMinutes)||ch.socMaxAgeMinutes<1||ch.socMaxAgeMinutes>1440)throw Error('charging.socMaxAgeMinutes must be 1..1440');
   if(typeof ch.useObservedPower!=='boolean')throw Error('charging.useObservedPower must be true or false');
   if(!Number.isFinite(ch.efficiency)||ch.efficiency<=0||ch.efficiency>1)throw Error('charging.efficiency must be 0..1');
   if(ch.exportValueEurKwh!==null&&!Number.isFinite(ch.exportValueEurKwh))throw Error('charging.exportValueEurKwh must be a number or null');
@@ -90,7 +92,11 @@ function validateConfig(raw){
   checkHomeAssistantUrl(c.homeAssistantUrl,c.allowInsecureHosts);
   return c;
 }
-function reading(states,id,now,maxAgeMs){
+// Perioden: een "vandaag/maand/jaar"-teller die voor het laatst in een VORIGE periode is gerapporteerd, is nooit actueel (resetmoment), ook niet als hij recent genoeg lijkt.
+const PERIOD={electricityCostToday:'day',gasToday:'day',waterToday:'day',electricityCostMonth:'month',gasCostMonth:'month',electricityCostYear:'year'};
+const COST_KEYS=new Set(Object.keys(PERIOD));
+const periodKey=(ms,period)=>{const d=require('./energy/time.cjs').dateKey(ms);return period==='day'?d:period==='month'?d.slice(0,7):d.slice(0,4);};
+function reading(states,id,now,maxAgeMs,period){
   if(!id)return {quality:'not_configured',value:null};
   const s=states[id];
   if(!s)return {quality:'missing',value:null,entityId:id};
@@ -98,6 +104,7 @@ function reading(states,id,now,maxAgeMs){
   const stamp=Date.parse(s.last_reported||s.last_updated||s.last_changed||'');
   if(value===null)return {quality:'unavailable',value:null,entityId:id};
   if(!Number.isFinite(stamp)||stamp>now+60000||now-stamp>maxAgeMs)return {quality:'stale',value:null,entityId:id,lastSeen:Number.isFinite(stamp)?new Date(stamp).toISOString():null};
+  if(period&&periodKey(stamp,period)!==periodKey(now,period))return {quality:'stale',value:null,entityId:id,lastSeen:new Date(stamp).toISOString(),reason:'previous_period'};
   return {quality:'measured',value,entityId:id,unit:s.attributes?.unit_of_measurement||null,measuredAt:new Date(stamp).toISOString()};
 }
 function powerWatts(r){
@@ -106,8 +113,9 @@ function powerWatts(r){
   return unit==='kw'?r.value*1000:unit==='w'?r.value:null;
 }
 function analyze(states,config,now=Date.now()){
-  const maxAge=config.sensorMaxAgeMinutes*60000, r={};
-  for(const [key,id] of Object.entries(config.entities))r[key]=reading(states,id,now,maxAge);
+  const maxAge=config.sensorMaxAgeMinutes*60000, costAge=Math.max(config.costSensorMaxAgeMinutes||360,config.sensorMaxAgeMinutes)*60000, socAge=(config.charging?.socMaxAgeMinutes||180)*60000, r={};
+  // Vermogens en prijs: kort (sensorMaxAgeMinutes). Kosten-/tellersensoren melden alleen bij verandering: langer (costSensorMaxAgeMinutes) maar nooit over een periodegrens. Auto-SoC: charging.socMaxAgeMinutes.
+  for(const [key,id] of Object.entries(config.entities))r[key]=reading(states,id,now,COST_KEYS.has(key)?costAge:key==='cupraSoc'?socAge:maxAge,PERIOD[key]);
   const net=powerWatts(r.net), solar=powerWatts(r.solar), charger=powerWatts(r.charger), practice=powerWatts(r.practice), house=powerWatts(r.house);
   const imports=net===null?null:Math.max(0,net), exports=net===null?null:Math.max(0,-net);
   // The house template may include practice usage. Only derive a separated house when the submeter is configured and fresh.

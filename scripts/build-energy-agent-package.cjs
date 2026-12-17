@@ -94,9 +94,9 @@ OnUnitActiveSec=5min
 [Install]
 WantedBy=timers.target
 `);
-const cfgExample=(live)=>JSON.stringify({homeAssistantUrl:live?'http://PROXY-ADRES-INVULLEN:8766':'http://127.0.0.1:9',intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:live?8766:8765,statusHost:'127.0.0.1',monthlyTargetEur:200,fixedMonthlyEur:0,fixedCostsIncludedInSensors:false,simulation:true,
+const cfgExample=(live)=>JSON.stringify({homeAssistantUrl:live?'http://PROXY-ADRES-INVULLEN:8766':'http://127.0.0.1:9',intervalMinutes:15,sensorMaxAgeMinutes:30,costSensorMaxAgeMinutes:360,statusPort:live?8766:8765,statusHost:'127.0.0.1',monthlyTargetEur:200,fixedMonthlyEur:0,fixedCostsIncludedInSensors:false,simulation:true,
   stateFile:live?'/var/lib/energiehuis-energy-agent-live/agent-state.json':'/var/lib/energiehuis-energy-agent/agent-state.json',allowInsecureHosts:live?['PROXY-ADRES-INVULLEN']:[],
-  features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},charging:{enabled:live,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:6.7,useObservedPower:true,batteryKwh:null,targetSoc:null,efficiency:0.9,exportValueEurKwh:null},
+  features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},charging:{enabled:live,socMaxAgeMinutes:180,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:6.7,useObservedPower:true,batteryKwh:null,targetSoc:null,efficiency:0.9,exportValueEurKwh:null},
   entities:{net:'',solar:'',charger:'',price:'',house:'',practice:'',waterToday:'',gasToday:'',electricityCostToday:'',electricityCostMonth:'',electricityCostYear:'',gasCostMonth:'',cupraSoc:''}},null,2)+'\n';
 put(A,'usr/share/doc/energiehuis-energy-agent/examples/fixture.json.example',cfgExample(false));
 put(A,'usr/share/doc/energiehuis-energy-agent/examples/live.json.example',cfgExample(true));
