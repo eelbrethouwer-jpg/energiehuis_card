@@ -3,7 +3,7 @@
 // 51 — Bindt een Updatecentrum-goedkeuring VERIFIEERBAAR aan een exacte release en exacte software-inhoud (geen afhankelijkheden).
 // Gebruik (op de app-hosting-VM, als root):
 //   node 51-github-release.cjs --repo <eigenaar/naam> --tag <tag> --app familyplanner|homehub --schema-change true|false \
-//        --checkout <lokale git-clone> --out <nieuwe-map> --approver-ids "<numeriek GitHub-id> ..." [--current-commit <sha>] [--token-file <pad 0600>] [--fixture <map>]
+//        --checkout <lokale git-clone> --out <nieuwe-map> --approver-ids "<numeriek GitHub-id> ..." [--current-commit <sha>] [--token-file <pad 0600> | --use-gh] [--fixture <map>]
 // Wat wordt gecontroleerd (alle voorwaarden, anders NO-GO exit 2; niets wordt dan geschreven):
 //  1. GitHub-release bestaat, is geen concept en geen pre-release, en is GEPUBLICEERD door een gebruiker met een numeriek id in --approver-ids (de goedkeuring = het publiceren van de release door Eelco; id's zijn onveranderlijk, inlognamen niet).
 //  2. De tag verwijst (ook via een geannoteerde tag) naar commit C; C staat in de lokale checkout; de tag is niet verplaatst t.o.v. de API (API-commit == lokale tag-resolutie, als de tag lokaal bestaat).
@@ -18,14 +18,14 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const nogo = (m) => { console.error('NO-GO  ' + m); process.exit(2); };
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const REPO = arg('repo'), TAG = arg('tag'), APP = arg('app'), SCHEMA = arg('schema-change'), CHECKOUT = arg('checkout'), OUT = arg('out');
-const IDS = (arg('approver-ids', '') || '').split(/\s+/).filter(Boolean), CURRENT = arg('current-commit'), FIXTURE = arg('fixture'), TOKEN_FILE = arg('token-file');
+const IDS = (arg('approver-ids', '') || '').split(/\s+/).filter(Boolean), CURRENT = arg('current-commit'), FIXTURE = arg('fixture'), USE_GH = process.argv.includes('--use-gh'), TOKEN_FILE = arg('token-file');
 if (!/^[\w.-]+\/[\w.-]+$/.test(REPO || '') || !/^[\w.+-]{1,80}$/.test(TAG || '') || !['familyplanner', 'homehub'].includes(APP) || !['true', 'false'].includes(SCHEMA) || !CHECKOUT || !OUT || !IDS.length || !IDS.every((i) => /^\d+$/.test(i))) {
   console.error('Ongeldige of ontbrekende argumenten (zie kop van dit bestand).'); process.exit(3);
 }
 const git = (...a) => cp.execFileSync('git', ['-C', CHECKOUT, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const gitOk = (...a) => { try { git(...a); return true; } catch { return false; } };
 let token = null;
-if (!FIXTURE) {
+if (!FIXTURE && !USE_GH) {
   if (!TOKEN_FILE) nogo('--token-file vereist (read-only token, bestand 0600)');
   const st = fs.statSync(TOKEN_FILE); if ((st.mode & 0o077) !== 0) nogo('token-bestand moet modus 0600 hebben');
   token = fs.readFileSync(TOKEN_FILE, 'utf8').trim();
@@ -34,6 +34,7 @@ const evidence = [];
 async function api(p) {
   let body;
   if (FIXTURE) { const f = path.join(FIXTURE, p.replace(/[^A-Za-z0-9]+/g, '_') + '.json'); if (!fs.existsSync(f)) nogo('geen API-antwoord voor ' + p + ' (fixture ' + f + ')'); body = fs.readFileSync(f, 'utf8'); }
+  else if (USE_GH) body = cp.execFileSync('gh', ['api', p], { encoding: 'utf8', maxBuffer: 1 << 28 });   // alternatief: de ingelogde GitHub-CLI (alleen leesverzoeken)
   else body = await new Promise((res, rej) => { const r = https.get({ host: 'api.github.com', path: p, headers: { 'user-agent': 'hsi-release-check', accept: 'application/vnd.github+json', authorization: 'Bearer ' + token, 'x-github-api-version': '2022-11-28' }, timeout: 20000 },
     (x) => { let d = ''; x.on('data', (c) => d += c); x.on('end', () => x.statusCode === 200 ? res(d) : rej(new Error('GitHub API ' + p + ' → HTTP ' + x.statusCode))); }); r.on('error', rej); r.on('timeout', () => r.destroy(new Error('time-out'))); });
   evidence.push({ path: p, sha256: sha(body) }); return JSON.parse(body);
@@ -55,7 +56,12 @@ async function api(p) {
   const localTag = (() => { try { return git('rev-parse', TAG + '^{commit}'); } catch { return null; } })();
   if (localTag && localTag !== C) nogo(`tag ${TAG} verwijst lokaal naar ${localTag} maar op GitHub naar ${C}: tag is verplaatst`);
   const prs = await api(`/repos/${REPO}/commits/${C}/pulls`);
-  const merged = (Array.isArray(prs) ? prs : []).filter((p) => p.merged_at && p.base && p.base.ref === MAIN && p.merged_by && IDS.includes(String(p.merged_by.id)));
+  // De lijst-API (/commits/{sha}/pulls) geeft GEEN merged_by (vastgesteld tegen de echte API): elke kandidaat-PR apart ophalen.
+  const merged = [];
+  for (const c of (Array.isArray(prs) ? prs : []).filter((p) => p.merged_at && p.base && p.base.ref === MAIN).slice(0, 10)) {
+    const full = await api(`/repos/${REPO}/pulls/${c.number}`);
+    if (full.merged && full.merged_by && IDS.includes(String(full.merged_by.id)) && full.base && full.base.ref === MAIN) merged.push({ number: c.number });
+  }
   if (!merged.length) nogo(`commit ${C} is niet via een gemergde pull request in '${MAIN}' gekomen die door een goedgekeurd id is gemerged`);
   const cmp = await api(`/repos/${REPO}/compare/${C}...${MAIN}`); if (!['ahead', 'identical'].includes(cmp.status)) nogo(`commit ${C} is niet bereikbaar vanuit '${MAIN}' (compare: ${cmp.status})`);
   if (gitOk('rev-parse', '--verify', '-q', 'origin/' + MAIN) && !gitOk('merge-base', '--is-ancestor', C, 'origin/' + MAIN)) nogo(`commit ${C} is lokaal niet bereikbaar vanuit origin/${MAIN}`);

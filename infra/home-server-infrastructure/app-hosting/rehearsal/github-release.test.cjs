@@ -13,7 +13,8 @@ const good = (tag = 'v2', commit = C2) => ({
   [`/repos/o/r/releases/tags/${tag}`]: { tag_name: tag, name: tag, draft: false, prerelease: false, published_at: '2026-12-17T08:00:00Z', author: { id: 1111, login: 'eelco-eigenaar' } },
   '/repos/o/r': { default_branch: 'main' },
   [`/repos/o/r/git/ref/tags/${tag}`]: { object: { type: 'commit', sha: commit } },
-  [`/repos/o/r/commits/${commit}/pulls`]: [{ number: 7, merged_at: '2026-12-17T07:00:00Z', base: { ref: 'main' }, merged_by: { id: 1111 } }],
+  [`/repos/o/r/commits/${commit}/pulls`]: [{ number: 7, merged_at: '2026-12-17T07:00:00Z', base: { ref: 'main' } }],
+  '/repos/o/r/pulls/7': { number: 7, merged: true, base: { ref: 'main' }, merged_by: { id: 1111 } },
   [`/repos/o/r/compare/${commit}...main`]: { status: 'ahead' } });
 let n = 0, fails = 0;
 function run(name, mut, expectRc, extra = [], check) {
@@ -33,9 +34,10 @@ run('naam in login lijkt goed maar id wijkt af (naamsvervalsing)', (d) => { d['/
 run('release is een concept (draft)', (d) => { d['/repos/o/r/releases/tags/v2'].draft = true; }, 2);
 run('release is een pre-release', (d) => { d['/repos/o/r/releases/tags/v2'].prerelease = true; }, 2);
 run('tag op GitHub verplaatst t.o.v. lokaal', (d) => { d['/repos/o/r/git/ref/tags/v2'].object.sha = C1; d[`/repos/o/r/commits/${C1}/pulls`] = d[`/repos/o/r/commits/${C2}/pulls`]; d[`/repos/o/r/compare/${C1}...main`] = { status: 'ahead' }; }, 2);
-run('commit niet via een gemergde PR van een goedgekeurd id', (d) => { d[`/repos/o/r/commits/${C2}/pulls`][0].merged_by.id = 3333; }, 2);
+run('commit niet via een gemergde PR van een goedgekeurd id', (d) => { d['/repos/o/r/pulls/7'].merged_by.id = 3333; }, 2);
+run('PR is niet echt gemerged (merged=false)', (d) => { d['/repos/o/r/pulls/7'].merged = false; }, 2);
 run('commit zonder gemergde PR', (d) => { d[`/repos/o/r/commits/${C2}/pulls`] = []; }, 2);
-run('PR niet naar de standaardbranch', (d) => { d[`/repos/o/r/commits/${C2}/pulls`][0].base.ref = 'feature'; }, 2);
+run('PR niet naar de standaardbranch', (d) => { d[`/repos/o/r/commits/${C2}/pulls`][0].base.ref = 'feature'; d['/repos/o/r/pulls/7'].base.ref = 'feature'; }, 2);
 run('commit niet bereikbaar vanuit main (compare diverged)', (d) => { d[`/repos/o/r/compare/${C2}...main`] = { status: 'diverged' }; }, 2);
 run('herhaling (release is al de huidige) = NO-GO', null, 2, ['--current-commit', C2.replace(/^./, (x) => x)]);   // gelijk = herhaling
 run('huidige commit onbekend in de checkout = NO-GO (downgrade niet te beoordelen)', (d) => { }, 2, ['--current-commit', 'f'.repeat(40)]);
