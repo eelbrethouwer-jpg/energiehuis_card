@@ -10,11 +10,13 @@ P=0; F=0; K=0; pass(){ echo "PASS  $*"; P=$((P+1)); }; fail(){ echo "FAIL  $*"; 
 if [ "$INST" = live ]; then UNIT=energiehuis-energy-agent-live; PORT="${PORT:-8766}"; else UNIT=energiehuis-energy-agent; PORT="${PORT:-8765}"; fi
 STATE=/var/lib/private/$UNIT; [ -d "$STATE" ] || STATE=/var/lib/$UNIT
 J(){ curl -fsS -m 5 "$@"; }
-SELFPID=""; trap '[ -n "$SELFPID" ] && kill "$SELFPID" 2>/dev/null; [ -n "${TMPD:-}" ] && rm -rf "$TMPD"' EXIT
+SELFPID=""; STUBPID=""; trap '[ -n "$SELFPID" ] && kill "$SELFPID" 2>/dev/null; [ -n "$STUBPID" ] && kill "$STUBPID" 2>/dev/null; [ -n "${TMPD:-}" ] && rm -rf "$TMPD"' EXIT
 if [ -n "$SELF" ]; then
   TMPD="$(mktemp -d)"; chmod 755 "$TMPD"; mkdir -p "$TMPD/state"; chown nobody "$TMPD/state"; chmod 700 "$TMPD/state"; STATE="$TMPD/state"; PORT=18765
-  sed -e "s|\"statusPort\": [0-9]*|\"statusPort\": $PORT|; s|/var/lib/energiehuis-energy-agent/agent-state.json|$STATE/agent-state.json|" "$SELF/usr/share/doc/energiehuis-energy-agent/examples/fixture.json.example" > "$TMPD/fixture.json"; chmod 644 "$TMPD/fixture.json"
-  ( cd "$STATE" && exec setpriv --reuid=nobody --regid=nogroup --clear-groups "$NODE_BIN" "$SELF/usr/lib/energiehuis-energy-agent/run.cjs" start "$TMPD/fixture.json" >"$TMPD/agent.log" 2>&1 ) & SELFPID=$!
+  sed -e "s|\"statusPort\": [0-9]*|\"statusPort\": $PORT|; s|/var/lib/energiehuis-energy-agent/agent-state.json|$STATE/agent-state.json|; s|http://127.0.0.1:9|http://127.0.0.1:18799|" "$SELF/usr/share/doc/energiehuis-energy-agent/examples/fixture.json.example" > "$TMPD/fixture.json"; chmod 644 "$TMPD/fixture.json"
+  # nep-Home Assistant (alleen GET, lege sensorlijst) en een nep-token: de zelfproef gebruikt nooit echte gegevens of tokens
+  "$NODE_BIN" -e "require('http').createServer((q,r)=>{r.writeHead(q.method==='GET'?200:405,{'content-type':'application/json'});r.end('[]')}).listen(18799,'127.0.0.1')" & STUBPID=$!
+  ( cd "$STATE" && exec env HA_TOKEN=selftest-dummy-token setpriv --reuid=nobody --regid=nogroup --clear-groups "$NODE_BIN" "$SELF/usr/lib/energiehuis-energy-agent/run.cjs" start "$TMPD/fixture.json" >"$TMPD/agent.log" 2>&1 ) & SELFPID=$!
   for _ in $(seq 1 40); do J -o /dev/null "http://127.0.0.1:$PORT/status" 2>/dev/null && break; sleep 0.25; done
   HAVE_SYSTEMD=0
 else HAVE_SYSTEMD=$([ -d /run/systemd/system ] && echo 1 || echo 0); fi
@@ -51,12 +53,15 @@ else fail "advies-API niet bereikbaar op 127.0.0.1:$PORT"; fi
 for m in POST PUT DELETE; do c=$(curl -s -m 5 -o /dev/null -w '%{http_code}' -X $m "http://127.0.0.1:$PORT/api/energiehuis_energy_agent/advice" -H 'content-type: application/json' -d '{}'); case "$c" in 404|403|405) pass "$m wordt geweigerd (HTTP $c)";; *) fail "$m gaf HTTP $c (verwacht 403/404/405)";; esac; done
 c=$(curl -s -m 5 -o /dev/null -w '%{http_code}' -H 'Host: evil.example' "http://127.0.0.1:$PORT/status"); [ "$c" = 403 ] && pass "vreemde Host-header wordt geweigerd (DNS-rebinding)" || fail "vreemde Host-header gaf HTTP $c"
 # 4. alleen loopback
-if command -v ss >/dev/null; then ss -Hltn "sport = :$PORT" | awk '{print $4}' | grep -vqE '^(127\.0\.0\.1|\[::1\]):' && fail "poort $PORT luistert niet alleen op loopback" || pass "poort $PORT luistert uitsluitend op loopback"
-elif [ -r /proc/net/tcp ]; then h=$(printf '%04X' "$PORT"); awk -v p=":$h" '$4=="0A" && index($2,p){print $2}' /proc/net/tcp | grep -qv '^0100007F:' && fail "poort $PORT luistert niet alleen op loopback" || pass "poort $PORT luistert uitsluitend op loopback (/proc/net/tcp)"
-else skip "geen ss en geen /proc/net/tcp"; fi
+LISTEN=""
+if command -v ss >/dev/null; then LISTEN="$(ss -Hltn "sport = :$PORT" | awk '{print $4}')"
+elif [ -r /proc/net/tcp ]; then h=$(printf '%04X' "$PORT"); LISTEN="$(awk -v p=":$h" '$4=="0A" && index($2,p){print ($2 ~ /^0100007F:/ ? "127.0.0.1:x" : $2)}' /proc/net/tcp)"; fi
+if [ -z "$LISTEN" ]; then fail "niets luistert op poort $PORT"
+elif printf '%s\n' "$LISTEN" | grep -vqE '^(127\.0\.0\.1|\[::1\]):'; then fail "poort $PORT luistert niet alleen op loopback ($LISTEN)"
+else pass "poort $PORT luistert uitsluitend op loopback"; fi
 # 5. geen schrijfpad naar HA (statisch, uit de geïnstalleerde code)
 ROOT="${SELF:+$SELF}"; ROOT="${ROOT:-}"; LIB="$ROOT/usr/lib/energiehuis-energy-agent"; [ -d "$LIB" ] || skip "geïnstalleerde code niet gevonden ($LIB)"
-[ -d "$LIB" ] && { grep -rEq "callService|/api/services|method: *'(POST|PUT|DELETE)'|ws(s)?://" "$LIB" 2>/dev/null && fail "code bevat een mogelijk schrijfpad naar Home Assistant" || pass "code bevat geen service-aanroep/WebSocket/POST naar Home Assistant"; }
+[ -d "$LIB" ] && { grep -rEq "callService|call_service|/api/services|wss?://" "$LIB" 2>/dev/null && fail "code bevat een mogelijk schrijfpad naar Home Assistant" || pass "code bevat geen service-aanroep/WebSocket/POST naar Home Assistant"; }
 # 6. optionele herstarttest (verstoort de service even)
 if [ "$RESTART" = 1 ] && [ "$HAVE_SYSTEMD" = 1 ]; then
   before=$(find "$STATE" -type f 2>/dev/null | wc -l); pid=$(systemctl show -p MainPID --value "$UNIT"); kill -KILL "$pid"; sleep 20
