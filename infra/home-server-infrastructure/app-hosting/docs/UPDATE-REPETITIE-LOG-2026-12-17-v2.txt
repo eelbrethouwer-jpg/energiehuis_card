@@ -1,0 +1,73 @@
+# Updaterepetitie v2 2026-12-17 — Familie planner (eaae5a2→0081fdb), echte serviceaccount, gesimuleerde gegevens
+== familyplanner: update/rollback-repetitie (Node v22.23.5, echte accounts: planner) ==
+PASS  uitgangssituatie: oude versie draait als planner met gesimuleerde gegevens (schema 4)
+PASS  database heeft eigenaar planner:planner en modus 0600
+PASS  gescheiden accounts: homehub kan de database van planner niet lezen
+PASS  dry-run: controles geslaagd, niets gewijzigd
+PASS  gegevens identiek na de update
+PASS  na de update: database nog steeds planner:planner 0600
+PASS  koude back-up vooraf gemaakt (0600)
+PASS  tijdelijke back-upmap opgeruimd
+PASS  gelogd; statusbestand = done
+PASS  verkeerde SHA-256 = NO-GO
+PASS  niet-bevoegde goedkeurder = NO-GO
+PASS  installatie ongewijzigd na weigeringen
+PASS  directe startfout: update meldt falen (exit 1)
+PASS  rollback na startfout: oude release draait weer en is gezond
+PASS  gegevens identiek na rollback (startfout)
+PASS  crashende release: update meldt falen
+PASS  rollback na crash: oude versie gezond
+PASS  alle bevestigde schrijfacties van de gebruiker zijn behouden na rollback (geen verlies tussen back-up en stop)
+PASS  na rollback: database planner:planner 0600 (eigenaar/rechten van de echte serviceaccount)
+PASS  versleutelingssleutel: planner:planner 0600 en onaangeroerd
+PASS  database-beschadigende release: update meldt falen
+PASS  database teruggezet uit de koude back-up; gegevens identiek
+PASS  teruggezette database: planner:planner 0600, geen root-eigendom
+PASS  geen tijdelijke bestanden achtergebleven in de datamap
+PASS  SIGTERM tijdens de update: gecontroleerd herstel (exit 1)
+PASS  na SIGTERM: oude release draait gezond, aanwijzer terug
+PASS  na SIGKILL staat het statusbestand op 'started' (onvolledige update zichtbaar)
+PASS  nieuwe update wordt geweigerd zolang de vorige onvolledig is
+PASS  --recover: oude release gezond, aanwijzer terug, gegevens identiek
+PASS  mislukte rollback: exit 3 (handmatig ingrijpen)
+PASS  statusbestand ROLLBACK_FAILED en gelogd
+PASS  na een mislukte rollback worden nieuwe updates geweigerd
+PASS  na herstel van de omgeving: --recover brengt de oude release gezond terug
+PASS  gelijktijdige update geweigerd (lock)
+== KLAAR familyplanner: alle controles geslaagd (tijdelijke map /tmp/tmp.e0A0v1dvy9) ==
+
+# HomeHub (46cf3d2→1273844, schema 5→6)
+== homehub: update/rollback-repetitie (Node v22.23.5, echte accounts: homehub) ==
+PASS  uitgangssituatie: oude versie draait als homehub met gesimuleerde gegevens (schema 5)
+PASS  gescheiden accounts: planner kan de database van homehub niet lezen
+PASS  dry-run: controles geslaagd, niets gewijzigd
+PASS  update geslaagd: aanwijzer op de nieuwe release
+PASS  gegevens identiek na de update
+PASS  echte schemamigratie uitgevoerd: user_version 5 → 6
+PASS  koude back-up vooraf gemaakt (0600)
+PASS  tijdelijke back-upmap opgeruimd
+PASS  gelogd; statusbestand = done
+PASS  verkeerde SHA-256 = NO-GO
+PASS  niet-bevoegde goedkeurder = NO-GO
+PASS  installatie ongewijzigd na weigeringen
+PASS  directe startfout: update meldt falen (exit 1)
+PASS  rollback na startfout: oude release draait weer en is gezond
+PASS  gegevens identiek na rollback (startfout)
+PASS  crashende release: update meldt falen
+PASS  rollback na crash: oude versie gezond
+PASS  na rollback: database homehub:homehub 0600 (eigenaar/rechten van de echte serviceaccount)
+PASS  database-beschadigende release: update meldt falen
+PASS  database teruggezet uit de koude back-up; gegevens identiek
+PASS  teruggezette database: homehub:homehub 0600, geen root-eigendom
+PASS  geen tijdelijke bestanden achtergebleven in de datamap
+PASS  SIGTERM tijdens de update: gecontroleerd herstel (exit 1)
+PASS  na SIGTERM: oude release draait gezond, aanwijzer terug
+PASS  na SIGKILL staat het statusbestand op 'started' (onvolledige update zichtbaar)
+PASS  nieuwe update wordt geweigerd zolang de vorige onvolledig is
+PASS  --recover: oude release gezond, aanwijzer terug, gegevens identiek
+PASS  mislukte rollback: exit 3 (handmatig ingrijpen)
+PASS  statusbestand ROLLBACK_FAILED en gelogd
+PASS  na een mislukte rollback worden nieuwe updates geweigerd
+PASS  na herstel van de omgeving: --recover brengt de oude release gezond terug
+PASS  gelijktijdige update geweigerd (lock)
+== KLAAR homehub: alle controles geslaagd (tijdelijke map /tmp/tmp.z3WzaczC8T) ==
