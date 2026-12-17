@@ -71,6 +71,14 @@ grep -q '"event":"success"' "$R/log/update.log" && [ "$(grep '^stage=' "$BASEA/u
 CUR1="$(readlink "$BASEA/current")"
 cp -r "$R/rel-ok" "$R/rel-badsha"; echo x >> "$R/rel-badsha/app.tar.gz"; expect_exit 2 bash "$S/50-apphost-update.sh" --app "$APP" --release-dir "$R/rel-badsha" --approved-by eelco --uitvoeren; pass "verkeerde SHA-256 = NO-GO"
 mkrel "$R/rel-other" "$R/old.tgz" false eelco; expect_exit 2 bash "$S/50-apphost-update.sh" --app "$APP" --release-dir "$R/rel-other" --approved-by mallory --uitvoeren; pass "niet-bevoegde goedkeurder = NO-GO"
+# GitHub-bewijs: met APPHOST_APPROVER_IDS is een naam in een JSON niet genoeg
+expect_exit 2 env APPHOST_APPROVER_IDS="1111" bash "$S/50-apphost-update.sh" --app "$APP" --release-dir "$R/rel-other" --approved-by eelco --uitvoeren; pass "met APPHOST_APPROVER_IDS: release.json zonder GitHub-bewijs (source/approvedById) = NO-GO"
+cp -r "$R/rel-other" "$R/rel-gh"; python3 - "$R/rel-gh/release.json" <<'PY2'
+import json,sys; p=sys.argv[1]; m=json.load(open(p)); m.update(source="github-release",approvedById="9999",evidenceSha256="a"*64); json.dump(m,open(p,"w"))
+PY2
+expect_exit 2 env APPHOST_APPROVER_IDS="1111" bash "$S/50-apphost-update.sh" --app "$APP" --release-dir "$R/rel-gh" --approved-by eelco --uitvoeren; pass "met APPHOST_APPROVER_IDS: onbekend GitHub-id = NO-GO"
+sed -i 's/"approvedById": *"9999"/"approvedById":"1111"/' "$R/rel-gh/release.json"
+env APPHOST_APPROVER_IDS="1111" bash "$S/50-apphost-update.sh" --app "$APP" --release-dir "$R/rel-gh" --approved-by eelco >/dev/null 2>&1 && pass "met APPHOST_APPROVER_IDS: release met geldig GitHub-bewijs passeert de dry-run"
 [ "$(readlink "$BASEA/current")" = "$CUR1" ] && pass "installatie ongewijzigd na weigeringen"
 # --- 3. directe systemd-achtige startfout (start geeft direct een foutcode) ---
 mkbroken startfail 'console.log("nooit bereikt");' "3333333333333333333333333333333333333333" false .fail-start

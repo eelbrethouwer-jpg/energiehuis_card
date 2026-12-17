@@ -1,4 +1,5 @@
-# Updaterepetitie v2 2026-12-17 — Familie planner (eaae5a2→0081fdb), echte serviceaccount, gesimuleerde gegevens
+# Updaterepetitie v2 2026-12-17 — echte serviceaccounts, gesimuleerde gegevens
+# Familie planner (eaae5a2 -> 0081fdb)
 == familyplanner: update/rollback-repetitie (Node v22.23.5, echte accounts: planner) ==
 PASS  uitgangssituatie: oude versie draait als planner met gesimuleerde gegevens (schema 4)
 PASS  database heeft eigenaar planner:planner en modus 0600
@@ -11,6 +12,9 @@ PASS  tijdelijke back-upmap opgeruimd
 PASS  gelogd; statusbestand = done
 PASS  verkeerde SHA-256 = NO-GO
 PASS  niet-bevoegde goedkeurder = NO-GO
+PASS  met APPHOST_APPROVER_IDS: release.json zonder GitHub-bewijs (source/approvedById) = NO-GO
+PASS  met APPHOST_APPROVER_IDS: onbekend GitHub-id = NO-GO
+PASS  met APPHOST_APPROVER_IDS: release met geldig GitHub-bewijs passeert de dry-run
 PASS  installatie ongewijzigd na weigeringen
 PASS  directe startfout: update meldt falen (exit 1)
 PASS  rollback na startfout: oude release draait weer en is gezond
@@ -34,9 +38,9 @@ PASS  statusbestand ROLLBACK_FAILED en gelogd
 PASS  na een mislukte rollback worden nieuwe updates geweigerd
 PASS  na herstel van de omgeving: --recover brengt de oude release gezond terug
 PASS  gelijktijdige update geweigerd (lock)
-== KLAAR familyplanner: alle controles geslaagd (tijdelijke map /tmp/tmp.e0A0v1dvy9) ==
+== KLAAR familyplanner: alle controles geslaagd (tijdelijke map /tmp/tmp.GoyOi218rI) ==
 
-# HomeHub (46cf3d2→1273844, schema 5→6)
+# HomeHub (46cf3d2 -> 1273844, schema 5 -> 6)
 == homehub: update/rollback-repetitie (Node v22.23.5, echte accounts: homehub) ==
 PASS  uitgangssituatie: oude versie draait als homehub met gesimuleerde gegevens (schema 5)
 PASS  gescheiden accounts: planner kan de database van homehub niet lezen
@@ -49,6 +53,9 @@ PASS  tijdelijke back-upmap opgeruimd
 PASS  gelogd; statusbestand = done
 PASS  verkeerde SHA-256 = NO-GO
 PASS  niet-bevoegde goedkeurder = NO-GO
+PASS  met APPHOST_APPROVER_IDS: release.json zonder GitHub-bewijs (source/approvedById) = NO-GO
+PASS  met APPHOST_APPROVER_IDS: onbekend GitHub-id = NO-GO
+PASS  met APPHOST_APPROVER_IDS: release met geldig GitHub-bewijs passeert de dry-run
 PASS  installatie ongewijzigd na weigeringen
 PASS  directe startfout: update meldt falen (exit 1)
 PASS  rollback na startfout: oude release draait weer en is gezond
@@ -70,4 +77,48 @@ PASS  statusbestand ROLLBACK_FAILED en gelogd
 PASS  na een mislukte rollback worden nieuwe updates geweigerd
 PASS  na herstel van de omgeving: --recover brengt de oude release gezond terug
 PASS  gelijktijdige update geweigerd (lock)
-== KLAAR homehub: alle controles geslaagd (tijdelijke map /tmp/tmp.z3WzaczC8T) ==
+== KLAAR homehub: alle controles geslaagd (tijdelijke map /tmp/tmp.RjChsiitxT) ==
+
+# 51-github-release (fixtures)
+PASS  geldige release: manifest met id, evidence-hash en lokaal gebouwd tarball
+PASS  release gepubliceerd door ander GitHub-id
+PASS  naam in login lijkt goed maar id wijkt af (naamsvervalsing)
+PASS  release is een concept (draft)
+PASS  release is een pre-release
+PASS  tag op GitHub verplaatst t.o.v. lokaal
+PASS  commit niet via een gemergde PR van een goedgekeurd id
+PASS  commit zonder gemergde PR
+PASS  PR niet naar de standaardbranch
+PASS  commit niet bereikbaar vanuit main (compare diverged)
+PASS  herhaling (release is al de huidige) = NO-GO
+PASS  huidige commit onbekend in de checkout = NO-GO (downgrade niet te beoordelen)
+PASS  annotated tag wordt gevolgd naar de commit
+PASS  onbekende API-route (fixture ontbreekt) = NO-GO
+PASS  tag verwijst naar niet-commit
+PASS  echte downgrade (oudere commit dan huidige) = NO-GO
+PASS  gewijzigd tarball wijkt af van de hash in het manifest (50-apphost-update.sh weigert dit)
+== KLAAR: alle github-release-controles geslaagd ==
+
+# 60-external-backup (stubs)
+PASS  niet gekoppeld = NO-GO
+PASS  koppelpunt zit op hetzelfde apparaat als het systeem = NO-GO
+PASS  geen markerbestand (onbekende schijf) = NO-GO
+PASS  marker zonder UUID = NO-GO
+PASS  UUID van marker ≠ UUID van de gekoppelde schijf (gekopieerd markerbestand) = NO-GO
+PASS  PVE-opslag wijst naar een ander pad = NO-GO
+PASS  PVE-opslag zonder content 'backup' = NO-GO
+PASS  PVE-opslag zonder is_mountpoint = NO-GO
+PASS  onbekende PVE-opslag = NO-GO
+PASS  verkeerde opslag (local: ander pad, geen backup) = NO-GO
+PASS  te weinig vrije ruimte = NO-GO
+PASS  ongeldig VM-ID (injectie) wordt geweigerd
+PASS  --keep-last zonder --prune wordt geweigerd (opruimen nooit impliciet)
+PASS  --prune met keep-last 1 wordt geweigerd (minimaal 2)
+PASS  dry-run voert vzdump niet uit
+PASS  uitvoering: vzdump per VM met keep-all=1 (overschrijft de retentie van de opslag; de back-up verwijdert niets)
+PASS  samenvatting bevat een geverifieerd archief per VM
+PASS  zonder --prune: opruimen alleen als dry-run getoond, niets verwijderd
+PASS  met --prune --keep-last 3: pas na verificatie echt opruimen, per VM beperkt (--vmid)
+PASS  beschadigd nieuw archief: er wordt NIETS opgeruimd en de run faalt
+PASS  script bevat geen schijfbewerkingen
+== KLAAR ==

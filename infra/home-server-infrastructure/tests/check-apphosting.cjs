@@ -9,6 +9,11 @@ for(const f of sh){const p=path.join(root,'scripts',f),t=fs.readFileSync(p,'utf8
   for(const re of (n==='backup-preflight-test.sh'?[]:forbidden)){const hit=t.split('\n').filter(l=>re.test(l)&&!/^\s*#/.test(l)&&!/^(Gebruik|usage)/.test(l)&&!/Rollback:|`qm destroy/.test(l));if(hit.length)bad(n+' verboden patroon '+re+': '+hit[0].trim());}
   if(/(ghp_|github_pat_|sk-ant-|tskey-)[A-Za-z0-9_]{10,}/.test(t))bad(n+' mogelijk geheim');}
 for(const n of mutating){const t=fs.readFileSync(path.join(root,'scripts',n),'utf8');/lib\/common\.sh/.test(t)&&/mode_banner/.test(t)?ok(n+' dry-run-standaard (common.sh)'):bad(n+' mist dry-run-mechanisme');}
+const b60=fs.readFileSync(path.join(root,'scripts','60-external-backup.sh'),'utf8');
+/UUID-mismatch/.test(b60)&&/is_mountpoint/.test(b60)&&/keep-all=1/.test(b60)&&!/--prune-backups "keep-last/.test(b60)?ok('60 verifieert schijf-UUID en PVE-opslag; verwijdert nooit zelf'):bad('60 mist schijf-/opslagverificatie of verwijdert zelf');
+const u50=fs.readFileSync(path.join(root,'scripts','50-apphost-update.sh'),'utf8');
+/--recover/.test(u50)&&/ROLLBACK_FAILED/.test(u50)&&/trap on_exit EXIT/.test(u50)&&/APPHOST_APPROVER_IDS/.test(u50)?ok('50 heeft herstelmodus, mislukte-rollbackstatus, exit-traps en GitHub-id-controle'):bad('50 mist herstelmechanisme');
+['51-github-release.cjs','../rehearsal/github-release.test.cjs'].forEach(f=>{const p=path.join(root,'scripts',f);fs.existsSync(p)&&cp.spawnSync('node',['--check',p]).status===0?ok(f+' syntax'):bad(f+' ontbreekt of syntaxfout');});
 const imp=fs.readFileSync(path.join(root,'scripts','44-familyplanner-import.sh'),'utf8');
 /nogo "Doeldatabase bestaat al/.test(imp)?ok('44 weigert overschrijven'):bad('44 mist overschrijfbeveiliging');
 /nogo "Geen versleutelingssleutel/.test(imp)?ok('44 eist sleutel'):bad('44 mist sleutelcontrole');

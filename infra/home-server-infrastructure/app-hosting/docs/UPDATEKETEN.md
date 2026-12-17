@@ -1,24 +1,32 @@
-# Linux-updateketen (vervangt de Windows-update-agent) — 17-12-2026
+# Linux-updateketen (vervangt de Windows-update-agent) — v2, 17-12-2026
 
-Ontwerpkeuze (review §8E): **herontwerp, niet porten.** De Windows-agent (±2.500 regels TS: `schtasks`, SID-ACL's, junctions, ondertekende manifesten) is op Debian niet bruikbaar. Het gewenste resultaat — "geteste update aangeboden → Eelco keurt goed → geen handmatige serverhandelingen" — is met ±120 regels bash te leveren op basis van wat al bestaat: de release-map + aanwijzer uit `42-apps-deploy.sh`, de app-eigen back-up (`--backup`) en systemd.
+Ontwerpkeuze (review §8E): **herontwerp, niet porten.** De Windows-agent (±2.500 regels TS: `schtasks`, SID-ACL's, junctions) is op Debian niet bruikbaar. Resultaat: "geteste update aangeboden → Eelco keurt goed (GitHub-release) → geen handmatige serverhandelingen", met herstel bij elke fout.
 
-## Keten (`scripts/50-apphost-update.sh`)
-1. **Release-identiteit:** `release.json` (`app`, `version`, `tag`, `commit` 40-hex, `tarball`, `tarballSha256`, `schemaChange` true/false, `approvedBy`) + tarball (`git archive`).
-2. **Verificatie:** manifest-velden strikt; SHA-256 van het tarball; **commit-id in het tarball** (`git get-tar-commit-id`) moet gelijk zijn aan het manifest; onveilige paden geweigerd; geen aanname over `schemaChange`.
-3. **Expliciet akkoord:** `--approved-by` moet in `APPHOST_APPROVERS` staan én gelijk zijn aan `approvedBy` in het manifest.
-4. **Voorcontrole:** huidige versie gezond, schijfruimte, geen gelijktijdige update (`flock`), release nog niet aanwezig.
-5. **Back-up vooraf:** app-eigen consistente back-up (+ `.secret`) naar `pre-update/`; leeg of mislukt = NO-GO.
-6. **Installatie:** uitpakken naar `releases/<commit>`, service stop → aanwijzer atomair → start.
-7. **Healthcheck:** wacht `HEALTH_WAIT_S` s op HTTP 200.
-8. **Rollback bij falen:** stop → aanwijzer terug → **database altijd terug uit de back-up van vlak vóór de update** (migraties zijn alleen-vooruit; oude code werkt niet op een nieuwer of beschadigd schema; schrijfacties in dat korte venster gaan verloren en worden gelogd) → start → healthcheck → exit 1.
-9. **Databasemigraties:** door de app zelf bij de start (Familie planner migreert oudere schema's; Core migreert vooruit). `schemaChange=true` is een verplicht, expliciet veld voor het audit-spoor; rollback herstelt de database in beide gevallen.
-10. **Logging:** JSON-regels in `update.log` (backup, staged, switched, success/health_failed, rollback_ok/db_restored/…) + `last-update.json`; opruimen: maximaal 3 eigen releases (alleen 40-hex-mappen; nooit `current` of de vorige).
+## Keten in twee stappen
+**Stap 1 — goedkeuring verifiëren en release bouwen: `scripts/51-github-release.cjs`** (Node, geen afhankelijkheden, alleen-lezen GitHub-token in een 0600-bestand). Een naam in een JSON-bestand is *niet* genoeg; er wordt gecontroleerd:
+1. GitHub-release bestaat, geen concept, geen pre-release, **gepubliceerd door een numeriek GitHub-id uit `--approver-ids`** (id's zijn onveranderlijk; inlognamen niet). Het publiceren van de release door Eelco = zijn goedkeuring ("tik op de iPhone").
+2. De tag (ook geannoteerd) wijst naar commit C; C staat in de lokale clone; lokaal verplaatste tag ≠ API = NO-GO.
+3. C kwam via een **gemergde pull request in de standaardbranch, gemerged door een goedgekeurd id**, en is bereikbaar vanuit die branch (API-`compare` + lokaal `merge-base`).
+4. Geen herhaling of downgrade t.o.v. `--current-commit` (onbekende huidige commit = NO-GO).
+5. De software wordt **lokaal uit C gebouwd** (`git archive`, niet de bronarchieven van GitHub) en `release.json` wordt door het script zelf geschreven, met `approvedById`, PR-nummer, `evidenceSha256` (hash van alle API-antwoorden, ook in `evidence.json`).
+**Stap 2 — installeren: `scripts/50-apphost-update.sh`.** Met `APPHOST_APPROVER_IDS` gezet eist het `source=github-release`, een `approvedById` uit die lijst, een bewijs-hash en een door root beheerde, niet-schrijfbare release-map; daarbovenop de bestaande controles (SHA-256, commit-id in het tarball, onveilige paden, `schemaChange` expliciet, `--approved-by` ∈ `APPHOST_APPROVERS`, huidige versie gezond, schijfruimte, `flock`).
+
+## Installatie en herstel (v2: wat er veranderd is t.o.v. v1)
+1. **Service eerst stoppen, dan pas koude back-up** — als de **echte serviceaccount** (`runuser`/`setpriv`), naar `pre-update/` met SHA-256 (+ `.secret`-kopij en hash). Zo kan er geen schrijfactie meer verloren gaan tussen back-up en stop (v1: venster van seconden).
+2. Statusbestand `update.state` (stage = stopping → stopped → backed_up → switched → started → done/done_rolled_back/ROLLBACK_FAILED).
+3. **Elke fout, elk exit-pad en de signalen INT/TERM/HUP** na het stoppen leiden tot gecontroleerd herstel (traps; herstel zelf is niet onderbreekbaar): stop → aanwijzer terug en geverifieerd → database terug met `0600` en eigenaar `<service>:<groep>`, SHA-256- en eigenaar/modus-controle, `-wal/-shm` weg → sleutelhash-controle → start → health. Direct falende start (bijv. systemd `start` geeft foutcode) wordt als elke andere fout behandeld.
+4. **Mislukt het herstel zelf:** status `ROLLBACK_FAILED`, exit 3, JSON-log `rollback_failed`; nieuwe updates worden geweigerd tot `--recover --uitvoeren` slaagt (ook na een gecrasht updatescript/SIGKILL: status blijft `started`/… en `--recover` herstelt vanuit het statusbestand).
+5. Lock-fd wordt niet doorgegeven aan services of hulpprocessen (gevonden en opgelost via de repetitie; een weesproces hield eerder de lock vast).
+6. Release-map krijgt modus 0755 (de service moet de code kunnen lezen; gevonden via de repetitie).
 Standaard **dry-run**; uitvoeren alleen met `--uitvoeren`.
 
-## Bewijs (lokale repetitie, echte Familie-planner-versies 0.5.4 → 0.5.5, gesimuleerde gegevens): `rehearsal/update-rehearsal.sh`
-23 PASS / 0 FAIL: dry-run wijzigt niets · geslaagde update met identieke gegevens, back-up, log · NO-GO bij verkeerde SHA-256, niet-bevoegde goedkeurder, afwijkende goedkeurder in manifest, afwijkend commit-id, ontbrekende `schemaChange` · installatie ongewijzigd na weigeringen · **kapotte release → rollback** (aanwijzer, app gezond, gegevens identiek) · **release die de database beschadigt → database teruggezet** · gelijktijdige update geweigerd. De repetitie vond **een echte fout** (de lock-descriptor lekte naar de gestarte service en hield de lock vast); hersteld.
+## Bewijs: lokale repetities met **echte serviceaccounts** (`planner`/`homehub`, `setpriv`), gesimuleerde gegevens
+Logs: `UPDATE-REPETITIE-LOG-2026-12-17-v2.txt`. `rehearsal/update-rehearsal.sh familyplanner|homehub <checkout> <oud> <nieuw>`.
+- **Familie planner** (eaae5a2 → 0081fdb): 37 PASS / 0 FAIL. **HomeHub** (46cf3d2 → 1273844, **schema 5 → 6**, echte migratie, rollback herstelt schema 5): 35 PASS / 0 FAIL.
+- Gedekt: dry-run wijzigt niets · geslaagde update met identieke gegevens, eigenaar/modus `0600` van de serviceaccount behouden, koude back-up 0600 · NO-GO: SHA-256, goedkeurder, ontbrekend GitHub-bewijs/onbekend id · **directe startfout** · crashende release · **database-beschadigende release** (mislukte migratie) · **SIGTERM tijdens de health-wacht** · **SIGKILL van het updatescript → statusbestand → nieuwe update geweigerd → `--recover`** · **mislukte rollback → exit 3, ROLLBACK_FAILED, weigering, later `--recover` slaagt** · gelijktijdige update (lock) · de andere serviceaccount kan de database niet lezen · **Familie planner: alle door de gebruiker bevestigde schrijfacties rondom de update blijven bewaard**.
+- `scripts/51-github-release.cjs`: `rehearsal/github-release.test.cjs` — 15 PASS (alleen met API-fixtures; de echte HTTPS-laag is **niet** getest).
 
 ## Wat niet getest is / open
-- **Goedkeuring via GitHub (de eigenlijke "tik op de iPhone")** is **nog niet gebouwd**: de lokale modus verwacht een gevulde `--release-dir`. Voorstel (P0-4 vervolg): Eelco publiceert een GitHub Release; een kleine fetch-stap (read-only token in een 0600-bestand op VM 103, voor privé-repo's) controleert via de API dat de release gepubliceerd is (niet concept/pre-release) door een goedkeurder uit `APPHOST_APPROVERS`, haalt de tag op en bouwt lokaal met `git archive` + `release.json`. **Let op:** de door GitHub gegenereerde "Source code"-archieven hebben geen gegarandeerd stabiele checksum; daarom lokaal bouwen vanuit de getagde commit. Zonder Actions.
-- Echte systemd-services, Caddy, Tailscale; HomeHub-pad (script ondersteunt `--app homehub`, de repetitie dekt alleen Familie planner); echte VM; ondertekende tags (DEFER).
-- Rollback verliest schrijfacties in het venster tussen back-up en falen (seconden, service staat stil): bewust en gelogd.
+- **Echte GitHub-API** (token, rate limits, privé-repo's) — alleen fixtures. Een gecompromitteerd GitHub-account met merge-/release-rechten of een geforceerde tag-verplaatsing wordt niet door dit script voorkomen; mitigatie: branch-/tag-regels (privé-repo's: betaald plan nodig) en optioneel ondertekende tags (DEFER, apart besluit Eelco).
+- Echte systemd-units (de repetitie gebruikt een `svc.sh`-vervanger met `setpriv`, de units zelf zijn statisch gecontroleerd en met `systemd-analyze security` beoordeeld), Caddy, Tailscale, echte VM 103.
+- Eenmaal gestopte service = korte downtime tijdens de back-up (seconden tot een halve minuut): bewust gekozen boven dataverlies.

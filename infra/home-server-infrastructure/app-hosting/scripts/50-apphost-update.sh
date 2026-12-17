@@ -84,6 +84,13 @@ M_APP="$(jget app)"; M_COMMIT="$(jget commit)"; M_SHA="$(jget tarballSha256)"; M
 [[ "$M_SHA" =~ ^[0-9a-f]{64}$ ]] || nogo "tarballSha256 ongeldig"
 [[ "$M_FILE" =~ ^[A-Za-z0-9._-]+$ ]] || nogo "ongeldige bestandsnaam van het tarball"
 [ "$M_BY" = "$BY" ] || nogo "release.json is goedgekeurd door '$M_BY', niet door '$BY'"
+# Verifieerbare GitHub-goedkeuring (zie 51-github-release.cjs): zodra APPHOST_APPROVER_IDS is gezet, is een naam in een JSON-bestand NIET genoeg.
+if [ -n "${APPHOST_APPROVER_IDS:-}" ]; then
+  [ "$(jget source)" = github-release ] || nogo "release.json komt niet uit 51-github-release.cjs (source != github-release)"
+  case " $APPHOST_APPROVER_IDS " in *" $(jget approvedById) "*) ;; *) nogo "approvedById '$(jget approvedById)' staat niet in APPHOST_APPROVER_IDS";; esac
+  [[ "$(jget evidenceSha256)" =~ ^[0-9a-f]{64}$ ]] || nogo "bewijs-hash (evidenceSha256) ontbreekt"
+  if [ "$(id -u)" = 0 ]; then [ "$(stat -c '%u' "$RD")" = 0 ] && [ -z "$(find "$RD" -maxdepth 1 -perm /022)" ] || nogo "release-map is niet van root of is schrijfbaar voor anderen: vertrouwen niet mogelijk"; fi
+fi
 [ "$M_SCHEMA" = true ] || [ "$M_SCHEMA" = false ] || nogo "schemaChange moet true of false zijn (geen aanname)"
 TB="$RD/$M_FILE"; [ -r "$TB" ] || nogo "tarball ontbreekt"
 [ "$(sha256sum "$TB" | cut -d' ' -f1)" = "$M_SHA" ] || nogo "SHA-256 van het tarball komt niet overeen met release.json"
