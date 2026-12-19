@@ -1,0 +1,8 @@
+{
+  "domain": "energiehuis_energy_agent",
+  "name": "Energiehuis Energy Agent",
+  "version": "0.1.0",
+  "codeowners": ["@eelbrethouwer-jpg"],
+  "config_flow": true,
+  "iot_class": "local_polling"
+}
