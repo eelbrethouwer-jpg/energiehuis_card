@@ -12,7 +12,7 @@ Alleen lokaal werk. Niets gepusht, geen PR geopend, geen CI gestart, geen merge/
 |---|---|---|
 | `feature/ev-intelligence-validator-20261219` | `0a69cb7` | A1 datavalidatie + A2 rekenfuncties + 16 tests |
 | `feature/price-forecast-planner-20261219` | `a481e2e` | B1 prijsverwachting + B2 laadadviseur + B4 evaluatie/backtest + 35 tests |
-| `feature/predictive-charging-integration-20261219` | zie `git log` | A + B samengevoegd + read-only samenstelling (C) + 7 koppelingstests + deze documenten |
+| `feature/predictive-charging-integration-20261219` | `375c45d` (code), daarna alleen documentatie (branch-HEAD) | A + B samengevoegd + read-only samenstelling (C) + 7 koppelingstests + deze documenten |
 
 Aanbevolen aanbieding als draft-PR's: eerst A en B als twee afzonderlijke, onafhankelijke PR's (geen gedeelde bestanden); de integratiebranch pas daarna.
 
