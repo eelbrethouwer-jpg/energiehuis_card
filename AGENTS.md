@@ -71,3 +71,29 @@ Geldt zodra de eigenaar de PR met deze paragraaf heeft gemerged.
 - Geen GitHub Actions gebruiken als testbewijs; tests lokaal draaien en bij de exacte commit vastleggen.
 - Reviewstatussen: `REVIEW_READY`, `CHANGES_REQUESTED`, `GO`, `NO_GO`, `OWNER_APPROVAL_REQUIRED`, `RELEASED`.
 - Werk `docs/agents/STATUS.md` en `HANDOVER.md` bij na iedere substantiële sessie.
+
+## 10. Samenwerkingskern — Agentprogramma 2027 (gedeeld over repo's)
+<!-- BEGIN GEDEELDE KERN (Agentprogramma 2027): in alle repo's identiek houden. Repo-specifieke regels staan in het blok direct hieronder. -->
+Opdracht van de eigenaar van 13 december 2026, eerst vastgelegd in `energiehuis_card` (`AGENTS.md` §9 en `docs/agents/PERMISSIONS.md`). Waar andere regels in deze repo afwijken, gaat deze kern voor, behalve als het repo-blok hieronder iets strenger maakt.
+
+**Rollen.** GitHub is het enige gedeelde loket; agents synchroniseren niet onderling, alles loopt via issues, PR's, PR-commentaar en bestanden in de repo.
+1. **ChatGPT:** architect, regisseur en onafhankelijke reviewer. Schrijft taakkaarten en reviewt op de exacte HEAD-SHA, volgens [`docs/REVIEW_TEMPLATE.md`](docs/REVIEW_TEMPLATE.md), als commentaar in de PR.
+2. **Claude Code:** hoofdontwikkelaar. Eén taak = één branch = één PR.
+3. **Codex:** reserve en specialist (bijv. `@codex review`, gerichte fixes).
+4. **Eigenaar:** product owner en goedkeurder van kritieke wijzigingen.
+5. **Testlaag (optioneel):** Playwright; ego lite alleen na akkoord (zie [`HomeHub/docs/EGO_LITE_ONDERZOEK.md`](https://github.com/eelbrethouwer-jpg/HomeHub/blob/main/docs/EGO_LITE_ONDERZOEK.md)). Werkt vanuit een testtaak-issue en levert een rapport.
+
+**Zelfstandig toegestaan** (na eigen controle): analyse, ontwikkeling, refactoring, lokale tests, bugfixes, documentatie, roadmap, simulaties, **niet-kritieke merges** en **stabiele niet-kritieke releases**.
+
+**Altijd eigenaarsakkoord (kritiek):** fysieke aansturing van apparaten; Home Assistant-schrijfrechten; wijzigen van productieautomatiseringen; betaalde AI-API's; externe uitwisseling van persoonsgegevens; destructieve migraties of wijzigingen van het opslagformaat zonder migratiepad; wijzigingen aan authenticatie of beveiliging; nieuwe externe toegang; kritieke releases; actieve wijzigingen aan HomeHub; onomkeerbare handelingen. Twijfel = kritiek. Geen agent breidt zijn eigen bevoegdheden uit.
+
+**Testbewijs.** GitHub Actions telt niet als testbewijs. Draai de tests lokaal en leg commando's en resultaten vast bij de exacte commit (handoff in de PR, of `docs/agents/evidence/`). Niet uitgevoerd = "niet uitgevoerd", nooit "geslaagd".
+
+**Reviewstatussen.** `REVIEW_READY` · `CHANGES_REQUESTED` · `GO` · `NO_GO` · `OWNER_APPROVAL_REQUIRED` · `RELEASED`. Per bevinding: BLOCKER / HOOG / MIDDEL / LAAG, met bestand/regel, bewijs, risico en kleinste veilige correctie. Een nieuwe push na een review vraagt een nieuwe review.
+
+**Branches en overdracht.** Werk vanuit actuele `main` (afwijking melden), geen directe pushes op `main`, niet op andermans branch. Een taak start als issue met het sjabloon "Taakkaart"; testtaken met "Testtaak". Elke PR eindigt met de handoff uit het PR-sjabloon. Werk `docs/agents/STATUS.md` en `docs/agents/HANDOVER.md` bij na iedere substantiële sessie (aanmaken bij de eerste).
+<!-- EIND GEDEELDE KERN -->
+
+### Repo-specifiek (Energiehuis)
+- §9 is de oorspronkelijke vastlegging van deze kern; de bevoegdheden staan in [`docs/agents/PERMISSIONS.md`](docs/agents/PERMISSIONS.md). §9 vervangt §6 voor niet-kritieke merges en releases; voor kritieke merges, releases en HACS-publicatie blijft §6 gelden.
+- De verplichte controles staan in §4; branchvoorvoegsels uit §2 (`feature/`, `fix/`, `docs/`, `preview/`) blijven toegestaan naast `claude/`.
