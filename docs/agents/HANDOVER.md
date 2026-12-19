@@ -1,5 +1,14 @@
 # Overdracht
 
+## Overdracht Energy Agent · 19 december 2026
+
+Basis `d196834b3472825baeaa56fc2064c228258a05ac`. Controleer in de PR
+de testresultaten en eventuele browserbeperkingen. Voor praktijkcontrole
+zijn een actuele gas-kostensensor, bekende vaste kosten, prijsverwachtingen
+en het werkelijke maximale laadvermogen nodig. Versiepublicatie en
+installatie vereisen een afzonderlijke beslissing. Geen apparaatbediening.
+
+
 **Gecontroleerde basis:** `main` `3fd4d3f` (13-12-2026). **Herstelkandidaat:** `fix/agents-r7-integration` (bevat r1, r2, r4, r5, r6); Pitmaster: `bbq_planner_card` `claude/pitmaster-review-herstel` `1297235`.
 
 ## Stand
