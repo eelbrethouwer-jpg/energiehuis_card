@@ -1,5 +1,13 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent · inzichten en laadadvies · REVIEW_READY
+
+- Basis `main` `d196834b3472825baeaa56fc2064c228258a05ac`.
+- Kandidaat geeft prognose, gas en vaste kosten, laadscenario's en geschatte besparing door aan de kaart.
+- Ontbrekende gegevens blijven onbekend. Geen apparaatbediening.
+- Nog niet gepubliceerd of praktisch getest op Home Assistant. App- en kaartversies volgen in een aparte release-PR.
+
+
 ## Herstel agentprogramma — 13 december 2026 · REVIEW_READY, niet gemerged
 
 - **Basis:** `main` `3fd4d3f`; kandidaat `fix/agents-r7-integration`.

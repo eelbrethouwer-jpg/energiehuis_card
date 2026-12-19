@@ -1,5 +1,13 @@
 # Status agentprogramma — 13 december 2026
 
+## Energy Agent · 19 december 2026 · REVIEW_READY
+
+Kandidaat voor prognose, laadscenario's en besparingen op basis van
+`main` `d196834b3472825baeaa56fc2064c228258a05ac`. De kaartstatus blijft
+opt-in en bevat geen token. Zie de PR voor testresultaten. Praktijkcontrole
+op de eigen Home Assistant blijft open.
+
+
 | Onderdeel | Op `main` | Herstelkandidaat (niet gemerged) | Automatisch getest | Praktisch getest |
 | --- | --- | --- | --- | --- |
 | Shared Agent Core | 0.2.0 | in 0.2.1 | ja | nee |
