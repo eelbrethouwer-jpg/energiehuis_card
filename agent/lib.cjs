@@ -77,7 +77,26 @@ function analyze(states,config,now=Date.now()){
   // The house template may include practice usage. Only derive a separated house when the submeter is configured and fresh.
   const separatedHouse=net!==null&&solar!==null&&charger!==null&&practice!==null?net+solar-charger-practice:null;
   const observations=[];
-  for(const [key,value] of Object.entries(r))if(config.entities[key]&&value.quality!=='measured')observations.push({kind:'data_quality',severity:'warning',source:key,reason:value.quality});
+  const qualityMessages={
+    missing:'De ingestelde sensor ontbreekt in Home Assistant.',
+    unavailable:'De sensor levert momenteel geen geldig getal.',
+    stale:'De meting is verouderd of heeft een ongeldige tijdstempel.'
+  };
+  for(const [key,value] of Object.entries(r)){
+    if(config.entities[key]&&value.quality!=='measured')observations.push({
+      kind:'data_quality',severity:'warning',source:key,reason:value.quality,
+      message:qualityMessages[value.quality]||'De meting is niet bruikbaar.',
+      uncertainty:'Afhankelijke berekeningen kunnen onvolledig zijn.'
+    });
+  }
+  for(const key of ['net','solar','charger','practice','house']){
+    const value=r[key];
+    if(value?.quality==='measured'&&powerWatts(value)===null)observations.push({
+      kind:'data_quality',severity:'warning',source:key,reason:'unsupported_unit',
+      message:'De vermogenseenheid wordt niet herkend. Gebruik W of kW.',
+      uncertainty:'Dit vermogen wordt buiten de berekening gelaten.'
+    });
+  }
   if(separatedHouse!==null&&separatedHouse< -150)observations.push({kind:'balance_mismatch',severity:'warning',watts:separatedHouse});
   if(imports!==null&&Number.isFinite(r.price?.value)&&r.price.value>=0.35&&imports>=2000)observations.push({kind:'expensive_import',severity:'info',watts:imports,priceEurKwh:r.price.value});
   if(exports!==null&&exports>=1000&&solar!==null&&solar>0&&charger!==null&&charger<100)observations.push({kind:'unused_solar',severity:'info',watts:exports});
