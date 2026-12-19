@@ -20,3 +20,12 @@ fs.writeFileSync(file,JSON.stringify(config),{mode:0o600});
 const child=spawn(process.execPath,[path.join(__dirname,'runtime/run.cjs'),'start',file],{env:{...process.env,HA_TOKEN:options.ha_token},stdio:'inherit'});
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>child.kill(signal));
 child.on('exit',(code)=>{process.exitCode=code||0;});
+
+// Optional local bridge for the HA card. No token is written to /share.
+if(options.publish_card_snapshot===true){
+  const {writeSnapshot}=require('./export.cjs');
+  const publish=()=>{try{writeSnapshot(config.stateFile,'/share/energiehuis_energy_agent/status.json');}catch{console.error('Energy Agent: lokale kaartstatus nog niet beschikbaar');}};
+  publish();
+  const timer=setInterval(publish,30000);
+  child.on('exit',()=>clearInterval(timer));
+}
