@@ -1,11 +1,12 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent · inzichten en laadadvies · REVIEW_READY
+## Energy Agent · inzichten en laadadvies · release 1.47.0 voorbereid
 
-- Basis `main` `d196834b3472825baeaa56fc2064c228258a05ac`.
-- Kandidaat geeft prognose, gas en vaste kosten, laadscenario's en geschatte besparing door aan de kaart.
-- Ontbrekende gegevens blijven onbekend. Geen apparaatbediening.
-- Nog niet gepubliceerd of praktisch getest op Home Assistant. App- en kaartversies volgen in een aparte release-PR.
+- Functies gemerged via PR #121, merge `75b8b1b15b19a360bff5f7382038b9cd910ea540`.
+- Kaart 1.47.0 en app 0.4.0. Prognose, laadscenario’s en geschatte besparing blijven alleen-lezen.
+- Gerichte tests 7/7. UTC 703 geslaagd, 1 mislukt, 2 overgeslagen. Amsterdam 705 geslaagd, 1 mislukt.
+- QUALITY-01 faalt door geblokkeerde netwerkinterface-inspectie in deze testomgeving. Chromium niet uitgevoerd wegens ontbrekende browser en geweigerde download.
+- Praktijkcontrole op Home Assistant blijft open. Publicatie via handmatige releaseworkflow.
 
 
 ## Herstel agentprogramma — 13 december 2026 · REVIEW_READY, niet gemerged

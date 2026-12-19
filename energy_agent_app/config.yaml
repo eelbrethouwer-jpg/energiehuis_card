@@ -1,5 +1,5 @@
 name: Energiehuis Energy Agent
-version: 0.3.0
+version: 0.4.0
 slug: energy_agent
 description: Alleen-lezen energieanalyse en advies via Home Assistant
 stage: experimental

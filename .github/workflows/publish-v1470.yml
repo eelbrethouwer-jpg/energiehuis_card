@@ -1,0 +1,44 @@
+name: Publiceer Energiehuis v1.47.0
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type PUBLISH_v1.47.0
+        required: true
+        type: string
+      expected_sha:
+        description: Exacte goedgekeurde main-commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: publish-energiehuis-v1.47.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && inputs.confirmation == 'PUBLISH_v1.47.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Controleer identiteit en publiceer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -eu
+          printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$EXPECTED_SHA"
+          grep -Fq "const EH_VERSION = '1.47.0';" energiehuis-card.js
+          grep -Fq "name:'Energiehuis v1.47.0'" energiehuis-card.js
+          grep -Fxq 'version: 0.4.0' energy_agent_app/config.yaml
+          test -s RELEASE_NOTES_v1.47.0.md
+          if gh release view v1.47.0 >/dev/null 2>&1; then exit 1; fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.47.0" >/dev/null 2>&1; then exit 1; fi
+          gh release create v1.47.0 --target "$EXPECTED_SHA" --title "Energiehuis v1.47.0 – Energy Agent inzichten" --notes-file RELEASE_NOTES_v1.47.0.md --latest

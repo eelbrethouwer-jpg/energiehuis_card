@@ -2,11 +2,13 @@
 
 ## Overdracht Energy Agent · 19 december 2026
 
-Basis `d196834b3472825baeaa56fc2064c228258a05ac`. Controleer in de PR
-de testresultaten en eventuele browserbeperkingen. Voor praktijkcontrole
-zijn een actuele gas-kostensensor, bekende vaste kosten, prijsverwachtingen
-en het werkelijke maximale laadvermogen nodig. Versiepublicatie en
-installatie vereisen een afzonderlijke beslissing. Geen apparaatbediening.
+PR #121 gemerged op `75b8b1b15b19a360bff5f7382038b9cd910ea540`.
+Kaart 1.47.0 en app 0.4.0 voorbereid in aparte release-PR.
+Build en syntax geslaagd, gerichte tests 7/7. UTC 703 geslaagd, 1 mislukt, 2 overgeslagen.
+Amsterdam 705 geslaagd, 1 mislukt. QUALITY-01 faalt op geblokkeerde netwerkinterface-inspectie.
+Chromium niet uitgevoerd door ontbrekende browser en geweigerde download.
+Controleer na publicatie de afzonderlijke HA-app en HACS-kaart. Geen apparaatbediening.
+
 
 
 **Gecontroleerde basis:** `main` `3fd4d3f` (13-12-2026). **Herstelkandidaat:** `fix/agents-r7-integration` (bevat r1, r2, r4, r5, r6); Pitmaster: `bbq_planner_card` `claude/pitmaster-review-herstel` `1297235`.
