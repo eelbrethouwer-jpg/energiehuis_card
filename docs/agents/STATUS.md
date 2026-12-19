@@ -10,3 +10,7 @@
 | Overige agents | roadmap | – | – | – |
 
 Reviewstatus herstel: **REVIEW_READY**, niet VERIFIED. Zie [review/2026-12-13-remediation.md](review/2026-12-13-remediation.md). Geen productie-GO.
+
+## 19 december 2026 — Energy Agent kaartkoppeling
+
+Kandidaat met optionele lokale momentopname en HA-sensor voor de Energiehuis-kaart. De koppeling is standaard uit. Zie custom_components/energiehuis_energy_agent/README.md. Lokale tests en build gecontroleerd; installatie op een echte HA-host en browsertest blijven open. Geen release of installatie uitgevoerd.
