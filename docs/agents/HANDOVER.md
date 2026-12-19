@@ -18,3 +18,7 @@ Alle 27 reviewbevindingen hersteld en REVIEW_READY. Niets gemerged, getagd, gepu
 
 ## Eerstvolgende stap
 Onafhankelijke herreview door ChatGPT; daarna besluit de eigenaar over merge en release.
+
+## 19 december 2026 — Energy Agent kaartkoppeling
+
+Kandidaat met optionele lokale momentopname en HA-sensor voor de Energiehuis-kaart. De koppeling is standaard uit. Zie custom_components/energiehuis_energy_agent/README.md. Lokale tests en build gecontroleerd; installatie op een echte HA-host en browsertest blijven open. Geen release of installatie uitgevoerd.
