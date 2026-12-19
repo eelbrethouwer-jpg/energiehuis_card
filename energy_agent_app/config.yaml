@@ -1,5 +1,5 @@
 name: Energiehuis Energy Agent
-version: 0.2.1
+version: 0.3.0
 slug: energy_agent
 description: Alleen-lezen energieanalyse en advies via Home Assistant
 stage: experimental
@@ -12,10 +12,14 @@ ingress_port: 8099
 panel_admin: true
 panel_icon: mdi:lightning-bolt
 panel_title: Energy Agent
+map:
+  - type: share
+    read_only: false
 startup: application
 boot: auto
 init: false
 options:
+  publish_card_snapshot: false
   home_assistant_url: http://homeassistant:8123
   ha_token: ""
   entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag_2","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'
@@ -24,6 +28,7 @@ options:
   history_backfill_days: 10
   approvals_ui: false
 schema:
+  publish_card_snapshot: bool
   home_assistant_url: url
   ha_token: password
   entities_json: str
