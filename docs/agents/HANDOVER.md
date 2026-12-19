@@ -18,3 +18,11 @@ Alle 27 reviewbevindingen hersteld en REVIEW_READY. Niets gemerged, getagd, gepu
 
 ## Eerstvolgende stap
 Onafhankelijke herreview door ChatGPT; daarna besluit de eigenaar over merge en release.
+
+## 19 december 2026 — Energy Agent praktijkcontrole
+
+Basis `3e0be1e19c796f32b200014d9a5d3d64d788f770`. Zie
+[agent/DOCTOR.md](../../agent/DOCTOR.md) voor de nieuwe alleen-lezen controle.
+Een lokale HTTP-test met gesimuleerde HA-data doorloopt de bestaande
+eenmalige analyse. De eigen HA-host is niet getest. De open herstel-PR #117
+blijft apart. Geen merge, release of installatie uitgevoerd.

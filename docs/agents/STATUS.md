@@ -10,3 +10,10 @@
 | Overige agents | roadmap | – | – | – |
 
 Reviewstatus herstel: **REVIEW_READY**, niet VERIFIED. Zie [review/2026-12-13-remediation.md](review/2026-12-13-remediation.md). Geen productie-GO.
+
+## 19 december 2026 — Energy Agent praktijkcontrole
+
+Een alleen-lezen diagnose-CLI en een lokale integratietest zijn voorbereid.
+De bestaande runtime en HACS-kaart blijven ongewijzigd. De diagnose controleert
+vier kernbronnen en toont ontbrekende of verouderde optionele bronnen.
+Praktijktest op de eigen HA-host en installatie zijn nog open.
