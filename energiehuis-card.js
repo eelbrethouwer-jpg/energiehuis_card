@@ -9369,6 +9369,27 @@ function ehPcCss(){
 // Energy Agent: read-only view over the separate local runtime. Never assumes that a frontend is a running agent.
 function ehAgMoney(n){return Number.isFinite(n)?'€ '+ehFmt(n,2):'—';}
 function ehAgTime(s){const t=Date.parse(s||'');return Number.isFinite(t)?new Date(t).toLocaleString('nl-NL',{dateStyle:'short',timeStyle:'short'}):'—';}
+function ehAgPlanHtml(plan){
+ if(!plan)return '<p class="ehag-note">Laadplanning nog niet beschikbaar.</p>';
+ const messages={disabled:'Laadplanning staat uit. Stel het maximale laadvermogen in bij de Energy Agent.',not_configured:'Maximaal laadvermogen ontbreekt.',no_prices:'Geen bruikbare toekomstige prijzen beschikbaar.',uncertain_prices:'Prijsgegevens ontbreken of zijn verouderd.',failed:'De laadberekening is mislukt.',charging:'Er wordt al geladen. Er wordt nu geen nieuw laadplan getoond.'};
+ if(plan.status!=='ready')return '<p class="ehag-note">'+ehEsc(messages[plan.status]||'Geen laadplan beschikbaar.')+'</p>';
+ if(!Number.isFinite(Date.parse(plan.departAt))||Date.parse(plan.departAt)<=Date.now())return '<p class="ehag-note">Laadplan verlopen. Wacht op een nieuwe analyse.</p>';
+ const sessions=(plan.sessions||[]).map(s=>'<article class="ehag-advice"><h3>'+ehAgMoney(s.costEur)+' · '+ehEsc(String(s.kwh??'—'))+' kWh</h3>'+
+  (s.feasible?'<p>Direct laden '+ehAgMoney(s.directCostEur)+' · mogelijke besparing '+ehAgMoney(s.savingEur)+'</p>'+
+   '<p>'+((s.blocks||[]).map(b=>ehAgTime(b.start)+' – '+ehAgTime(b.end)).map(ehEsc).join('<br>')||'Geen laadblokken')+'</p>':
+   '<p>Onvoldoende capaciteit in bekende prijsblokken. Tekort '+(Number.isFinite(s.shortfallKwh)?ehEsc(ehFmt(s.shortfallKwh,1))+' kWh':'onbekend')+'.</p>')+'</article>').join('');
+ return '<p class="ehag-note">'+(plan.completeHorizon?'Prijzen beschikbaar tot vertrek.':'Prijzen slechts gedeeltelijk bekend. Een goedkoper moment kan nog volgen.')+
+  ' Vertrek '+ehAgTime(plan.departAt)+'. Zonneoverschot is alleen meegenomen als een terugleverwaarde is ingesteld en historie beschikbaar is.</p>'+sessions;
+}
+function ehAgForecastHtml(f,c){
+ const missing=(f?.missing||[]).map(k=>k==='gas'?'gas':k==='gas_history'?'voldoende gasgeschiedenis':'vaste kosten').join(' en ');
+ const range=Array.isArray(f?.rangeEur)&&f.rangeEur.length===2&&f.rangeEur.every(Number.isFinite)?ehAgMoney(f.rangeEur[0])+' – '+ehAgMoney(f.rangeEur[1]):'—';
+ return '<div class="ehag-grid"><div><small>Prognose hele maand</small><strong>'+ehAgMoney(f?.monthlyForecast)+'</strong><em>'+ (f?.quality==='indicative'?'Indicatie op basis van historie':f?'Deels bekende kosten':'Nog onvoldoende historie')+'</em></div>'+
+  '<div><small>Geschatte bandbreedte</small><strong>'+range+'</strong><em>Geen weers- of seizoenscorrectie</em></div>'+
+  '<div><small>Gas deze maand</small><strong>'+ehAgMoney(c?.gasMonth)+'</strong></div>'+
+  '<div><small>Vaste kosten</small><strong>'+(c?.fixedIncluded?'In sensoren':c?.fixedKnown?ehAgMoney(c.fixedMonth):'Onbekend')+'</strong></div></div>'+
+  (missing?'<p class="ehag-note">Prognose mist '+ehEsc(missing)+'.</p>':'');
+}
 function ehAgHtml(card){
  const data=card._ehAgData,agent=data?.agent,latest=data?.latest,advice=Array.isArray(data?.advice)?data.advice:[],activities=Array.isArray(data?.activities)?data.activities:[];
  const demo=data?.demo===true;
@@ -9377,14 +9398,16 @@ function ehAgHtml(card){
  const status=live?'Actief':card._ehAgError?'Niet bereikbaar':agent?.status==='error'?'Fout':'Niet verbonden';
  const summary=data?.savings||{};
  const measured=latest?.costs?.electricityMonth;
- const complete=latest?.costs?.complete===true;
+ const complete=latest?.costs?.complete===true&&latest?.costs?.fixedKnown===true;
  const rows=advice.slice(-5).reverse().map(x=>'<article class="ehag-advice"><span class="ehag-pill">'+ehEsc(x.kind==='charge_advice'?'Laadadvies · simulatie':x.kind==='charge_timing'?'Laadadvies · prijscheck':'Kostenadvies')+'</span><h3>'+ehEsc(x.title||'Advies')+'</h3><p>'+ehEsc(x.reason||'')+'</p><p>'+ehEsc(x.action||'')+'</p><small>Mogelijke besparing: '+(x.savingBasis==='simulation'?ehAgMoney(x.estimatedSavingEur)+' · simulatie':'nog niet berekend')+' · geldig tot '+ehAgTime(x.expiresAt)+'</small></article>').join('');
  return '<section class="ehag" aria-label="Energy Agent">'+
   '<div class="ehag-lead"><div><span class="ehag-kicker">ENERGIEHUIS · AGENT'+(demo?' · TESTDATA':'')+'</span><h2>Rust in je energie</h2><p>Zelfstandige analyse en advies. Autoladen wordt niet aangestuurd.</p></div><span class="ehag-status '+(live?'live':'')+'">'+ehEsc(status)+'</span></div>'+
   (live?'':'<p class="ehag-note">Geen actuele agentstatus. Controleer de Energiehuis Energy Agent-integratie en de optie voor lokale kaartstatus in de HA-app.</p>')+
   '<div class="ehag-grid">'+[['Net','net'],['Zon','solar'],['Laadpaal','charger'],['Praktijk','practice']].map(([label,key])=>{const n=latest?.powerW?.[key];return '<div><small>'+label+'</small><strong>'+(Number.isFinite(n)?ehFmt(n,0)+' W':'—')+'</strong></div>';}).join('')+'</div>'+
-  '<div class="ehag-grid"><div><small>Laatste analyse</small><strong>'+ehAgTime(agent?.lastAnalysis)+'</strong></div><div><small>Heartbeat</small><strong>'+ehAgTime(agent?.heartbeat)+'</strong></div><div><small>Stroomkosten deze maand</small><strong>'+ehAgMoney(measured)+'</strong><em>'+ (complete?'Totaal inclusief gas beschikbaar':'Gas en vaste kosten kunnen ontbreken') +'</em></div><div><small>Doel per maand</small><strong>'+ehAgMoney(latest?.costs?.targetEur)+'</strong></div></div>'+
+  '<div class="ehag-grid"><div><small>Laatste analyse</small><strong>'+ehAgTime(agent?.lastAnalysis)+'</strong></div><div><small>Heartbeat</small><strong>'+ehAgTime(agent?.heartbeat)+'</strong></div><div><small>Stroomkosten deze maand</small><strong>'+ehAgMoney(measured)+'</strong><em>'+ (complete?'Stroomkosten; gas en vaste kosten apart':'Gas en vaste kosten kunnen ontbreken') +'</em></div><div><small>Doel per maand</small><strong>'+ehAgMoney(latest?.costs?.targetEur)+'</strong></div></div>'+
   '<div class="ehag-savings"><span class="ehag-kicker">BESPARING DOOR ADVIES</span><div class="ehag-grid"><div><small>Laatste mogelijke besparing</small><strong>'+ehAgMoney(summary.latestSimulatedOpportunityEur)+'</strong><em>Simulatie, geen gerealiseerde besparing</em></div><div><small>Aangetoonde besparing</small><strong>—</strong><em>Pas na gemeten uitkomst en betrouwbare vergelijking</em></div></div></div>'+
+  (Number.isFinite(summary.estimatedRealisedEur)&&summary.estimatedCount>0?'<p class="ehag-note">Geschat verschil achteraf: '+ehAgMoney(summary.estimatedRealisedEur)+' op basis van '+ehEsc(String(summary.estimatedCount))+' uitkomst(en). Geen bewezen besparing.</p>':'')+
+  '<h3 class="ehag-section">Maandprognose</h3>'+ehAgForecastHtml(latest?.forecast,latest?.costs)+'<h3 class="ehag-section">Cupra laadplanning · simulatie</h3>'+ehAgPlanHtml(latest?.chargingPlan)+
   '<h3 class="ehag-section">Adviezen</h3>'+(rows||'<p class="ehag-note">Nog geen advies. De agent wacht op voldoende betrouwbare gegevens.</p>')+
   '<h3 class="ehag-section">Activiteiten en waarschuwingen</h3>'+(activities.length?'<ol class="ehag-activities">'+activities.slice(-5).reverse().map(x=>'<li><time>'+ehAgTime(x.at)+'</time><span>'+ehEsc(x.kind||'Observatie')+(x.source?' · '+ehEsc(x.source):'')+'</span></li>').join('')+'</ol>':'<p class="ehag-note">Geen recente waarschuwingen opgeslagen.</p>')+
   '<p class="ehag-foot">Alle bedragen uit adviezen zijn scenario’s. De agent kan je auto niet starten of stoppen.</p></section>';

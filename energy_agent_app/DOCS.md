@@ -31,3 +31,27 @@ In `/data`: `agent-state.json` (status, voorstellen, beoordelingen), `agent-stat
 
 ## Terugdraaien
 Stop de app of installeer de vorige versie; de HACS-kaart en je automatiseringen zijn niet gewijzigd. Versie 0.1.0 negeert de nieuwe bestanden en velden.
+
+## Maandprognose en Cupra-advies in Energiehuis
+
+De optionele kaartstatus bevat de prognose en actuele laadscenario's. De
+prognose gebruikt de gemeten maandstand en historische dagkosten. Zonder
+voldoende historie, gaskosten of bekende vaste kosten blijft de uitkomst
+onvolledig. Er wordt geen weers- of seizoenscorrectie toegepast.
+
+- Voeg in `entities_json` desgewenst `gasCostMonth` toe met de bestaande
+  maandelijkse gaskostensensor in euro's. Gebruik een kostensensor, geen
+  gasvolume. Controleer of de sensor actueel is.
+- Stel `fixed_monthly_eur` in voor aanvullende vaste maandkosten. Gebruik
+  `fixed_costs_included: true` uitsluitend als de kostensensoren die kosten
+  al bevatten. Een expliciete nul betekent dat er geen extra kosten zijn.
+- Voor laadscenario's stel je `charging_max_kw` in op het werkelijk
+  beschikbare maximale laadvermogen. Zonder deze instelling wordt niet
+  gerekend. De vertrektijd is `departure_time`.
+- `export_value_eur_kwh` is de waarde van teruglevering. Zonder waarde
+  wordt zonnestroom niet meegerekend. Met waarde gebruikt de planning
+  historisch gebruikelijk overschot, geen weersvoorspelling.
+
+De 30 en 40 kWh scenario's zijn alternatieven. Mogelijke besparingen zijn
+simulaties. Een verschil achteraf blijft een schatting. De agent bedient
+geen laadpaal of andere apparaten. Herstart de app na wijzigingen.

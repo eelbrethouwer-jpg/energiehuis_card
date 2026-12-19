@@ -85,7 +85,7 @@ function analyze(states,config,now=Date.now()){
   const gasMonth=r.gasCostMonth?.value??null;
   const fixed=config.fixedCostsIncludedInSensors?0:config.fixedMonthlyEur;
   const knownMonthly=costMonth===null?null:costMonth+(gasMonth===null?0:gasMonth)+fixed;
-  return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth,fixedMonth:config.fixedMonthlyEur,fixedIncludedInSensors:config.fixedCostsIncludedInSensors===true,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
+  return {at:new Date(now).toISOString(),readings:r,powerW:{net,solar,charger,practice,house:separatedHouse,houseTemplate:house,gridImport:imports,gridExport:exports},observations,costs:{electricityToday:r.electricityCostToday?.value??null,electricityMonth:costMonth,electricityYear:r.electricityCostYear?.value??null,gasMonth:gasMonth,fixedMonth:config.fixedMonthlyEur,fixedIncludedInSensors:config.fixedCostsIncludedInSensors===true,fixedIncluded:config.fixedCostsIncludedInSensors===true,fixedKnown:config.fixedCostsIncludedInSensors===true||config.fixedCostsKnown===true,knownMonthly,complete:costMonth!==null&&gasMonth!==null,targetEur:config.monthlyTargetEur}};
 }
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const entry=v=>object(v)&&typeof v.id==='string';
