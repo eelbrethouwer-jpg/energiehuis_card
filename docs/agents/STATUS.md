@@ -1,11 +1,13 @@
 # Status agentprogramma — 13 december 2026
 
-## Energy Agent · 19 december 2026 · REVIEW_READY
+## Energy Agent · 19 december 2026 · release 1.47.0 voorbereid
 
-Kandidaat voor prognose, laadscenario's en besparingen op basis van
-`main` `d196834b3472825baeaa56fc2064c228258a05ac`. De kaartstatus blijft
-opt-in en bevat geen token. Zie de PR voor testresultaten. Praktijkcontrole
-op de eigen Home Assistant blijft open.
+PR #121 gemerged op `75b8b1b15b19a360bff5f7382038b9cd910ea540`.
+App 0.4.0 en kaart 1.47.0. Opt-in kaartstatus zonder token. Geen apparaatbediening.
+Gerichte tests 7/7. UTC 703/706 en Amsterdam 705/706 geslaagd.
+QUALITY-01 faalt door geblokkeerde netwerkinterface-inspectie. Chromium niet uitgevoerd.
+Praktijkcontrole in Home Assistant blijft open.
+
 
 
 | Onderdeel | Op `main` | Herstelkandidaat (niet gemerged) | Automatisch getest | Praktisch getest |
