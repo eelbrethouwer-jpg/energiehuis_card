@@ -1,0 +1,24 @@
+'use strict';
+// Energiehuis Energy Agent BETA. Eigen data (/data van DEZE app), eigen poort, alleen lezen. Raakt de productie-app en haar bestanden niet.
+const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
+const {validateConfig}=require('./runtime/lib.cjs');
+const dataDir=process.env.EH_APP_DATA_DIR||'/data';
+const options=JSON.parse(fs.readFileSync(process.env.EH_APP_OPTIONS||path.join(dataDir,'options.json'),'utf8'));
+if(!options.ha_token||typeof options.ha_token!=='string')throw Error('Configureer eerst een Home Assistant toegangstoken in de app opties');
+const parse=(text,name,fallback)=>{try{const v=JSON.parse(text||fallback);if(!v||typeof v!=='object'||Array.isArray(v))throw 0;return v;}catch{throw Error(`${name} moet een geldig JSON-object zijn`);}};
+const entities=parse(options.entities_json,'entities_json','{}'),vehicle=parse(options.vehicle_entities_json,'vehicle_entities_json','{}');
+for(const [k,id] of Object.entries(vehicle))if(typeof id!=='string'||(id&&!/^[a-z_]+\.[a-z0-9_]+$/.test(id)))throw Error(`Ongeldige voertuigentiteit: ${k}`);
+// Leeg of 0 betekent "niet ingesteld"; er wordt geen waarde bedacht.
+const optional=v=>{const n=Number(v);return v===undefined||v===null||v===''||!Number.isFinite(n)||n===0?null:n;};
+const config=validateConfig({homeAssistantUrl:options.home_assistant_url||'http://homeassistant:8123',stateFile:path.join(dataDir,'beta-agent-state.json'),statusPort:8100,statusHost:'0.0.0.0',statusAllowedPeer:'172.30.32.2',ingressPage:true,
+  monthlyTargetEur:Number(options.monthly_target_eur||200),fixedMonthlyEur:Number(options.fixed_monthly_eur||0),fixedCostsIncludedInSensors:options.fixed_costs_included===true,
+  fixedCostsKnown:options.fixed_costs_included===true||(typeof options.fixed_monthly_eur==='number'&&Number.isFinite(options.fixed_monthly_eur)),
+  simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},entities,vehicle,
+  charging:{enabled:optional(options.charging_max_kw)!==null,maxChargeKw:optional(options.charging_max_kw),departureTime:options.departure_time||'07:00',exportValueEurKwh:optional(options.export_value_eur_kwh)},
+  predictive:{manualNeededKwh:optional(options.manual_needed_kwh),targetPct:optional(options.target_pct),definitionsProven:options.definitions_proven===true,fieldsFromVehicleReport:options.fields_from_vehicle_report===true,intervalMinutes:optional(options.predictive_interval_minutes)||5,priceMaxAgeMinutes:optional(options.price_max_age_minutes)||120},
+  historyBackfillDays:options.history_backfill_days??28,approvalsUi:false});
+const file=path.join(dataDir,'beta-runtime-config.json');
+fs.writeFileSync(file,JSON.stringify(config),{mode:0o600});     // bevat geen token; het token gaat alleen via de omgeving naar het kindproces
+const child=spawn(process.execPath,[path.join(__dirname,'runtime/beta/beta-run.cjs'),file],{env:{...process.env,HA_TOKEN:options.ha_token},stdio:'inherit'});
+for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>child.kill(s));
+child.on('exit',code=>{process.exitCode=code||0;});
