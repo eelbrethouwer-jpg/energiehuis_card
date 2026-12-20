@@ -12,7 +12,7 @@ const label=f=>f.status===STATUS.CURRENT?'measurement':(f.value===null||f.value=
 // input: {now, vehicle:{fields,times}, priceEntity, history:[{t,p}], drivers, driverHistory, settings:{departureTime:'HH:MM',maxChargeKw,efficiency,targetPct,definitionsProven,...}, waitCount}
 function buildSnapshot(input){
   const {now,vehicle={},priceEntity=null,history=[],drivers=null,driverHistory=null,settings={},waitCount=0,nextKnownPriceAt=null}=input||{};
-  const validation=validateVehicle({fields:vehicle.fields||{},times:vehicle.times||{},now,config:{definitionsProven:!!settings.definitionsProven}});
+  const validation=validateVehicle({fields:vehicle.fields||{},times:vehicle.times||{},now,config:{definitionsProven:!!settings.definitionsProven,fieldsFromVehicleReport:!!settings.fieldsFromVehicleReport}});
   const need=ev.neededEnergy({validation,targetPct:settings.targetPct,efficiency:settings.efficiency,definitionsProven:!!settings.definitionsProven});
   const health=priceHealth(priceEntity,now,settings.priceMaxAgeMinutes);
   const known=health.ok?priceSlots(priceEntity,now):[];
@@ -25,6 +25,8 @@ function buildSnapshot(input){
     neededEnergy:need.value===null?{value:null,label:'missing',reason:need.reason}:{value:need.value,label:'estimate',basis:need.basis},
     prices:{health,knownHours:hourly(known).map(h=>({start:new Date(h.t).toISOString(),priceEurKwh:h.p,label:'known'})),
       forecastHours:fc.hours.filter(h=>h.kind==='forecast').map(h=>({start:new Date(h.start).toISOString(),priceEurKwh:h.price,low:h.low,high:h.high,label:'forecast'})),
+      partialHours:fc.hours.filter(h=>h.kind==='partial').map(h=>({start:new Date(h.start).toISOString(),knownMinutes:h.knownMinutes,knownPriceEurKwh:h.knownPrice,unknownMinutes:h.unknownMinutes,forecastRemainderPriceEurKwh:h.forecastRemainderPrice??null,label:'partial'})),
+      forecastProvenance:{generatedAt:fc.generatedAt===null||fc.generatedAt===undefined?null:new Date(fc.generatedAt).toISOString(),asOf:fc.asOf===null||fc.asOf===undefined?null:new Date(fc.asOf).toISOString()},
       forecastStatus:fc.status,forecastNotes:fc.notes||[],explanation:fc.explanation||null,horizonHours:fc.horizonHours||0},
     advice,labels:{measurement:'gemeten',estimate:'schatting',forecast:'verwachting',known:'bevestigd tarief',missing:'ontbreekt'}};
 }
