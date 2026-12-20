@@ -1,0 +1,66 @@
+name: Energiehuis Energy Agent Beta
+version: 0.5.0-beta.3
+slug: energy_agent_beta
+description: "BETA (alleen lezen): bekende en verwachte stroomprijzen, laadadvies, jaarbudget, kostenprognose en leren"
+stage: experimental
+url: https://github.com/eelbrethouwer-jpg/energiehuis_card
+arch:
+  - amd64
+  - aarch64
+ingress: true
+ingress_port: 8100
+panel_admin: true
+panel_icon: mdi:flask-outline
+panel_title: Energy Agent Beta
+startup: application
+boot: manual
+init: false
+options:
+  home_assistant_url: http://homeassistant:8123
+  ha_token: ""
+  entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag_2","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'
+  vehicle_entities_json: '{}'
+  monthly_target_eur: 200
+  annual_budget_eur: 2400
+  advance_monthly_eur: 0
+  seasonal_profile_json: ''
+  known_monthly_costs_json: '{}'
+  advance_payments_json: '{}'
+  budget_year_start_month: 1
+  contract_start_month: '2026-11'
+  budget_year_follows_contract: true
+  import_history: true
+  charging_max_kw: 11
+  departure_time: "07:00"
+  history_backfill_days: 28
+  manual_needed_kwh: 30
+  definitions_proven: false
+  fields_from_vehicle_report: false
+  predictive_interval_minutes: 5
+schema:
+  home_assistant_url: url
+  ha_token: password
+  entities_json: str
+  vehicle_entities_json: str?
+  monthly_target_eur: float
+  annual_budget_eur: float(1,)?
+  advance_monthly_eur: float(0,)?
+  seasonal_profile_json: str?
+  known_monthly_costs_json: str?
+  advance_payments_json: str?
+  budget_year_start_month: int(1,12)?
+  contract_start_month: str?
+  budget_year_follows_contract: bool?
+  import_history: bool?
+  fixed_monthly_eur: float(0,)?
+  fixed_costs_included: bool?
+  charging_max_kw: float(0,22)?
+  departure_time: str?
+  export_value_eur_kwh: float?
+  history_backfill_days: int(0,30)?
+  manual_needed_kwh: float(1,100)?
+  target_pct: int(1,100)?
+  definitions_proven: bool?
+  fields_from_vehicle_report: bool?
+  predictive_interval_minutes: int(1,60)?
+  price_max_age_minutes: int(5,1440)?
