@@ -1,0 +1,30 @@
+'use strict';
+// Start van de Energiehuis Energy Agent BETA: de bestaande, ongewijzigde EnergyAgent (alleen lezen) plus de voorspellende laag. Gebruik: node beta-run.cjs <runtime-config.json>
+const fs=require('node:fs'),path=require('node:path');
+const {validateConfig,JsonStore,acquireLock,HomeAssistantReader,EnergyAgent}=require('../lib.cjs');
+const {BetaPredictive,VERSION}=require('./beta-predictive.cjs');
+const {createBetaServer}=require('./beta-server.cjs');
+const OPEN_CHECKS=[
+  'Voertuigmeetdefinities (SoC, capaciteit, beschikbare energie) zijn onbewezen: zonder bewijs gebruikt de Beta alleen de handmatig opgegeven laadenergie.',
+  'Het prijsmodel is een profielmediaan uit eigen historie; de kwaliteit is nog niet met echte data beoordeeld. Pas na genoeg beoordeelde adviezen is een uitspraak over leren mogelijk.',
+  'Wachten wordt alleen geadviseerd; de herbeoordeling vindt plaats bij het openen van deze pagina of bij de volgende periodieke berekening.',
+  'Kostenprognose, besparing en leren zijn schattingen op uurmetingen en zijn geen bewezen besparing.',
+  'Jaarbudget: het maanddoel is een gemiddelde (jaarbudget/12). Zonder 12 verschillende volledige kalendermaanden of een opgegeven profiel is de seizoensverdeling gelijkmatig en dus geen werkelijk patroon; voorschotten en werkelijke kosten blijven gescheiden.',
+  'Alle vijf R2-reviewbevindingen blijven open voor technische beoordeling en praktijkacceptatie (zie docs/predictive-intelligence/OPEN-PUNTEN-BETA.md).'];
+const [configPath='beta-config.json']=process.argv.slice(2);
+try{
+  const file=path.resolve(configPath),config=validateConfig(JSON.parse(fs.readFileSync(file,'utf8')));
+  const dir=path.dirname(file);config.stateFile=path.resolve(dir,config.stateFile||'beta-agent-state.json');
+  const store=new JsonStore(config.stateFile);store.loadOrRecover();
+  const releaseLock=acquireLock(config.stateFile);
+  const agent=new EnergyAgent({config,store,reader:new HomeAssistantReader(config.homeAssistantUrl,process.env.HA_TOKEN)});
+  const beta=new BetaPredictive({dir,config,history:agent.history});
+  let cached={schema:'energy-agent-beta/1',version:VERSION,readOnly:true,snapshot:null,decisions:[],learning:{evaluatedDecisions:0,note:'Nog geen berekening.'},errors:[],openChecks:OPEN_CHECKS};
+  const tick=async()=>{try{const states=await agent.reader.states();cached={...beta.tick(states,store.data.latest),openChecks:OPEN_CHECKS};}catch(error){cached={...cached,errors:[String(error.message||error)]};console.error('Energy Agent Beta:',String(error.message||error));}};
+  agent.start();
+  const interval=Math.max(1,Math.min(60,Number(config.predictive?.intervalMinutes)||5))*60000,timer=setInterval(tick,interval);setTimeout(tick,Number(config.predictive?.firstTickMs)||15000);
+  const server=createBetaServer({store,getBeta:()=>cached,port:config.statusPort,host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,agent});
+  server.on('error',e=>{console.error('Energy Agent Beta status server:',e.message);agent.stop();releaseLock();process.exitCode=1;});
+  for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{clearInterval(timer);agent.stop();server.close();releaseLock();process.exit(0);});
+  process.stdout.write(`Energy Agent Beta ${VERSION} gestart (alleen lezen).\n`);
+}catch(error){console.error(error.message);process.exitCode=1;}
