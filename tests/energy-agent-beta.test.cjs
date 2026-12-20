@@ -9,6 +9,25 @@ const ROOT=path.resolve(__dirname,'..'),BETA=path.join(ROOT,'energy_agent_beta_a
 const yaml=f=>fs.readFileSync(f,'utf8'),key=(t,k)=>{const m=new RegExp(`^${k}:\\s*(.+)$`,'m').exec(t);return m&&m[1].trim().replace(/^["']|["']$/g,'');};
 const b=yaml(path.join(BETA,'config.yaml')),p=yaml(path.join(PROD,'config.yaml'));
 
+// Regressie voor de mislukte praktijkinstallatie: de Supervisor las config.yaml niet ("mapping values are not allowed in this context") door een ongequote ': ' in een gewone YAML-waarde.
+test('config.yaml: geen ongequote dubbele punt of commentaarteken in gewone waarden, geen tabs (YAML-sanity zoals de Supervisor die zou lezen)', () => {
+  b.split('\n').forEach((line,i)=>{
+    assert.ok(!line.includes('\t'),`tab op regel ${i+1}`);
+    const m=/^\s*[A-Za-z_]+:\s+(.+)$/.exec(line);if(!m)return;
+    const v=m[1];if(/^["'{\[|>]/.test(v))return;
+    assert.ok(!/:\s|\s#/.test(v),`regel ${i+1}: ongequote ': ' of ' #' in gewone YAML-waarde: ${line.slice(0,80)}`);
+  });
+  assert.match(b,/^description: ["']/m,'de beschrijving staat tussen aanhalingstekens');
+});
+test('betakanaal: bevat uitsluitend de Beta-app, onder de naam Energiehuis Beta apps (zelfde selectie als de Supervisor)', () => {
+  const out=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'ehb-ch-')),'kanaal');
+  const r=spawnSync(process.execPath,[path.join(ROOT,'scripts/build-beta-channel.cjs'),out],{encoding:'utf8'});assert.equal(r.status,0,r.stderr);
+  assert.match(yaml(path.join(out,'repository.yaml')),/^name: Energiehuis Beta apps$/m);
+  assert.ok(!fs.existsSync(path.join(out,'energy_agent_app')),'de reguliere app staat niet in het betakanaal');
+  assert.ok(fs.existsSync(path.join(out,'energy_agent_beta_app/config.yaml')));
+  assert.equal(key(yaml(path.join(out,'energy_agent_beta_app/config.yaml')),'slug'),'energy_agent_beta');
+  assert.notEqual(spawnSync(process.execPath,[path.join(ROOT,'scripts/build-beta-channel.cjs'),out],{encoding:'utf8'}).status,0,'een niet-lege doelmap wordt geweigerd');
+});
 test('Beta-app is een afzonderlijke app: eigen slug, naam, poort, zijbalk, versie en geen gedeelde map', () => {
   assert.equal(key(b,'slug'),'energy_agent_beta');assert.notEqual(key(b,'slug'),key(p,'slug'));
   assert.match(key(b,'name'),/Energy Agent Beta/);assert.notEqual(key(b,'name'),key(p,'name'));
