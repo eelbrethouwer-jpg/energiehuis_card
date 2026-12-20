@@ -11,7 +11,7 @@ const NOW=Date.parse('2026-12-19T12:00:00Z'),DEPART=Date.parse('2026-12-21T07:00
 const slots=(start,hours,price)=>Array.from({length:hours*4},(_,i)=>({start:start+i*Q,durationMinutes:15,priceEurKwh:typeof price==='function'?price(start+i*Q):price}));
 const veh=(kwh=30)=>({usable:true,neededGridKwh:kwh});
 const fcHours=(from,hours,price,spread=0.03)=>Array.from({length:hours},(_,i)=>({kind:'forecast',start:from+i*H,price,low:price-spread,high:price+spread}));
-const fc=(hours)=>({status:'ok',hours,explanation:'test',horizonHours:48});
+const fc=(hours)=>({status:'ok',hours,generatedAt:NOW,asOf:NOW,explanation:'test',horizonHours:48});      // r2: tijdsprovenance is verplicht voor snapshotDecision
 const KNOWN_END=NOW+12*H;
 const base=(over={})=>({now:NOW,departAt:DEPART,vehicle:veh(),maxChargeKw:11,known:slots(NOW,12,0.30),forecast:fc(fcHours(KNOWN_END,40,0.08)),settings:{},...over});
 
