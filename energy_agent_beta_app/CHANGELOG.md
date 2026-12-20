@@ -1,4 +1,6 @@
 # Changelog Energy Agent BETA
+## Niet uitgebracht
+- Seizoensbudget: zijn er 12 kalendermaanden eigen verbruik (minstens 80% van de dagen bekend, omgerekend naar een gemiddelde per bekende dag) (uit `energiehuis:*` of `historical_usage_json`), dan is de startverdeling van het jaarbudget daaruit afgeleid in plaats van het algemene voorlopige profiel. Indicatie per maand = netto stroom x aangenomen stroomprijs (0,28 €/kWh) + gas x aangenomen gasprijs (1,25 €/m³); alleen de verhouding telt, het is geen bedrag. Een eigen `seasonal_profile_json` gaat voor; bij een onvolledig jaar (ontbrekende maand, onbekend kanaal of te weinig bekende dagen) blijft het voorlopige profiel. Het blijft indicatief: groen kan alleen met echte kosten. Daarna wordt de verdeling per maand bijgesteld met eigen volledige maanden zoals eerder.
 ## 0.5.0-beta.5
 - Eigen historie leest de Beta nu zelf uit de langetermijnstatistieken `energiehuis:*` (gas, netafname T1+T2, teruglevering T1+T2, praktijkruimte), alleen lezen en dagelijks bij de import. Per maand alleen volledig bekende dagen; onbekend blijft onbekend. De app-optie `historical_usage_json` blijft als terugval.
 ## 0.5.0-beta.4

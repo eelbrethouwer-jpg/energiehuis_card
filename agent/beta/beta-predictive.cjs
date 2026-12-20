@@ -11,7 +11,7 @@ const {discover,effectiveMapping}=require('./entity-discovery.cjs');
 const {currentPrice}=require('../predictive/zonneplan-prices.cjs');
 const {importStatistics}=require('./stats-import.cjs');
 const {FINDINGS}=require('./findings.cjs');
-const {summarize:summarizeUsage}=require('./historical-usage.cjs');
+const {summarize:summarizeUsage,usageProfile}=require('./historical-usage.cjs');
 const {readUsageStatistics}=require('./usage-statistics.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
 const VERSION='0.5.0-beta.5';
@@ -51,7 +51,7 @@ class BetaPredictive{
     if(!Number.isFinite(b.annualBudgetEur))return {status:'not_configured',reason:'geen jaarbudget ingesteld'};
     const costs=latest?.costs||{},toDate=[costs.electricityMonth,costs.gasMonth].filter(Number.isFinite).reduce((s,x)=>s+x,0);
     const fc=latest?.monthForecast;
-    try{return seasonalBudget({now,annualBudgetEur:b.annualBudgetEur,startMonth:b.startMonth||1,history:this.history.data.months||{},userActuals:b.userActuals||{},userProfile:b.userProfile||null,
+    try{return seasonalBudget({now,annualBudgetEur:b.annualBudgetEur,startMonth:b.startMonth||1,history:this.history.data.months||{},userActuals:b.userActuals||{},userProfile:b.userProfile||null,historyProfile:this.historyProfileShares(),
       gasConfigured:Boolean(c.entities.gasCostMonth),fixedMonthlyEur:c.fixedMonthlyEur||0,fixedIncluded:c.fixedCostsIncludedInSensors===true,fixedKnown:c.fixedCostsKnown===true,
       advancesByMonth:b.advancesByMonth||{},advanceMonthlyEur:b.advanceMonthlyEur??null,imported:this.state.imports?.months||{},contractStart:b.contractStart||null,
       current:{toDateEur:Number.isFinite(costs.electricityMonth)||Number.isFinite(costs.gasMonth)?toDate:null,projectedEur:fc&&fc.quality==='indicative'&&Number.isFinite(fc.monthlyForecast)?fc.monthlyForecast:null}});}
@@ -69,6 +69,10 @@ class BetaPredictive{
     this.state.imports={at:res.at,inventory:res.inventory,price:res.price,skipped:res.months.skipped,errors:res.errors,months:{...prev,...res.months.imported}};   // zelfde maand: vervangen, nooit optellen
     try{writeJsonAtomic(this.file,this.state);}catch(error){this.saveError=String(error.message||error);}
     return this.state.imports;
+  }
+  // Seizoensverdeling uit de eigen historie (live of optie); alleen een verdeling, geen bedragen. null als de historie niet volledig is.
+  historyProfileShares(){
+    try{const u=this.state.usageStats?.usage||this.config.historicalUsage||null;return usageProfile(u,this.config.budget?.historyPrices||{})?.shares||null;}catch{return null;}
   }
   // Voorrang: live uit de statistieken energiehuis:*; zo niet beschikbaar, dan de vaste app-optie; anders null.
   historicalUsageView(){
