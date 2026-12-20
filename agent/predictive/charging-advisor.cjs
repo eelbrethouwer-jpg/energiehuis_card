@@ -39,10 +39,10 @@ const result=(outcome,reason,extra={})=>({outcome,reason,automaticAction:false,a
 // forecast: uitkomst van price-forecast.forecast() (alleen kind==='forecast' wordt gebruikt). nextKnownPriceAt: wanneer nieuwe bevestigde prijzen worden verwacht (optioneel).
 function adviseInner({now,departAt,vehicle,maxChargeKw,known,forecast=null,nextKnownPriceAt=null,settings={}}){
   const nextAt=validNext(nextKnownPriceAt,now),cfg={...DEFAULTS,...settings},waitCount=Number(settings.waitCount)||0;
-  if(!fin(now))return result('UNCERTAIN','Huidige tijd onbekend.');
-  if(!vehicle||!vehicle.usable||!fin(vehicle.neededGridKwh)||vehicle.neededGridKwh<0)return result('UNCERTAIN','Voertuiggegevens niet actueel of betrouwbaar genoeg voor een nieuw advies. '+(vehicle?.reason||''));
-  if(!fin(maxChargeKw)||maxChargeKw<=0)return result('UNCERTAIN','Beschikbaar laadvermogen onbekend; wordt niet geraden.');
-  if(!fin(departAt)||departAt<=now)return result('UNCERTAIN','Vertrektijd onbekend of verstreken.');
+  if(!fin(now))return result('UNCERTAIN','Huidige tijd onbekend.',{reasonCode:'time_unknown'});
+  if(!vehicle||!vehicle.usable||!fin(vehicle.neededGridKwh)||vehicle.neededGridKwh<0)return result('UNCERTAIN','Laadbehoefte onbekend: voertuiggegevens niet actueel of betrouwbaar genoeg en geen handmatige waarde. '+(vehicle?.reason||''),{reasonCode:'need_unknown'});
+  if(!fin(maxChargeKw)||maxChargeKw<=0)return result('UNCERTAIN','Beschikbaar laadvermogen onbekend; wordt niet geraden.',{reasonCode:'power_unknown'});
+  if(!fin(departAt)||departAt<=now)return result('UNCERTAIN','Vertrektijd onbekend of verstreken.',{reasonCode:'departure_unknown'});
   const need=vehicle.neededGridKwh;
   if(need<=0.05)return result('NO_CHARGE_NEEDED','Het laaddoel is al bereikt.',{neededGridKwh:need});
   const windowEnd=departAt-cfg.marginMin*MIN,chargeMs=need/maxChargeKw*HOUR,latestStart=windowEnd-chargeMs;
@@ -56,7 +56,7 @@ function adviseInner({now,departAt,vehicle,maxChargeKw,known,forecast=null,nextK
   const recheckMs=cfg.recheckMin*MIN;
   const recheckAt=Math.max(now+MIN,Math.min(now+recheckMs,latestStart-MIN,...(nextAt!==null?[nextAt]:[])));
   const canWait=waitCount<cfg.maxWaits&&latestStart-now>=recheckMs;
-  if(!known||!known.length||knownUntil<=now)return result('UNCERTAIN','Geen bekende prijzen: geen uitsteladvies.',{...base,perSession});
+  if(!known||!known.length||knownUntil<=now)return result('UNCERTAIN','Geen bekende prijzen: geen uitsteladvies.',{...base,perSession,reasonCode:'prices_missing'});
   // Bekende prijzen dekken de laadduur nog niet (bv. morgen nog niet gepubliceerd): wachten op bevestigde prijzen, niet op een voorspelling.
   if(!best.feasible){
     if(canWait&&nextAt!==null&&nextAt<=latestStart-MIN)return result('WAIT_AND_RECHECK','Bekende prijzen dekken de laadduur niet; wacht op nieuwe bevestigde prijzen.',{...base,recheckAt:iso(recheckAt),basis:'known_prices_pending',perSession});
@@ -80,6 +80,27 @@ function adviseInner({now,departAt,vehicle,maxChargeKw,known,forecast=null,nextK
   if(savingPessimistic>=cfg.minSavingEur)return result('WAIT_AND_RECHECK',`Wachten kan voordeliger zijn: verwachte besparing € ${savingExpected.toFixed(2)} (minimaal € ${savingPessimistic.toFixed(2)}). Beoordeel opnieuw om ${iso(recheckAt)}.`,{...detail,recheckAt:iso(recheckAt),basis:'forecast'});
   return noWait(`Verwachte besparing te onzeker of te klein (verwacht € ${savingExpected.toFixed(2)}, pessimistisch € ${savingPessimistic.toFixed(2)}, drempel € ${cfg.minSavingEur.toFixed(2)}): laad in het beste bekende venster.`);
 }
+// Sessies van vaste omvang (bv. 30 en 40 kWh) op de bekende prijzen, ONAFHANKELIJK van de voertuiggegevens. Drie uitkomsten:
+//  feasible = haalbaar met kosten; infeasible = aantoonbaar niet haalbaar (te weinig tijd of vermogen); not_assessable = er ontbreekt informatie (prijzen, vermogen, vertrektijd): GEEN oordeel.
+function planSessions({now,departAt,maxChargeKw,known,sessionKwh=[30,40],marginMin=DEFAULTS.marginMin,priceProblems=[]}){
+  const out={},na=(kwh,reason,code)=>({kwh,status:'not_assessable',reason,reasonCode:code});
+  for(const kwh of sessionKwh){
+    if(!fin(now)||!fin(departAt)||departAt<=now){out[kwh]=na(kwh,'Vertrektijd onbekend of verstreken.','departure_unknown');continue;}
+    if(!fin(maxChargeKw)||maxChargeKw<=0){out[kwh]=na(kwh,'Beschikbaar laadvermogen onbekend; wordt niet geraden.','power_unknown');continue;}
+    const end=departAt-marginMin*MIN,chargeMs=kwh/maxChargeKw*HOUR;
+    if(end-now<chargeMs){out[kwh]={kwh,status:'infeasible',reasonCode:'too_little_time',reason:`Onhaalbaar: laden duurt ${(chargeMs/HOUR).toFixed(1).replace('.',',')} uur, beschikbaar zijn ${Math.max(0,(end-now)/HOUR).toFixed(1).replace('.',',')} uur (tot vertrek minus ${marginMin} min marge).`,chargeHours:chargeMs/HOUR};continue;}
+    const segs=normalize(known).segments.filter(s=>s.start+s.durationMinutes*MIN>now);
+    const until=segs.reduce((m,s)=>Math.max(m,s.start+s.durationMinutes*MIN),0);
+    if(!segs.length){const why=priceProblems.length?priceProblems[0].uitleg:'Geen bekende toekomstige prijzen.';out[kwh]=na(kwh,'Niet te beoordelen: '+why,'prices_missing');continue;}
+    const best=cheapest(known,kwh,maxChargeKw,now,end);
+    if(best.feasible){out[kwh]={kwh,status:'feasible',costEur:best.costEur,avgEurKwh:best.costEur/kwh,blocks:best.blocks,chargeHours:chargeMs/HOUR,latestStart:iso(end-chargeMs),pricesKnownUntil:iso(until),
+      complete:until>=end,note:until>=end?null:'Bekende prijzen lopen tot '+iso(until)+'; later kan het nog goedkoper worden.'};continue;}
+    out[kwh]=until<end?na(kwh,'Niet te beoordelen: bekende prijzen lopen maar tot '+iso(until)+'; voor de volledige laadduur tot vertrek ontbreken prijzen.','prices_incomplete'):{kwh,status:'infeasible',reasonCode:'insufficient_capacity',reason:'Onhaalbaar: binnen de bekende prijzen en het laadvermogen is deze sessie niet te laden.',shortfallKwh:best.shortfallKwh};
+  }
+  return out;
+}
 // Herkomst: elk advies draagt het beslismoment (`asOf`), zodat een beslisrecord de tijdsprovenance kan controleren.
-function advise(input){const r=adviseInner(input||{});return {...r,asOf:fin(input&&input.now)?input.now:null};}
-module.exports={DEFAULTS,cheapest,advise};
+function advise(input){const i=input||{},r=adviseInner(i),sk=i.settings&&i.settings.sessionKwh||DEFAULTS.sessionKwh;
+  const sessions=planSessions({now:i.now,departAt:i.departAt,maxChargeKw:i.maxChargeKw,known:i.known,sessionKwh:sk,marginMin:(i.settings&&i.settings.marginMin)??DEFAULTS.marginMin,priceProblems:i.priceProblems||[]});
+  return {...r,sessions,asOf:fin(i.now)?i.now:null};}
+module.exports={DEFAULTS,cheapest,planSessions,advise};

@@ -92,7 +92,7 @@ test('echte start: alleen GET naar Home Assistant, eigen bestanden, advies met l
     assert.equal(body.readOnly,true);assert.equal(body.snapshot.neededEnergy.label,'manual');assert.equal(body.snapshot.advice.automaticAction,false);
     assert.ok(body.snapshot.prices.knownHours.length>=10&&body.snapshot.prices.knownHours.every(h=>h.label==='known'));
     assert.ok(['NOW_OR_KNOWN_WINDOW','UNCERTAIN','WAIT_AND_RECHECK'].includes(body.snapshot.advice.outcome));
-    assert.equal(body.budget.status,'ok');assert.equal(body.budget.annualBudgetEur,2400);assert.equal(body.budget.profile.source,'flat','zonder historie geen verzonnen seizoensprofiel');assert.equal(body.budget.summary.currentAdvanceEur,200);
+    assert.equal(body.budget.status,'ok');assert.equal(body.budget.annualBudgetEur,2400);assert.equal(body.budget.profile.source,'provisional','zonder historie: voorlopig profiel, gelabeld');assert.equal(body.budget.summary.level,'unknown','geen groene status zonder gegevens');assert.equal(body.budget.summary.currentAdvanceEur,200);
     assert.ok(seen.length>0&&seen.every(r=>r.m==='GET'&&!/\/api\/services/.test(r.u)),JSON.stringify(seen.filter(r=>r.m!=='GET'||/services/.test(r.u))));
     assert.ok(seen.every(r=>r.auth==='Bearer synthetisch-token-123'));
     const files=fs.readdirSync(dir);assert.ok(files.every(f=>/^beta-|^\.?beta-/.test(f)||f==='beta-runtime-config.json'||/\.lock$/.test(f)),files.join(','));

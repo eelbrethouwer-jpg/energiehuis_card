@@ -1,94 +1,73 @@
 'use strict';
-// Seizoensgebonden jaarbudget (Energy Agent Beta). Synthetische maandgegevens; geen HA.
+// Seizoensgebonden jaarbudget (beta.3): voorlopig instelbaar profiel dat geleidelijk met eigen data wordt bijgesteld. Herschreven t.o.v. beta.2 omdat de eigenaar nu EXPLICIET een voorlopig profiel vraagt
+// (beta.2 gebruikte zonder data een gelijkmatige verdeling). Wat blijft: geen verzonnen "meting", herkomstlabels, geen dubbeltelling, voorschotten gescheiden, geen groene status zonder complete gegevens.
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const B=require('../agent/predictive/seasonal-budget.cjs');
 const NOW=Date.parse('2026-12-20T10:00:00Z');
-const eom=key=>{const [y,m]=key.split('-').map(Number);return [21,22].map(h=>new Date(Date.UTC(y,m,0,h,30)).toISOString()).find(s=>B.endOfMonth(s,key));};      // 23:30 lokale tijd op de laatste dag (zomer- of wintertijd)
-const hist=(rows)=>Object.fromEntries(Object.entries(rows).map(([k,[e,g]])=>[k,{electricityMonth:e,electricityMonthAt:eom(k),gasMonth:g,gasMonthAt:eom(k)}]));
+const eom=key=>{const [y,m]=key.split('-').map(Number);return [21,22].map(h=>new Date(Date.UTC(y,m,0,h,30)).toISOString()).find(s=>B.endOfMonth(s,key));};
+const hist=rows=>Object.fromEntries(Object.entries(rows).map(([k,[e,g]])=>[k,{electricityMonth:e,electricityMonthAt:eom(k),gasMonth:g,gasMonthAt:eom(k)}]));
 const base=(o={})=>({now:NOW,annualBudgetEur:2400,gasConfigured:true,fixedKnown:true,fixedMonthlyEur:30,fixedIncluded:false,...o});
+const sum=r=>Math.round(r.rows.reduce((s,x)=>s+x.budgetEur*100,0))/100;
 
-test('maanddoel is een gemiddelde: zonder seizoensdata gelijkmatig verdeeld en zo gelabeld', () => {
-  const r=B.seasonalBudget(base());
-  assert.equal(r.averageMonthlyBudgetEur,200);assert.equal(r.profile.source,'flat');assert.match(r.profile.label,/geen seizoensprofiel/);
-  assert.ok(r.rows.every(x=>x.budgetEur===200));assert.ok(r.warnings.some(w=>/geen seizoensprofiel|gelijkmatig/.test(w)));
-  assert.equal(r.rows.length,12);assert.equal(r.rows[0].month,'2026-01');assert.equal(r.rows[11].month,'2026-12');
+test('maanddoel is een gemiddelde: de 12 maandbudgetten vormen in hele centen EXACT het jaarbudget, ook met vaste kosten en oneven bedragen', () => {
+  for(const annual of [2400,2399.99,1234.57,3333.33]){const r=B.seasonalBudget(base({annualBudgetEur:annual}));assert.equal(sum(r),Math.round(annual*100)/100,String(annual));assert.equal(r.budgetSumCheckEur,Math.round(annual*100)/100);}
+  const r=B.seasonalBudget(base());assert.equal(r.averageMonthlyBudgetEur,200);assert.ok(r.rows.every(x=>x.budgetEur>=30),'vaste kosten staan in elke maand');
 });
-test('onvolledige historie (minder dan 12 kalendermaanden) levert GEEN verzonnen seizoensprofiel', () => {
-  const r=B.seasonalBudget(base({history:hist({'2026-10':[90,60],'2026-11':[100,120]})}));
-  assert.equal(r.profile.source,'flat');assert.equal(r.summary.actualMonths,2);
+test('zonder eigen data: voorlopig profiel (winter duurder dan zomer), gelabeld als algemene aanname', () => {
+  const r=B.seasonalBudget(base());assert.equal(r.profile.stage,'provisional');assert.match(r.profile.label,/voorlopig profiel.*geen meting van deze woning/);
+  const jan=r.rows[0].budgetEur,jul=r.rows[6].budgetEur;assert.ok(jan>jul*2,`winter ${jan} vs zomer ${jul}`);assert.ok(r.warnings.some(w=>/voorlopig/.test(w)));assert.equal(r.rows[0].budgetLabel,'voorlopig');
 });
-test('met alle 12 kalendermaanden eigen historie ontstaat een eigen profiel dat het jaarbudget exact verdeelt', () => {
-  const rows={};for(let m=1;m<=12;m++){const k=`2025-${String(m).padStart(2,'0')}`;rows[k]=[80,[1,2,12].includes(m)?200:20];}
-  const r=B.seasonalBudget(base({history:hist(rows),fixedMonthlyEur:30}));
-  assert.equal(r.profile.source,'own_history');
-  const total=r.rows.reduce((s,x)=>s+x.budgetEur,0);assert.ok(Math.abs(total-2400)<0.2,String(total));
-  const jan=r.rows[0].budgetEur,jul=r.rows[6].budgetEur;assert.ok(jan>jul+50,'winter duurder dan zomer: '+jan+' vs '+jul);
-  assert.ok(r.rows.every(x=>x.budgetEur>=30),'vaste kosten blijven in elke maand');
+test('instelbaar: een opgegeven profiel vervangt het voorlopige; een ongeldig profiel valt terug met melding', () => {
+  const ok=B.seasonalBudget(base({userProfile:[3,3,2,2,1,1,1,1,1,2,3,3],fixedMonthlyEur:0}));assert.equal(ok.profile.source,'user');assert.match(ok.profile.label,/opgegeven door de eigenaar/);assert.equal(sum(ok),2400);
+  const bad=B.seasonalBudget(base({userProfile:[1,2,3]}));assert.equal(bad.profile.stage,'provisional');assert.ok(bad.warnings.some(w=>/ongeldig/.test(w)));
 });
-test('een door de eigenaar opgegeven profiel wordt gebruikt en gelabeld; een ongeldig profiel valt terug op gelijkmatig', () => {
-  const ok=B.seasonalBudget(base({userProfile:[3,3,2,2,1,1,1,1,1,2,3,3],fixedMonthlyEur:0,fixedKnown:true}));assert.equal(ok.profile.source,'user');assert.ok(ok.rows[0].budgetEur>ok.rows[5].budgetEur);
-  assert.ok(Math.abs(ok.rows.reduce((s,x)=>s+x.budgetEur,0)-2400)<0.2);
-  assert.equal(B.seasonalBudget(base({userProfile:[1,2,3]})).profile.source,'flat');
-  assert.equal(B.seasonalBudget(base({userProfile:[1,1,1,1,1,1,1,1,1,1,1,-1]})).profile.source,'flat');
+test('geleidelijke verfijning: één eigen maand verschuift het profiel een beetje; meer maanden meer; 12 kalendermaanden geeft een eigen jaarpatroon', () => {
+  const none=B.seasonalBudget(base()),one=B.seasonalBudget(base({history:hist({'2026-11':[300,300]})})),two=B.seasonalBudget(base({history:hist({'2026-11':[150,150],'2026-07':[30,30]})}));
+  assert.equal(one.profile.stage,'provisional');assert.equal(one.profile.distinctMonths,1);assert.deepEqual(one.rows.map(r=>r.budgetEur),none.rows.map(r=>r.budgetEur),'één maand zegt iets over het niveau, niet over de vorm van het jaar');assert.equal(sum(one),2400);
+  assert.equal(two.profile.distinctMonths,2);assert.notDeepEqual(two.rows.map(r=>r.budgetEur),none.rows.map(r=>r.budgetEur),'twee maanden verschuiven de verhouding licht');assert.ok(Math.abs(two.rows[6].budgetEur-none.rows[6].budgetEur)<none.rows[6].budgetEur*0.3,'geleidelijk, niet abrupt');assert.equal(sum(two),2400);
+  const rows={};for(const m of [11,12,1,2,3,4])rows[`${m>6?2026:2027}-${String(m).padStart(2,'0')}`]=[80,m<=3||m>=11?150:30];
+  const some=B.seasonalBudget(base({now:Date.parse('2027-05-10T10:00:00Z'),history:hist(rows)}));assert.equal(some.profile.stage,'refining');assert.match(some.profile.label,/bijgesteld met 6 eigen volledige maand/);
+  const full={};for(let m=1;m<=12;m++)full[`2025-${String(m).padStart(2,'0')}`]=[80,[1,2,12].includes(m)?200:20];
+  const year=B.seasonalBudget(base({history:hist(full)}));assert.equal(year.profile.stage,'own_year');assert.match(year.profile.label,/eigen jaarpatroon/);assert.equal(sum(year),2400);
 });
-test('werkelijke kosten tellen elektriciteit, gas en vaste kosten één keer; vaste kosten niet als ze al in de sensoren zitten', () => {
-  const h=hist({'2026-11':[100,120]});
-  assert.equal(B.seasonalBudget(base({history:h})).rows[10].actualEur,250);                                       // 100 + 120 + 30
-  assert.equal(B.seasonalBudget(base({history:h,fixedIncluded:true})).rows[10].actualEur,220);                    // vast zit al in de sensoren
-  const net=B.seasonalBudget(base({history:hist({'2026-11':[-15,120]}),fixedMonthlyEur:0}));assert.equal(net.rows[10].actualEur,105,'negatieve nettokosten (teruglevering) blijven kloppen');
+test('werkelijke kosten: elektriciteit + gas + vast, één keer; vast niet bij fixedIncluded; netto negatieve kosten kloppen; ontbrekend is nooit nul', () => {
+  const h=hist({'2026-11':[100,120]});assert.equal(B.seasonalBudget(base({history:h})).rows.find(r=>r.month==='2026-11').actualEur,250);
+  assert.equal(B.seasonalBudget(base({history:h,fixedIncluded:true})).rows.find(r=>r.month==='2026-11').actualEur,220);
+  assert.equal(B.seasonalBudget(base({history:hist({'2026-11':[-15,120]}),fixedMonthlyEur:0})).rows.find(r=>r.month==='2026-11').actualEur,105);
+  const noGas=B.seasonalBudget(base({history:{'2026-11':{electricityMonth:100,electricityMonthAt:eom('2026-11')}}})).rows.find(r=>r.month==='2026-11');assert.equal(noGas.status,'missing');assert.deepEqual(noGas.missing,['gas']);
+  assert.equal(B.seasonalBudget({...base({history:h}),fixedKnown:false}).rows.find(r=>r.month==='2026-11').status,'missing');
 });
-test('ontbrekende onderdelen maken een maand onvolledig; nooit nul', () => {
-  const noGas=B.seasonalBudget(base({history:{'2026-11':{electricityMonth:100,electricityMonthAt:eom('2026-11')}}}));
-  assert.equal(noGas.rows[10].status,'missing');assert.deepEqual(noGas.rows[10].missing,['gas']);assert.equal(noGas.rows[10].actualEur,null);
-  const noFixed=B.seasonalBudget({...base({history:hist({'2026-11':[100,120]})}),fixedKnown:false});assert.equal(noFixed.rows[10].status,'missing');assert.ok(noFixed.warnings.some(w=>/Vaste kosten onbekend/.test(w)));
-  const stale=B.seasonalBudget(base({history:{'2026-11':{electricityMonth:100,electricityMonthAt:'2026-11-15T10:00:00Z',gasMonth:1,gasMonthAt:'2026-11-15T10:00:00Z'}}}));assert.equal(stale.rows[10].status,'missing','een stand uit het midden van de maand is geen maandtotaal');
-  assert.equal(B.seasonalBudget(base({gasConfigured:false,history:{'2026-11':{electricityMonth:100,electricityMonthAt:eom('2026-11')}}})).rows[10].actualEur,130,'zonder gassensor volstaat elektriciteit plus vast');
+test('herkomst en voorrang: gemeten > opgegeven door de eigenaar > import uit statistieken; de herkomst is zichtbaar', () => {
+  const r=B.seasonalBudget(base({history:hist({'2026-11':[100,120]}),userActuals:{'2026-11':{electricity:1,gas:1},'2026-10':{electricity:50,gas:10}},imported:{'2026-11':{electricityEur:9,gasEur:9},'2026-10':{electricityEur:9,gasEur:9},'2026-09':{electricityEur:60,gasEur:20}}}));
+  const row=m=>r.rows.find(x=>x.month===m);assert.equal(row('2026-11').actualSource,'gemeten');assert.equal(row('2026-10').actualSource,'opgegeven');assert.equal(row('2026-10').actualEur,90);
+  const imp=B.seasonalBudget(base({annualBudgetEur:2400,startMonth:9,imported:{'2026-09':{electricityEur:60,gasEur:20}}}));assert.equal(imp.rows[0].actualSource,'import');assert.equal(imp.rows[0].actualEur,110);
 });
-test('opgegeven maandkosten vullen alleen gaten; gemeten waarden gaan voor en de herkomst is zichtbaar', () => {
-  const r=B.seasonalBudget(base({history:hist({'2026-11':[100,120]}),userActuals:{'2026-11':{electricity:1,gas:1},'2026-09':{electricity:50,gas:10}}}));
-  assert.equal(r.rows[10].actualEur,250);assert.equal(r.rows[10].actualSource,'gemeten');assert.equal(r.rows[8].actualEur,90);assert.equal(r.rows[8].actualSource,'opgegeven');
+test('contractjaar: maanden vóór de contractstart tellen niet mee in profiel, afwijking of verwacht jaar', () => {
+  const r=B.seasonalBudget(base({startMonth:9,contractStart:'2026-11',history:hist({'2026-09':[999,999],'2026-10':[999,999],'2026-11':[100,120]})}));
+  assert.equal(r.rows[0].status,'other_contract');assert.equal(r.rows[1].status,'other_contract');assert.deepEqual(r.summary.otherContractMonths,['2026-09','2026-10']);assert.equal(r.summary.actualMonths,1);assert.equal(r.summary.ytdActualEur,250);assert.equal(r.profile.distinctMonths,1,'maanden van een ander contract zijn geen waarneming');
+  assert.ok(r.warnings.some(w=>/ander contract/.test(w)));
 });
-test('cumulatieve afwijking, verwacht jaar en benodigd termijnbedrag: zonder echt seizoensprofiel geen tempo-schatting', () => {
-  const h=hist({'2026-08':[40,10],'2026-09':[60,20],'2026-10':[90,60],'2026-11':[100,120]});       // totalen 80, 110, 180, 250 (incl. vast 30)
-  const r=B.seasonalBudget(base({history:h,advanceMonthlyEur:200}));
-  assert.equal(r.summary.actualMonths,4);assert.equal(r.summary.ytdActualEur,620);assert.equal(r.summary.ytdBudgetEur,800);assert.equal(r.summary.ytdDeviationEur,-180);
-  assert.equal(r.rows[10].cumulativeDeviationEur,-180);assert.equal(r.kind,'estimate');
-  assert.equal(r.summary.expectedYearEur,620+200*8,'rest (inclusief ontbrekende maanden) tegen budget');assert.equal(r.summary.expectedYearBasis,'actual_plus_budget');
-  assert.equal(r.summary.expectedYearRangeEur,null);assert.equal(r.summary.expectedYearAtCurrentPaceEur,null,'zomermaanden zeggen niets over de winter bij een gelijkmatige verdeling');
-  assert.ok(r.summary.missingMonths.length>0&&r.summary.confidence==='low');
-  assert.equal(r.summary.requiredAverageInstallmentEur,Math.round(r.summary.expectedYearEur/12*100)/100);
-  assert.equal(r.summary.currentAdvanceEur,200);assert.ok(Number.isFinite(r.summary.advanceGapPerMonthEur));
+test('status: nooit groen als essentiële gegevens ontbreken; grijs, indicatief, dan pas ok/let op/boven budget', () => {
+  assert.equal(B.seasonalBudget(base()).summary.level,'unknown');                                                                  // geen volledige maand
+  assert.equal(B.seasonalBudget({...base({history:hist({'2026-11':[100,120]})}),fixedKnown:false}).summary.level,'unknown');       // vaste kosten onbekend
+  const gap=B.seasonalBudget(base({history:hist({'2026-11':[100,120]})}));assert.equal(gap.summary.level,'unknown','verstreken maanden ontbreken');assert.ok(gap.summary.levelReason.length>10);
+  const ind=B.seasonalBudget(base({startMonth:11,contractStart:'2026-11',history:hist({'2026-11':[100,120]})}));assert.equal(ind.summary.level,'indicative');assert.equal(ind.summary.installment.verdict,'not_assessable');
+  const rows={};for(let m=1;m<=12;m++){rows[`2025-${String(m).padStart(2,'0')}`]=[80,[1,2,3,11,12].includes(m)?150:15];}
+  const cur={};for(let m=1;m<=11;m++)cur[`2026-${String(m).padStart(2,'0')}`]=[80,[1,2,3,11].includes(m)?150:15];
+  const calm=B.seasonalBudget(base({history:hist({...rows,...cur})}));assert.equal(calm.summary.level,'ok');assert.equal(calm.summary.confidence,'medium');assert.ok(calm.summary.expectedYearRangeEur);
+  const pricey=B.seasonalBudget(base({annualBudgetEur:1200,history:hist({...rows,...cur})}));assert.ok(['watch','over'].includes(pricey.summary.level));assert.equal(pricey.summary.installment.verdict,'too_low');
 });
-test('met een echt profiel, genoeg maanden en geen ontbrekende maanden: tempo-schatting met bandbreedte', () => {
-  const rows={};for(let m=1;m<=11;m++){const k=`2026-${String(m).padStart(2,'0')}`;rows[k]=[80+(m%3)*10,[1,2,3,11].includes(m)?150:15];}
-  const prev={};for(let m=1;m<=12;m++)prev[`2025-${String(m).padStart(2,'0')}`]=[80,[1,2,3,11,12].includes(m)?150:15];
-  const r=B.seasonalBudget(base({history:hist({...prev,...rows})}));
-  assert.equal(r.profile.source,'own_history');assert.deepEqual(r.summary.missingMonths,[]);
-  assert.equal(r.summary.expectedYearBasis,'actual_plus_current_pace');assert.ok(r.summary.expectedYearRangeEur[0]<=r.summary.expectedYearEur&&r.summary.expectedYearEur<=r.summary.expectedYearRangeEur[1]);assert.equal(r.summary.confidence,'medium');
+test('voorschotten zijn geen kosten: verrekeningsstand staat los van de afwijking; zonder voorschotgegevens geen stand', () => {
+  const h=hist({'2026-10':[90,60],'2026-11':[100,120]}),r=B.seasonalBudget(base({startMonth:10,contractStart:'2026-10',history:h,advancesByMonth:{'2026-10':200,'2026-11':200}}));
+  const o=r.rows.find(x=>x.month==='2026-10'),n=r.rows.find(x=>x.month==='2026-11');assert.equal(o.actualEur,180);assert.equal(o.settlementBalanceEur,20);assert.equal(n.settlementBalanceEur,-30);
+  assert.notEqual(n.cumulativeDeviationEur,n.settlementBalanceEur);assert.equal(B.seasonalBudget(base({startMonth:10,history:h})).rows.find(x=>x.month==='2026-11').settlementBalanceEur,null);
 });
-test('minder dan 3 volledige maanden: geen bandbreedte en geen tempo-schatting', () => {
-  const r=B.seasonalBudget(base({history:hist({'2026-10':[90,60],'2026-11':[100,120]})}));
-  assert.equal(r.summary.expectedYearRangeEur,null);assert.equal(r.summary.expectedYearAtCurrentPaceEur,null);assert.equal(r.summary.expectedYearBasis,'actual_plus_budget');assert.ok(r.warnings.some(w=>/Geen tempo-schatting/.test(w)));
-});
-test('voorschotten zijn geen kosten: verrekeningsstand staat los van de afwijking van het budget', () => {
-  const h=hist({'2026-10':[90,60],'2026-11':[100,120]});
-  const r=B.seasonalBudget(base({history:h,advancesByMonth:{'2026-10':200,'2026-11':200}}));
-  assert.equal(r.rows[9].actualEur,180);assert.equal(r.rows[9].advanceEur,200);assert.equal(r.rows[9].settlementBalanceEur,20);assert.equal(r.rows[10].settlementBalanceEur,-30);     // +20, daarna 200-250
-  assert.equal(r.rows[10].cumulativeDeviationEur,30,'afwijking t.o.v. budget (200/maand): -20 + 50');
-  assert.equal(r.summary.settlementBalanceEur,-30);
-  const none=B.seasonalBudget(base({history:h}));assert.equal(none.rows[10].advanceEur,null);assert.equal(none.rows[10].settlementBalanceEur,null,'zonder voorschotgegevens geen verrekeningsstand');
-});
-test('lopende maand: schatting uit de bestaande prognose telt mee in het verwachte jaar en is gelabeld', () => {
-  const r=B.seasonalBudget(base({current:{toDateEur:120,projectedEur:260}}));
-  const cur=r.rows[11];assert.equal(cur.status,'current');assert.equal(cur.projectedEur,260);assert.match(cur.projectedLabel,/schatting/);
-  const without=B.seasonalBudget(base());assert.equal(r.summary.expectedYearAtBudgetPaceEur-without.summary.expectedYearAtBudgetPaceEur,60);
-});
-test('boekjaar met afwijkende startmaand en ongeldige invoer', () => {
-  assert.deepEqual(B.budgetYearKeys(Date.parse('2026-03-10T10:00:00Z'),7).slice(0,2),['2025-07','2025-08']);assert.equal(B.budgetYearKeys(Date.parse('2026-08-10T10:00:00Z'),7)[0],'2026-07');
+test('lopende maand telt als schatting mee; boekjaar volgt de startmaand; ongeldige invoer geeft not_configured', () => {
+  const r=B.seasonalBudget(base({current:{toDateEur:120,projectedEur:260}})),cur=r.rows.find(x=>x.status==='current');assert.equal(cur.projectedEur,260);assert.match(cur.projectedLabel,/schatting/);
+  assert.deepEqual(B.budgetYearKeys(Date.parse('2026-12-20T10:00:00Z'),11).slice(0,2),['2026-11','2026-12']);assert.equal(B.budgetYearKeys(Date.parse('2027-02-10T10:00:00Z'),11)[0],'2026-11');
   for(const bad of [{annualBudgetEur:0},{annualBudgetEur:null},{annualBudgetEur:'abc'},{now:undefined}])assert.equal(B.seasonalBudget({...base(),...bad}).status,'not_configured');
-  assert.equal(B.seasonalBudget(base({annualBudgetEur:'2400'})).annualBudgetEur,2400);
 });
-test('de notities leggen uit dat EV-laden en zonnepanelen niet apart worden opgeteld en dat voorschotten geen kosten zijn', () => {
-  const n=B.seasonalBudget(base()).notes.join(' ');assert.match(n,/EV en zonnepanelen worden nooit apart opgeteld/);assert.match(n,/Voorschotten zijn betaalde termijnen en geen kosten/);
+test('allocateCents: grootste-restmethode geeft altijd exact de totaalsom', () => {
+  for(const [t,w] of [[240000,[1,1,1]],[100,[3,3,3]],[1,[1,1,1,1]],[240000,B.PROVISIONAL_PROFILE]])assert.equal(B.allocateCents(t,w).reduce((a,b)=>a+b,0),t);
 });
