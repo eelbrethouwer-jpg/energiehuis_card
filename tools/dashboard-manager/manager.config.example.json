@@ -1,0 +1,13 @@
+{
+  "backend": "yaml",
+  "haWsUrl": "ws://homeassistant.local:8123/api/websocket",
+  "tokenFile": "/etc/aio-dashboard/ha_token",
+  "dashboardsDir": "/config/dashboards",
+  "allowedDashboards": ["ai-dashboard-beta"],
+  "backupDir": "/var/lib/aio-dashboard/backups",
+  "proposalsDir": "/var/lib/aio-dashboard/proposals",
+  "exportDir": "/var/lib/aio-dashboard/export",
+  "auditFile": "/var/lib/aio-dashboard/audit.jsonl",
+  "statusFile": "/var/lib/aio-dashboard/status.json",
+  "applyEnabled": false
+}
