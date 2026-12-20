@@ -13,6 +13,7 @@ Doel: met echte gegevens vaststellen of prijsverwachting, laadadvies en leerfunc
 | 6 | Kostenprognose vergelijken (GO 1): na maandeinde prognose vs werkelijk | Afwijking beoordeeld en vastgelegd | Eelco |
 | 7 | Besparing aantonen (GO 2): per gevolgde sessie vergelijken met "direct laden" op uurmetingen | Alleen gevolgde, beoordeelde sessies tellen; verschil als schatting vermeld | Eelco |
 | 8 | Voorspellingen leren (GO 3): na ≥ 10 dagen backtest en beoordeelde adviezen bekijken | Model aantoonbaar beter dan baseline, of expliciet "geen bewezen verbetering" | ChatGPT/Codex |
+| 8b | **Jaarbudget en seizoen**: stel `annual_budget_eur` 2400 in; vul `advance_monthly_eur` (je termijnbedrag) en, uit je facturen, `known_monthly_costs_json` voor verstreken maanden; vul bij voorkeur `seasonal_profile_json` uit je jaaroverzicht | Per maand budget/werkelijk/cumulatieve afwijking kloppen met je facturen; de seizoensverdeling is *opgegeven* of *eigen historie* (niet 'gelijkmatig' tenzij bewust); voorschot en werkelijke kosten staan gescheiden; verwacht jaar en termijnbedrag zijn gelabeld als schatting en wijken verklaarbaar af van de leveranciersraming | Eelco + ChatGPT |
 | 9 | Stop/terugdraaien (zie DOCS.md) | Productie-app, kaart en automatiseringen onaangeroerd | Eelco |
 
 Alle vijf R2-bevindingen (OPEN-PUNTEN-BETA.md) blijven in elke stap open totdat ze afzonderlijk door de eigenaar zijn afgehandeld. Een geslaagde acceptatie is geen productie-GO.

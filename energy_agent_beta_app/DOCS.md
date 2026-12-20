@@ -14,6 +14,15 @@ Het token: maak bij voorkeur een aparte gebruiker en token. Een Home Assistant-t
 - `vehicle_entities_json`: koppel Cupra-entiteiten, bijvoorbeeld `{"socPct":"sensor.…","capacityKwh":"sensor.…","availableKwh":"sensor.…","targetPct":"sensor.…","odometerKm":"sensor.…","lastContact":"sensor.…","portalFile":"sensor.…","receipt":"sensor.…"}`. De drie tijd-sensoren moeten een ISO-tijdstempel als state hebben. Ontbrekende sensoren blijven zichtbaar ontbrekend. Zet `fields_from_vehicle_report` alleen aan als de velden aantoonbaar uit hetzelfde voertuigrapport komen.
 - `history_backfill_days` (28): leest eenmalig recorderhistorie van de prijssensor in (alleen GET) zodat de prijsverwachting meteen een profiel heeft. Minimaal 7 dagen historie is nodig; korter = geen verwachting.
 
+## Jaarbudget en seizoen (nieuw in beta.2)
+Het maanddoel (`monthly_target_eur`, standaard € 200) is een **gemiddeld jaarbudget**, geen harde maandgrens: `annual_budget_eur` (standaard 2400; leeg = `monthly_target_eur` x 12). De pagina toont per maand het verwachte budget, de werkelijke kosten, de cumulatieve afwijking, de verwachte jaarkosten en het benodigde gemiddelde termijnbedrag, met label *schatting* of *werkelijk*.
+- **Werkelijke kosten** = elektriciteit (netto, dus inclusief EV-laden en zonnepanelen) + gas + vaste kosten (alleen als `fixed_costs_included` uit staat). EV en zonnepanelen worden **nooit apart opgeteld**.
+- **Voorschotten** zijn betaalde termijnen en geen kosten: `advance_monthly_eur` (vast bedrag) of `advance_payments_json` (`{"2026-10":200,...}`). De verrekeningsstand (voorschot min werkelijke kosten) staat los van de afwijking t.o.v. het budget.
+- **Seizoensverdeling**: alleen uit echte gegevens. Zijn er volledige maanden voor alle 12 kalendermaanden, dan volgt de verdeling jouw eigen historie; anders kun je een profiel opgeven (`seasonal_profile_json`: 12 getallen jan t/m dec, bv. uit je jaaroverzicht); zonder beide verdeelt de Beta gelijkmatig en zegt dat erbij. Er wordt geen seizoenspatroon bedacht.
+- `known_monthly_costs_json` (`{"2026-01":{"electricity":95,"gas":140,"fixed":30},...}`) vult verstreken maanden aan waarvan de agent geen meting heeft (bv. uit facturen); gemeten maanden gaan voor en de herkomst staat in de tabel.
+- Met minder dan 3 volledige maanden is er geen bandbreedte en geen tempo-schatting: het verwachte jaar volgt dan het budget. Ontbrekende maanden worden tegen budget meegeteld en maken de betrouwbaarheid laag.
+De bestaande productie-app rekent ongewijzigd met een maanddoel; die logica is bewust niet aangepast tot de Beta is geaccepteerd.
+
 ## Leeswijzer
 - **Bevestigd** = tarief uit de prijssensor. **Verwacht** = mediaan van de afgelopen 28 dagen voor hetzelfde dagtype en uur; gestreepte balk met bandbreedte. Bekende prijzen gaan altijd voor.
 - **Wachten** wordt alleen geadviseerd als de besparing ook in het pessimistische scenario ≥ € 1 is, er nog tijd is voor een herbeoordeling en het maximum (6) niet is bereikt. Er wordt nooit iets automatisch uitgesteld of gestart.

@@ -62,7 +62,7 @@ test('echte start: alleen GET naar Home Assistant, eigen bestanden, advies met l
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ehb-run-')),cfgFile=path.join(dir,'beta-runtime-config.json'),port=18000+Math.floor(Math.random()*1500);
   const {validateConfig}=require('../agent/lib.cjs');
   const cfg=validateConfig({homeAssistantUrl:`http://127.0.0.1:${haPort}`,stateFile:path.join(dir,'beta-agent-state.json'),statusPort:port,statusHost:'127.0.0.1',entities:{price:'sensor.prijs'},vehicle:{},
-    charging:{enabled:true,maxChargeKw:11,departureTime:'07:00'},predictive:{manualNeededKwh:30,intervalMinutes:1,firstTickMs:300},historyBackfillDays:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false}});
+    charging:{enabled:true,maxChargeKw:11,departureTime:'07:00'},predictive:{manualNeededKwh:30,intervalMinutes:1,firstTickMs:300},budget:{annualBudgetEur:2400,advanceMonthlyEur:200},historyBackfillDays:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false}});
   fs.writeFileSync(cfgFile,JSON.stringify(cfg));
   const child=spawn(process.execPath,[path.join(BETA,'runtime/beta/beta-run.cjs'),cfgFile],{env:{...process.env,HA_TOKEN:'synthetisch-token-123'},stdio:['ignore','pipe','pipe']});
   let out='';child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>out+=d);
@@ -73,6 +73,7 @@ test('echte start: alleen GET naar Home Assistant, eigen bestanden, advies met l
     assert.equal(body.readOnly,true);assert.equal(body.snapshot.neededEnergy.label,'manual');assert.equal(body.snapshot.advice.automaticAction,false);
     assert.ok(body.snapshot.prices.knownHours.length>=10&&body.snapshot.prices.knownHours.every(h=>h.label==='known'));
     assert.ok(['NOW_OR_KNOWN_WINDOW','UNCERTAIN','WAIT_AND_RECHECK'].includes(body.snapshot.advice.outcome));
+    assert.equal(body.budget.status,'ok');assert.equal(body.budget.annualBudgetEur,2400);assert.equal(body.budget.profile.source,'flat','zonder historie geen verzonnen seizoensprofiel');assert.equal(body.budget.summary.currentAdvanceEur,200);
     assert.ok(seen.length>0&&seen.every(r=>r.m==='GET'&&!/\/api\/services/.test(r.u)),JSON.stringify(seen.filter(r=>r.m!=='GET'||/services/.test(r.u))));
     assert.ok(seen.every(r=>r.auth==='Bearer synthetisch-token-123'));
     const files=fs.readdirSync(dir);assert.ok(files.every(f=>/^beta-|^\.?beta-/.test(f)||f==='beta-runtime-config.json'||/\.lock$/.test(f)),files.join(','));

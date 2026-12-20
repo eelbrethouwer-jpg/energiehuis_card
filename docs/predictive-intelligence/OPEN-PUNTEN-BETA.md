@@ -15,3 +15,5 @@ De opdracht vraagt om **alle vijf R2-reviewbevindingen** als open punten te beho
 5. Kostenprognose, besparing en leren zijn schattingen; niets hiervan bewijst een besparing.
 6. QUALITY-01 (agent/quality/isolation.cjs:79, `os.networkInterfaces()` ongeguard) is omgevingsgebonden en niet gewijzigd.
 7. De installatieroute via `#branch` in de repository-URL is niet op een echte Home Assistant geprobeerd.
+8. Jaarbudget: de seizoensverdeling is gelijkmatig tot er 12 kalendermaanden eigen historie (of een opgegeven profiel) zijn; de agent bewaart maandstanden maximaal 24 maanden en begint pas bij installatie, dus eerdere maanden moeten via `known_monthly_costs_json` worden aangevuld. De productie-app houdt het maanddoel van € 200 als maandgrens aan (ongewijzigd) tot de Beta is geaccepteerd.
+9. Voorschotten worden niet uit Home Assistant gelezen maar door jou opgegeven; er is geen leveranciersintegratie.

@@ -9,6 +9,7 @@ const OPEN_CHECKS=[
   'Het prijsmodel is een profielmediaan uit eigen historie; de kwaliteit is nog niet met echte data beoordeeld. Pas na genoeg beoordeelde adviezen is een uitspraak over leren mogelijk.',
   'Wachten wordt alleen geadviseerd; de herbeoordeling vindt plaats bij het openen van deze pagina of bij de volgende periodieke berekening.',
   'Kostenprognose, besparing en leren zijn schattingen op uurmetingen en zijn geen bewezen besparing.',
+  'Jaarbudget: het maanddoel is een gemiddelde (jaarbudget/12). Zonder 12 verschillende volledige kalendermaanden of een opgegeven profiel is de seizoensverdeling gelijkmatig en dus geen werkelijk patroon; voorschotten en werkelijke kosten blijven gescheiden.',
   'Alle vijf R2-reviewbevindingen blijven open voor technische beoordeling en praktijkacceptatie (zie docs/predictive-intelligence/OPEN-PUNTEN-BETA.md).'];
 const [configPath='beta-config.json']=process.argv.slice(2);
 try{
@@ -19,7 +20,7 @@ try{
   const agent=new EnergyAgent({config,store,reader:new HomeAssistantReader(config.homeAssistantUrl,process.env.HA_TOKEN)});
   const beta=new BetaPredictive({dir,config,history:agent.history});
   let cached={schema:'energy-agent-beta/1',version:VERSION,readOnly:true,snapshot:null,decisions:[],learning:{evaluatedDecisions:0,note:'Nog geen berekening.'},errors:[],openChecks:OPEN_CHECKS};
-  const tick=async()=>{try{const states=await agent.reader.states();cached={...beta.tick(states),openChecks:OPEN_CHECKS};}catch(error){cached={...cached,errors:[String(error.message||error)]};console.error('Energy Agent Beta:',String(error.message||error));}};
+  const tick=async()=>{try{const states=await agent.reader.states();cached={...beta.tick(states,store.data.latest),openChecks:OPEN_CHECKS};}catch(error){cached={...cached,errors:[String(error.message||error)]};console.error('Energy Agent Beta:',String(error.message||error));}};
   agent.start();
   const interval=Math.max(1,Math.min(60,Number(config.predictive?.intervalMinutes)||5))*60000,timer=setInterval(tick,interval);setTimeout(tick,Number(config.predictive?.firstTickMs)||15000);
   const server=createBetaServer({store,getBeta:()=>cached,port:config.statusPort,host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,agent});

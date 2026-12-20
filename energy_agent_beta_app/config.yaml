@@ -1,5 +1,5 @@
 name: Energiehuis Energy Agent Beta
-version: 0.5.0-beta.1
+version: 0.5.0-beta.2
 slug: energy_agent_beta
 description: BETA, alleen lezen: bekende en verwachte stroomprijzen, laadadvies, kostenprognose en leren
 stage: experimental
@@ -21,6 +21,12 @@ options:
   entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag_2","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'
   vehicle_entities_json: '{}'
   monthly_target_eur: 200
+  annual_budget_eur: 2400
+  advance_monthly_eur: 0
+  seasonal_profile_json: ''
+  known_monthly_costs_json: '{}'
+  advance_payments_json: '{}'
+  budget_year_start_month: 1
   charging_max_kw: 11
   departure_time: "07:00"
   history_backfill_days: 28
@@ -34,6 +40,12 @@ schema:
   entities_json: str
   vehicle_entities_json: str?
   monthly_target_eur: float
+  annual_budget_eur: float(1,)?
+  advance_monthly_eur: float(0,)?
+  seasonal_profile_json: str?
+  known_monthly_costs_json: str?
+  advance_payments_json: str?
+  budget_year_start_month: int(1,12)?
   fixed_monthly_eur: float(0,)?
   fixed_costs_included: bool?
   charging_max_kw: float(0,22)?

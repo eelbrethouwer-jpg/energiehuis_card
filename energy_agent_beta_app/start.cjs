@@ -10,12 +10,18 @@ const entities=parse(options.entities_json,'entities_json','{}'),vehicle=parse(o
 for(const [k,id] of Object.entries(vehicle))if(typeof id!=='string'||(id&&!/^[a-z_]+\.[a-z0-9_]+$/.test(id)))throw Error(`Ongeldige voertuigentiteit: ${k}`);
 // Leeg of 0 betekent "niet ingesteld"; er wordt geen waarde bedacht.
 const optional=v=>{const n=Number(v);return v===undefined||v===null||v===''||!Number.isFinite(n)||n===0?null:n;};
+// Jaarbudget: het maanddoel is een GEMIDDELDE. annual_budget_eur (bv. 2400) gaat voor; anders monthly_target_eur x 12.
+const monthlyTarget=Number(options.monthly_target_eur||200),annual=optional(options.annual_budget_eur)??monthlyTarget*12;
+const profile=options.seasonal_profile_json?JSON.parse(options.seasonal_profile_json):null;
+if(profile!==null&&!(Array.isArray(profile)&&profile.length===12))throw Error('seasonal_profile_json moet een lijst van 12 getallen zijn (januari t/m december)');
+const userActuals=parse(options.known_monthly_costs_json,'known_monthly_costs_json','{}'),advances=parse(options.advance_payments_json,'advance_payments_json','{}');
 const config=validateConfig({homeAssistantUrl:options.home_assistant_url||'http://homeassistant:8123',stateFile:path.join(dataDir,'beta-agent-state.json'),statusPort:8100,statusHost:'0.0.0.0',statusAllowedPeer:'172.30.32.2',ingressPage:true,
   monthlyTargetEur:Number(options.monthly_target_eur||200),fixedMonthlyEur:Number(options.fixed_monthly_eur||0),fixedCostsIncludedInSensors:options.fixed_costs_included===true,
   fixedCostsKnown:options.fixed_costs_included===true||(typeof options.fixed_monthly_eur==='number'&&Number.isFinite(options.fixed_monthly_eur)),
   simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},entities,vehicle,
   charging:{enabled:optional(options.charging_max_kw)!==null,maxChargeKw:optional(options.charging_max_kw),departureTime:options.departure_time||'07:00',exportValueEurKwh:optional(options.export_value_eur_kwh)},
   predictive:{manualNeededKwh:optional(options.manual_needed_kwh),targetPct:optional(options.target_pct),definitionsProven:options.definitions_proven===true,fieldsFromVehicleReport:options.fields_from_vehicle_report===true,intervalMinutes:optional(options.predictive_interval_minutes)||5,priceMaxAgeMinutes:optional(options.price_max_age_minutes)||120},
+  budget:{annualBudgetEur:annual,startMonth:Number(options.budget_year_start_month)||1,userProfile:profile,userActuals,advancesByMonth:advances,advanceMonthlyEur:optional(options.advance_monthly_eur)},
   historyBackfillDays:options.history_backfill_days??28,approvalsUi:false});
 const file=path.join(dataDir,'beta-runtime-config.json');
 fs.writeFileSync(file,JSON.stringify(config),{mode:0o600});     // bevat geen token; het token gaat alleen via de omgeving naar het kindproces

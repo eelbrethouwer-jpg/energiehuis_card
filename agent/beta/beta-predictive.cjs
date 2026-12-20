@@ -5,9 +5,10 @@ const path=require('node:path');
 const {readJson,writeJsonAtomic}=require('../core/store.cjs');
 const {buildSnapshot}=require('../predictive/snapshot.cjs');
 const E=require('../predictive/forecast-evaluation.cjs');
+const {seasonalBudget}=require('../predictive/seasonal-budget.cjs');
 const {nextLocalTime,dateKey}=require('../energy/time.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
-const VERSION='0.5.0-beta.1';
+const VERSION='0.5.0-beta.2';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;
@@ -28,14 +29,27 @@ class BetaPredictive{
     return {fields,times};
   }
   priceHistory(now,days=28){return this.history.hourly('price',now-days*DAY,now,{minQuarters:2}).map(r=>({t:r.t,p:r.value}));}
+  // Jaarbudget met seizoensverdeling (zie predictive/seasonal-budget.cjs). Het maanddoel is een gemiddelde, geen harde maandgrens.
+  computeBudget(now,latest){
+    const c=this.config,b=c.budget||{};
+    if(!Number.isFinite(b.annualBudgetEur))return {status:'not_configured',reason:'geen jaarbudget ingesteld'};
+    const costs=latest?.costs||{},toDate=[costs.electricityMonth,costs.gasMonth].filter(Number.isFinite).reduce((s,x)=>s+x,0);
+    const fc=latest?.monthForecast;
+    try{return seasonalBudget({now,annualBudgetEur:b.annualBudgetEur,startMonth:b.startMonth||1,history:this.history.data.months||{},userActuals:b.userActuals||{},userProfile:b.userProfile||null,
+      gasConfigured:Boolean(c.entities.gasCostMonth),fixedMonthlyEur:c.fixedMonthlyEur||0,fixedIncluded:c.fixedCostsIncludedInSensors===true,fixedKnown:c.fixedCostsKnown===true,
+      advancesByMonth:b.advancesByMonth||{},advanceMonthlyEur:b.advanceMonthlyEur??null,
+      current:{toDateEur:Number.isFinite(costs.electricityMonth)||Number.isFinite(costs.gasMonth)?toDate:null,projectedEur:fc&&fc.quality==='indicative'&&Number.isFinite(fc.monthlyForecast)?fc.monthlyForecast:null}});}
+    catch(error){return {status:'failed',reason:String(error.message||error)};}
+  }
   waitCount(departKey){return this.state.decisions.filter(d=>d.departKey===departKey&&d.outcome==='WAIT_AND_RECHECK').length;}
-  tick(states){
+  tick(states,latest=null){
     const now=this.clock(),c=this.config,ch=c.charging||{},p=c.predictive||{};
     let departAt=null;try{departAt=ch.departureTime?nextLocalTime(now,ch.departureTime):null;}catch{}
     const departKey=departAt?dateKey(departAt):null;
     const snap=buildSnapshot({now,vehicle:this.vehicleInput(states),priceEntity:states[c.entities.price]||null,history:this.priceHistory(now),
       settings:{departureTime:ch.departureTime,maxChargeKw:ch.maxChargeKw,efficiency:ch.efficiency,targetPct:p.targetPct,definitionsProven:p.definitionsProven===true,fieldsFromVehicleReport:p.fieldsFromVehicleReport===true,manualNeededKwh:p.manualNeededKwh,priceMaxAgeMinutes:p.priceMaxAgeMinutes,advisor:{sessionKwh:ch.sessionKwh}},
       waitCount:departKey?this.waitCount(departKey):0});
+    this.budget=this.computeBudget(now,latest);
     this.record(snap,now,departKey);this.evaluateDue(now);this.maybeBacktest(now);
     this.last={snap,now};
     try{writeJsonAtomic(this.file,this.state);}catch(error){this.saveError=String(error.message||error);}
@@ -72,7 +86,7 @@ class BetaPredictive{
     const ev=st.outcomes.filter(o=>o.status==='evaluated');
     const mean=f=>ev.length?ev.reduce((x,o)=>x+o[f],0)/ev.length:null;
     return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,snapshot:s?JSON.parse(JSON.stringify(s)):null,
-      decisions:st.decisions.slice(-8).reverse().map(d=>({at:iso(d.decidedAt),outcome:d.outcome,reason:d.reason,latestSafeStart:d.latestSafeStart,recheckAt:d.recheckAt,expectedSavingEur:d.expectedSavingEur,pessimisticSavingEur:d.pessimisticSavingEur,bestKnownCostEur:d.bestKnownCostEur,evaluated:d.evaluated})),
+      budget:this.budget||{status:'not_configured',reason:'nog niet berekend'},decisions:st.decisions.slice(-8).reverse().map(d=>({at:iso(d.decidedAt),outcome:d.outcome,reason:d.reason,latestSafeStart:d.latestSafeStart,recheckAt:d.recheckAt,expectedSavingEur:d.expectedSavingEur,pessimisticSavingEur:d.pessimisticSavingEur,bestKnownCostEur:d.bestKnownCostEur,evaluated:d.evaluated})),
       learning:{evaluatedDecisions:ev.length,meanAbsErrorEurKwh:mean('maeEurKwh'),meanBiasEurKwh:mean('biasEurKwh'),meanWithinBand:mean('withinBandShare'),backtest:st.backtest,
         note:ev.length?'Gebaseerd op echte, achteraf beoordeelde adviezen.':'Nog geen beoordeelde adviezen: er worden geen leerresultaten verzonnen.'},
       errors:[this.saveError,this.recordError].filter(Boolean)};
