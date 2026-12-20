@@ -18,22 +18,49 @@ function dayType(ms){
   const p=localParts(ms),dow=new Date(Date.UTC(p.year,p.month-1,p.day)).getUTCDay();
   return dow===0||dow===6||holidays(p.year).has(dateKey(ms))?'offday':'weekday';
 }
-// ---- Aggregatie: tarieven (elke duur) -> volledige uren. Een uur telt alleen als het volledig gedekt is (anders ontbreekt het).
+// ---- Strikte invoer. null, '', [], true, 'abc' en NaN zijn GEEN getal (Number(null) en Number('') zijn 0: dat zou een gratis prijs of tijdstip 0 verzinnen). Een echte 0 en negatieve prijzen blijven geldig.
+const num=v=>typeof v==='number'?(Number.isFinite(v)?v:null):(typeof v==='string'&&v.trim()!==''&&Number.isFinite(Number(v))?Number(v):null);
+const PRICE_TOLERANCE=0.0005;
+// ---- Normalisatie: ongeldige vakken weg, dubbele en overlappende vakken tot ONE prijs per tijdsegment. Bekende (kind 'known') gaan voor verwachte vakken; tegenstrijdige bekende prijzen
+// voor hetzelfde tijdsegment zijn geen bevestigde prijs (segment vervalt, `conflicts` telt ze). Resultaat: niet-overlappende segmenten, gesorteerd.
+function normalize(slots){
+  const items=[];let rejected=0;
+  for(const s of slots||[]){
+    const start=num(s&&s.start),minutes=num(s&&s.durationMinutes),price=num(s&&s.priceEurKwh);
+    if(start===null||minutes===null||price===null||minutes<=0||minutes>24*60){rejected++;continue;}
+    items.push({s:start,e:start+minutes*60000,p:price,kind:s.kind==='forecast'?'forecast':'known',src:s});
+  }
+  const cuts=[...new Set(items.flatMap(i=>[i.s,i.e]))].sort((a,b)=>a-b),segments=[];let conflicts=0;
+  for(let k=0;k+1<cuts.length;k++){
+    const a=cuts[k],b=cuts[k+1],cover=items.filter(i=>i.s<=a&&i.e>=b);
+    if(!cover.length)continue;
+    const known=cover.filter(i=>i.kind==='known'),use=known.length?known:cover,prices=use.map(i=>i.p);
+    if(Math.max(...prices)-Math.min(...prices)>PRICE_TOLERANCE){conflicts++;continue;}
+    segments.push({start:a,durationMinutes:(b-a)/60000,priceEurKwh:prices[0],kind:use[0].kind});
+  }
+  return {segments,conflicts,rejected};
+}
+// ---- Aggregatie: tarieven (elke duur) -> volledige uren. Een uur telt als `known` alleen als het volledig gedekt is; gedeeltelijk bekende uren staan in forecast().hours als `partial`.
 function hourly(slots){
   const by=new Map();
-  for(const s of slots||[]){
-    const start=Number(s.start),end=start+Number(s.durationMinutes)*60000,p=Number(s.priceEurKwh);
-    if(![start,end,p].every(Number.isFinite)||end<=start)continue;
+  for(const s of normalize(slots).segments){
+    const start=s.start,end=start+s.durationMinutes*60000;
     for(let h=Math.floor(start/HOUR)*HOUR;h<end;h+=HOUR){
       const a=Math.max(start,h),b=Math.min(end,h+HOUR),w=Math.max(0,b-a);
-      if(w<=0)continue;const r=by.get(h)||{w:0,sum:0};r.w+=w;r.sum+=p*w;by.set(h,r);
+      if(w<=0)continue;const r=by.get(h)||{w:0,sum:0};r.w+=w;r.sum+=s.priceEurKwh*w;by.set(h,r);
     }
   }
   return [...by].filter(([,r])=>r.w>=HOUR-1000).map(([t,r])=>({t,p:r.sum/r.w})).sort((x,y)=>x.t-y.t);
 }
+// Per uur: hoeveel minuten bevestigd en tegen welke gemiddelde prijs (voor gedeeltelijk bekende uren).
+function coverage(segments){
+  const by=new Map();
+  for(const s of segments){const end=s.start+s.durationMinutes*60000;for(let h=Math.floor(s.start/HOUR)*HOUR;h<end;h+=HOUR){const w=Math.min(end,h+HOUR)-Math.max(s.start,h);if(w<=0)continue;const r=by.get(h)||{w:0,sum:0};r.w+=w;r.sum+=s.priceEurKwh*w;by.set(h,r);}}
+  return by;
+}
 // ---- Profiel uit historie, UITSLUITEND vóór `asOf` (geen toekomstinformatie in het verleden).
 function buildProfile(history,asOf,cfg=CONFIG){
-  const cut=asOf-cfg.profileDays*DAY,rows=(history||[]).filter(r=>Number.isFinite(r.t)&&Number.isFinite(r.p)&&r.t+HOUR<=asOf&&r.t>=cut);
+  const cut=asOf-cfg.profileDays*DAY,rows=(history||[]).map(r=>({t:num(r&&r.t),p:num(r&&r.p)})).filter(r=>r.t!==null&&r.p!==null&&r.t+HOUR<=asOf&&r.t>=cut);
   const days=new Set(rows.map(r=>dateKey(r.t)));
   if(days.size<cfg.minHistoryDays)return {ok:false,days:days.size,reason:`minder dan ${cfg.minHistoryDays} dagen prijshistorie`};
   const buckets=new Map();
@@ -62,31 +89,41 @@ function horizonHours(profile,driverUsed,cfg=CONFIG){
   return driverUsed?byHistory:Math.min(byHistory,48);       // zonder aangetoonde weerinvloed nooit verder dan 48 uur
 }
 // ---- Hoofdfunctie. known: tariefvakken {start,durationMinutes,priceEurKwh} (bevestigd). drivers: {wind:{[hourStartMs]:waarde}, reliable:bool}.
+// Uitkomst: `segments` (bevestigde vakken kind 'known' + verwachte vakken kind 'forecast', nooit overlappend), `hours` (weergave) en herkomst `generatedAt`/`asOf`.
 function forecast({known,history,now,drivers=null,driverHistory=null,config={}}){
   const cfg={...CONFIG,...config};
-  if(!Number.isFinite(now))return {status:'uncertain',reason:'huidige tijd onbekend',hours:[]};
-  const knownHours=hourly(known).filter(h=>h.t+HOUR>now);
+  if(!Number.isFinite(now))return {status:'uncertain',reason:'huidige tijd onbekend',hours:[],segments:[],generatedAt:null,asOf:null};
+  const prov={generatedAt:now,asOf:now};
+  const norm=normalize(known),knownSegs=norm.segments.filter(s=>s.start+s.durationMinutes*60000>now);
+  const knownHours=hourly(known).filter(h=>h.t+HOUR>now),cov=coverage(knownSegs);
   const profile=buildProfile(history,now,cfg);
   const sens=drivers&&drivers.reliable!==false&&driverHistory?fitSensitivity(driverHistory,profile,cfg):null;
-  const notes=[];
+  const notes=[];if(norm.conflicts)notes.push(`${norm.conflicts} tegenstrijdig(e) tariefsegment(en) als onbekend behandeld.`);
   if(drivers&&drivers.reliable===false)notes.push('Weersverwachting niet betrouwbaar: niet meegenomen.');
   else if(drivers&&!sens)notes.push('Invloed van wind/zon niet aangetoond in de historie: niet meegenomen.');
-  const lastKnown=knownHours.length?knownHours.at(-1).t+HOUR:Math.ceil(now/HOUR)*HOUR;
+  const knownEnd=knownSegs.length?Math.max(...knownSegs.map(s=>s.start+s.durationMinutes*60000)):Math.ceil(now/HOUR)*HOUR;
+  const full=new Set(knownHours.map(h=>h.t));
   const out=knownHours.map(h=>({start:h.t,price:h.p,low:h.p,high:h.p,kind:'known'}));
+  for(const [h,r] of cov)if(!full.has(h)&&h+HOUR>now)out.push({start:h,kind:'partial',knownMinutes:r.w/60000,knownPrice:r.sum/r.w,unknownMinutes:60-r.w/60000});
+  const segments=knownSegs.map(s=>({...s,kind:'known',price:s.priceEurKwh,low:s.priceEurKwh,high:s.priceEurKwh}));
   const hz=horizonHours(profile,!!sens,cfg);
-  if(!profile.ok)return {status:out.length?'known_only':'uncertain',reason:profile.reason,hours:out,notes,horizonHours:0,profile:{ok:false,days:profile.days}};
-  const known0=new Set(knownHours.map(h=>h.t));
-  for(let t=Math.max(lastKnown,Math.ceil(now/HOUR)*HOUR);t<now+hz*HOUR;t+=HOUR){
-    if(known0.has(t))continue;
-    const b=profile.table[dayType(t)+'|'+localParts(t).hour];
-    if(!b)continue;                                  // onvoldoende data voor dit uur: gat, nooit invullen
-    let price=b.median,adj=0;
-    if(sens&&Number.isFinite(drivers.wind?.[t])){adj=sens.slope*(drivers.wind[t]-sens.mean);price+=adj;}
-    const lead=(t-now)/DAY,widen=1+cfg.bandLeadGrowthPerDay*lead,spread=Math.max(0.005,(b.p75-b.p25)/2);
-    out.push({start:t,price,low:price-spread*widen,high:price+spread*widen,kind:'forecast',basis:`mediaan ${dayType(t)==='weekday'?'werkdag':'weekend/feestdag'} uur ${localParts(t).hour} (n=${b.n})`,driverAdjustment:adj});
+  if(!profile.ok)return {status:out.length?'known_only':'uncertain',reason:profile.reason,hours:out.sort((a,b)=>a.start-b.start),segments,notes,horizonHours:0,knownUntil:knownEnd,profile:{ok:false,days:profile.days},...prov};
+  const from=knownEnd<now?Math.ceil(now/HOUR)*HOUR:knownEnd;     // een verlopen bekende reeks wordt niet aangevuld met 'bekend'
+  for(let t=from;t<now+hz*HOUR;){
+    const hourStart=Math.floor(t/HOUR)*HOUR,next=hourStart+HOUR,b=profile.table[dayType(hourStart)+'|'+localParts(hourStart).hour];
+    if(b){
+      let price=b.median,adj=0;
+      if(sens&&Number.isFinite(drivers.wind?.[hourStart])){adj=sens.slope*(drivers.wind[hourStart]-sens.mean);price+=adj;}
+      const lead=(hourStart-now)/DAY,widen=1+cfg.bandLeadGrowthPerDay*Math.max(0,lead),spread=Math.max(0.005,(b.p75-b.p25)/2),minutes=(next-t)/60000;
+      const row={start:t,durationMinutes:minutes,priceEurKwh:price,price,low:price-spread*widen,high:price+spread*widen,kind:'forecast',driverAdjustment:adj};
+      segments.push(row);
+      if(t===hourStart)out.push({start:hourStart,price,low:row.low,high:row.high,kind:'forecast',basis:`mediaan ${dayType(hourStart)==='weekday'?'werkdag':'weekend/feestdag'} uur ${localParts(hourStart).hour} (n=${b.n})`,driverAdjustment:adj});
+      else{const p=out.find(x=>x.start===hourStart&&x.kind==='partial');if(p){p.forecastRemainderPrice=price;p.forecastRemainderMinutes=minutes;}}
+    }
+    t=next;                                         // onvoldoende data voor dit uur: gat, nooit invullen
   }
-  const fc=out.filter(h=>h.kind==='forecast').length;
-  return {status:fc?'ok':(out.length?'known_only':'uncertain'),hours:out.sort((a,b)=>a.start-b.start),notes,horizonHours:hz,knownUntil:lastKnown,profile:{ok:true,days:profile.days},sensitivity:sens?{slope:sens.slope,r:sens.r,n:sens.n}:null,
-    explanation:'Verwachting = mediaan van de afgelopen '+cfg.profileDays+' dagen voor hetzelfde dagtype en uur'+(sens?', gecorrigeerd voor de windverwachting':'')+'. Bekende prijzen gaan altijd voor.'};
+  const fc=segments.filter(s=>s.kind==='forecast').length;
+  return {status:fc?'ok':(out.length?'known_only':'uncertain'),hours:out.sort((a,b)=>a.start-b.start),segments:segments.sort((a,b)=>a.start-b.start),notes,horizonHours:hz,knownUntil:knownEnd,profile:{ok:true,days:profile.days},sensitivity:sens?{slope:sens.slope,r:sens.r,n:sens.n}:null,
+    explanation:'Verwachting = mediaan van de afgelopen '+cfg.profileDays+' dagen voor hetzelfde dagtype en uur'+(sens?', gecorrigeerd voor de windverwachting':'')+'. Bekende prijzen gaan altijd voor.',...prov};
 }
-module.exports={CONFIG,HOUR,hourly,dayType,holidays,easter,buildProfile,fitSensitivity,horizonHours,forecast,median,quantile};
+module.exports={CONFIG,HOUR,num,normalize,coverage,hourly,dayType,holidays,easter,buildProfile,fitSensitivity,horizonHours,forecast,median,quantile};

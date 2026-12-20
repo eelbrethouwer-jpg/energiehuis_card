@@ -6,13 +6,23 @@ const {cheapest}=require('./charging-advisor.cjs');
 const DAY=24*HOUR;
 const fin=v=>typeof v==='number'&&Number.isFinite(v);
 
-// Legt vast wat OP HET BESLISMOMENT bekend was. Verwachtingen die na het beslismoment zijn gemaakt worden geweigerd (geen terugkijkende informatie).
+const MAX_FORECAST_AGE_MS=7*DAY;
+function deepFreeze(o){if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);for(const k of Object.keys(o))deepFreeze(o[k]);}return o;}
+const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+// Legt vast wat OP HET BESLISMOMENT bekend was. Tijdsprovenance is verplicht: een verwachting moet generatedAt (en indien aanwezig asOf) hebben die niet na het beslismoment liggen en niet te oud zijn;
+// een advies mag niet van na het beslismoment zijn. Het record is een diep bevroren, van de invoer geïsoleerde kopie.
 function snapshotDecision({id,decidedAt,advice,forecast:fc,knownSlots,alternative=null}){
   if(!id||!fin(decidedAt))throw new Error('id en decidedAt zijn verplicht');
-  if(fc&&fin(fc.generatedAt)&&fc.generatedAt>decidedAt)throw new Error('verwachting is na het beslismoment gemaakt');
-  return Object.freeze({id,decidedAt,outcome:advice?.outcome,expectedSavingEur:advice?.predicted?.expectedSavingEur??null,pessimisticSavingEur:advice?.predicted?.pessimisticSavingEur??null,
-    advisedBlocks:JSON.parse(JSON.stringify(advice?.predicted?.blocks||advice?.bestKnown?.blocks||[])),alternative:alternative&&JSON.parse(JSON.stringify(alternative)),
-    forecastHours:JSON.parse(JSON.stringify((fc?.hours||[]).filter(h=>h.kind==='forecast'))),knownAtDecision:(knownSlots||[]).length,schema:'forecast-decision/1'});
+  if(fc){
+    if(!fin(fc.generatedAt))throw new Error('forecast.generatedAt ontbreekt of is ongeldig (tijdsprovenance verplicht)');
+    if(fc.generatedAt>decidedAt)throw new Error('verwachting is na het beslismoment gemaakt');
+    if(fc.asOf!==undefined&&fc.asOf!==null){if(!fin(fc.asOf))throw new Error('forecast.asOf is ongeldig (tijdsprovenance)');if(fc.asOf>decidedAt)throw new Error('verwachting (asOf) is na het beslismoment gemaakt');}
+    if(decidedAt-fc.generatedAt>MAX_FORECAST_AGE_MS)throw new Error('verwachting is te oud (verouderd) voor dit beslismoment');
+  }
+  if(advice&&advice.asOf!==undefined&&advice.asOf!==null){if(!fin(advice.asOf))throw new Error('advice.asOf is ongeldig (tijdsprovenance)');if(advice.asOf>decidedAt)throw new Error('advies is na het beslismoment gemaakt');}
+  return deepFreeze({id:String(id),decidedAt,outcome:advice?.outcome,expectedSavingEur:advice?.predicted?.expectedSavingEur??null,pessimisticSavingEur:advice?.predicted?.pessimisticSavingEur??null,
+    advisedBlocks:clone(advice?.predicted?.blocks||advice?.bestKnown?.blocks||[]),alternative:clone(alternative),
+    forecastHours:clone((fc?.hours||[]).filter(h=>h.kind==='forecast')),forecastGeneratedAt:fc?.generatedAt??null,forecastAsOf:fc?.asOf??null,adviceAsOf:advice?.asOf??null,knownAtDecision:(knownSlots||[]).length,schema:'forecast-decision/1'});
 }
 // Vergelijkt de verwachting met de werkelijke uurprijzen (actual: [{t,p}]). Pas aanroepen als de uren verstreken zijn.
 function evaluateDecision(rec,actual,now){
