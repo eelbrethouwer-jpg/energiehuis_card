@@ -1,9 +1,11 @@
 # Energy Agent BETA — installatie en gebruik
 
+**Nieuw in 0.5.0-beta.3:** vijf tabbladen (Overzicht, Slim laden, Prognose, Leren, Beheer), herstelde Zonneplan-prijsverwerking, 30/40 kWh-sessies met reden, automatische Cupra/Alfen-herkenning, historie-import, jaarbudget met voorlopig seizoensprofiel. Installatie en upgrade: docs/predictive-intelligence/INSTALLATIE-UPGRADE-BETA-3.md. Repository-URL: `https://github.com/eelbrethouwer-jpg/energiehuis_card#beta-apps`.
+
 ## Installeren (4 handelingen)
 1. **Instellingen → Add-ons → Add-on store → ⋮ → Repositories** en voeg toe:
-   `https://github.com/eelbrethouwer-jpg/energiehuis_card#feature/energy-agent-beta-20261220`
-   (het deel na `#` is de betakanaal-branch; zo ziet Home Assistant alleen betaversies. Voeg de repository niet óók zonder `#branch` toe als je het productiekanaal niet wilt mengen.)
+   `https://github.com/eelbrethouwer-jpg/energiehuis_card#beta-apps`
+   (repository *Energiehuis Beta apps*: biedt uitsluitend de Beta aan; het deel na `#` is het betakanaal.)
 2. Installeer **Energiehuis Energy Agent Beta**. Zet "Starten bij opstarten" naar eigen keuze (standaard handmatig).
 3. Vul bij **Configuratie** in: `ha_token` (langdurig toegangstoken), controleer `entities_json` (zelfde sensoren als de productie-app; de prijssensor met `forecast`-attributen is nodig), en `charging_max_kw`, `departure_time`.
 4. **Starten** en open **Energy Agent Beta** in de zijbalk (iPhone: Home Assistant-app → zijbalk).
@@ -22,6 +24,9 @@ Het maanddoel (`monthly_target_eur`, standaard € 200) is een **gemiddeld jaarb
 - `known_monthly_costs_json` (`{"2026-01":{"electricity":95,"gas":140,"fixed":30},...}`) vult verstreken maanden aan waarvan de agent geen meting heeft (bv. uit facturen); gemeten maanden gaan voor en de herkomst staat in de tabel.
 - Met minder dan 3 volledige maanden is er geen bandbreedte en geen tempo-schatting: het verwachte jaar volgt dan het budget. Ontbrekende maanden worden tegen budget meegeteld en maken de betrouwbaarheid laag.
 De bestaande productie-app rekent ongewijzigd met een maanddoel; die logica is bewust niet aangepast tot de Beta is geaccepteerd.
+
+## Nieuwe opties in beta.3 (allemaal optioneel)
+`contract_start_month` (JJJJ-MM, standaard 2026-11: maanden ervoor zijn een ander contract), `budget_year_follows_contract` (standaard aan: het budgetjaar loopt vanaf de contractmaand), `import_history` (standaard aan: historie-import uit de langetermijnstatistieken, alleen lezen). Cupra- en Alfen-sensoren worden automatisch herkend; wat niet of dubbelzinnig is, koppel je in `vehicle_entities_json`.
 
 ## Leeswijzer
 - **Bevestigd** = tarief uit de prijssensor. **Verwacht** = mediaan van de afgelopen 28 dagen voor hetzelfde dagtype en uur; gestreepte balk met bandbreedte. Bekende prijzen gaan altijd voor.
