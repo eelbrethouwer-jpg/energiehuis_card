@@ -8,7 +8,7 @@ Afzonderlijke Home Assistant-app naast de bestaande *Energiehuis Energy Agent*. 
 | Zijbalk | Energy Agent | Energy Agent Beta |
 | Poort (Ingress) | 8099 | 8100 |
 | Data | `/data` van de productie-app | `/data` van de beta-app (`beta-*.json`) |
-| Versie | 0.4.0 | 0.5.0-beta.3, eigen updatekanaal (`#beta-apps`) |
+| Versie | 0.4.0 | 0.5.0-beta.4, eigen updatekanaal (`#beta-apps`) |
 | `/share`-koppeling | optioneel kaartstatus | geen |
 
 De Beta toont: bevestigde tegenover verwachte uurprijzen (verwacht = gestreepte balk met bandbreedte), het laadadvies met reden, laatste veilige laadstart en herbeoordelingsmoment, voertuiggegevens met kwaliteit per tijdlaag, de kostenprognose naast eerdere maandstanden, besparing (schatting) en wat het systeem leert (beoordeelde adviezen, backtest). Zie `DOCS.md`.
