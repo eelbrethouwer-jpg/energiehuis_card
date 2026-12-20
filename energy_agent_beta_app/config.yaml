@@ -24,6 +24,7 @@ options:
   annual_budget_eur: 2400
   advance_monthly_eur: 0
   seasonal_profile_json: ''
+  historical_usage_json: ''
   known_monthly_costs_json: '{}'
   advance_payments_json: '{}'
   budget_year_start_month: 1
@@ -46,6 +47,7 @@ schema:
   annual_budget_eur: float(1,)?
   advance_monthly_eur: float(0,)?
   seasonal_profile_json: str?
+  historical_usage_json: str?
   known_monthly_costs_json: str?
   advance_payments_json: str?
   budget_year_start_month: int(1,12)?

@@ -14,6 +14,9 @@ const optional=v=>{const n=Number(v);return v===undefined||v===null||v===''||!Nu
 const monthlyTarget=Number(options.monthly_target_eur||200),annual=optional(options.annual_budget_eur)??monthlyTarget*12;
 const profile=options.seasonal_profile_json?JSON.parse(options.seasonal_profile_json):null;
 if(profile!==null&&!(Array.isArray(profile)&&profile.length===12))throw Error('seasonal_profile_json moet een lijst van 12 getallen zijn (januari t/m december)');
+const {validateUsage}=require('./runtime/beta/historical-usage.cjs');
+// Historisch verbruik (referentie): leeg = niet ingesteld; ongeldige invoer stopt de app met een duidelijke melding.
+let historicalUsage=null;if(options.historical_usage_json){let raw;try{raw=JSON.parse(options.historical_usage_json);}catch{throw Error('historical_usage_json: geen geldige JSON');}historicalUsage=validateUsage(raw);}
 const userActuals=parse(options.known_monthly_costs_json,'known_monthly_costs_json','{}'),advances=parse(options.advance_payments_json,'advance_payments_json','{}');
 // Contractjaar: de Zonneplan-kostensensoren gelden vanaf de contractstart (standaard 2026-11, zoals in de Energiehuis-kaart). Het budgetjaar volgt dat contractjaar, tenzij budget_year_follows_contract uit staat.
 const contractStart=/^\d{4}-(0[1-9]|1[0-2])$/.test(String(options.contract_start_month??'2026-11'))?String(options.contract_start_month??'2026-11'):null;
@@ -25,6 +28,7 @@ const config=validateConfig({homeAssistantUrl:options.home_assistant_url||'http:
   simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},entities,vehicle,
   charging:{enabled:optional(options.charging_max_kw)!==null,maxChargeKw:optional(options.charging_max_kw),departureTime:options.departure_time||'07:00',exportValueEurKwh:optional(options.export_value_eur_kwh)},
   predictive:{importHistory:options.import_history!==false,manualNeededKwh:optional(options.manual_needed_kwh),targetPct:optional(options.target_pct),definitionsProven:options.definitions_proven===true,fieldsFromVehicleReport:options.fields_from_vehicle_report===true,intervalMinutes:optional(options.predictive_interval_minutes)||5,priceMaxAgeMinutes:optional(options.price_max_age_minutes)||120},
+  historicalUsage,
   budget:{annualBudgetEur:annual,startMonth,contractStart,userProfile:profile,userActuals,advancesByMonth:advances,advanceMonthlyEur:optional(options.advance_monthly_eur)},
   historyBackfillDays:options.history_backfill_days??28,historyRetentionDays:400,approvalsUi:false});
 const file=path.join(dataDir,'beta-runtime-config.json');

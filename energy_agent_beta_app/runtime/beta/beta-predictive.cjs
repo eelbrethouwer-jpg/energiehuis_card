@@ -11,6 +11,7 @@ const {discover,effectiveMapping}=require('./entity-discovery.cjs');
 const {currentPrice}=require('../predictive/zonneplan-prices.cjs');
 const {importStatistics}=require('./stats-import.cjs');
 const {FINDINGS}=require('./findings.cjs');
+const {summarize:summarizeUsage}=require('./historical-usage.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
 const VERSION='0.5.0-beta.3';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,imports:null});
@@ -114,6 +115,7 @@ class BetaPredictive{
       sensors:{mapping:eff.mapping,source:eff.source,problems:eff.problems,unmapped:d.unmapped,notes:d.notes,roles:Object.fromEntries(Object.entries(d.roles).map(([r,v])=>[r,{label:v.label,chosen:v.chosen?{entity:v.chosen.entity,confidence:v.chosen.confidence,reason:v.chosen.reason}:null,alternatives:(v.candidates||[]).filter(c=>c.entity!==v.chosen?.entity).slice(0,3).map(c=>c.entity),ambiguous:!!v.ambiguous}])),candidates:(d.candidates||[]).slice(0,80)},
       history:{hours:keys.length,priceHours,firstHour:keys[0]||null,lastHour:keys.at(-1)||null,monthsMeasured:Object.keys(this.history?.data?.months||{}).length,monthsImported:Object.keys(imp?.months||{}).length,retentionDays:this.config.historyRetentionDays||90,import:imp?{at:imp.at,inventory:imp.inventory,price:imp.price,skipped:imp.skipped,errors:imp.errors}:null},
       diagnostics:{price:s?{problems:s.prices.problems,health:s.prices.health,details:s.prices.diagnostics,currentPriceEurKwh:s.prices.currentPriceEurKwh}:null,errors:[this.saveError,this.recordError].filter(Boolean)},
+      historicalUsage:summarizeUsage(this.config.historicalUsage||null),
       version:{app:VERSION,channel:'beta-apps',productionAppUntouched:true,readOnly:true},
       findings:FINDINGS};
   }
