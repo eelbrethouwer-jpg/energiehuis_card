@@ -12,6 +12,7 @@ const {currentPrice}=require('../predictive/zonneplan-prices.cjs');
 const {importStatistics}=require('./stats-import.cjs');
 const {FINDINGS}=require('./findings.cjs');
 const {summarize:summarizeUsage}=require('./historical-usage.cjs');
+const {readUsageStatistics}=require('./usage-statistics.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
 const VERSION='0.5.0-beta.4';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,imports:null});
@@ -61,10 +62,19 @@ class BetaPredictive{
     const c=this.config,e={...c.entities};
     const res=await importStatistics({socket,entities:e,history:this.history,now:this.clock(),contractStart:c.budget?.contractStart||null});
     this.history.save?.({minIntervalMs:0});
+    // Eigen historie uit de statistieken energiehuis:* (alleen lezen). Een fout hier blokkeert de rest van de import niet; bij geen resultaat blijft de vaste optie de terugval.
+    try{const u=await readUsageStatistics({socket,now:this.clock()});this.state.usageStats={at:u.at,usage:u.usage,inventory:u.inventory,errors:u.errors};}
+    catch(error){this.state.usageStats={at:new Date(this.clock()).toISOString(),usage:null,inventory:[],errors:[String(error.message||error)]};}
     const prev=this.state.imports?.months||{};
     this.state.imports={at:res.at,inventory:res.inventory,price:res.price,skipped:res.months.skipped,errors:res.errors,months:{...prev,...res.months.imported}};   // zelfde maand: vervangen, nooit optellen
     try{writeJsonAtomic(this.file,this.state);}catch(error){this.saveError=String(error.message||error);}
     return this.state.imports;
+  }
+  // Voorrang: live uit de statistieken energiehuis:*; zo niet beschikbaar, dan de vaste app-optie; anders null.
+  historicalUsageView(){
+    const live=this.state.usageStats||null,fromStats=live?.usage?summarizeUsage(live.usage):null,fromOption=this.config.historicalUsage?summarizeUsage(this.config.historicalUsage):null;
+    const base=fromStats||fromOption;if(!base)return null;                  // zonder bruikbare data geen paneel
+    return {...base,origin:fromStats?'statistieken':'optie',statistics:live?{at:live.at,inventory:live.inventory,errors:live.errors}:null};
   }
   waitCount(departKey){return this.state.decisions.filter(d=>d.departKey===departKey&&d.outcome==='WAIT_AND_RECHECK').length;}
   tick(states,latest=null){
@@ -115,7 +125,7 @@ class BetaPredictive{
       sensors:{mapping:eff.mapping,source:eff.source,problems:eff.problems,unmapped:d.unmapped,notes:d.notes,roles:Object.fromEntries(Object.entries(d.roles).map(([r,v])=>[r,{label:v.label,chosen:v.chosen?{entity:v.chosen.entity,confidence:v.chosen.confidence,reason:v.chosen.reason}:null,alternatives:(v.candidates||[]).filter(c=>c.entity!==v.chosen?.entity).slice(0,3).map(c=>c.entity),ambiguous:!!v.ambiguous}])),candidates:(d.candidates||[]).slice(0,80)},
       history:{hours:keys.length,priceHours,firstHour:keys[0]||null,lastHour:keys.at(-1)||null,monthsMeasured:Object.keys(this.history?.data?.months||{}).length,monthsImported:Object.keys(imp?.months||{}).length,retentionDays:this.config.historyRetentionDays||90,import:imp?{at:imp.at,inventory:imp.inventory,price:imp.price,skipped:imp.skipped,errors:imp.errors}:null},
       diagnostics:{price:s?{problems:s.prices.problems,health:s.prices.health,details:s.prices.diagnostics,currentPriceEurKwh:s.prices.currentPriceEurKwh}:null,errors:[this.saveError,this.recordError].filter(Boolean)},
-      historicalUsage:summarizeUsage(this.config.historicalUsage||null),
+      historicalUsage:this.historicalUsageView(),
       version:{app:VERSION,channel:'beta-apps',productionAppUntouched:true,readOnly:true},
       findings:FINDINGS};
   }
