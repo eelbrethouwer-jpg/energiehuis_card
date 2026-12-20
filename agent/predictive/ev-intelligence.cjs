@@ -4,6 +4,7 @@
 const {usable,STATUS}=require('./vehicle-validator.cjs');
 const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 const no=reason=>({value:null,reason});
+const MAX_SESSION_MS=72*3600e3;   // een laadsessie langer dan drie etmalen is geen sessie maar een samenvoeging van metingen
 
 // Benodigde laadenergie. Rekent alleen met SoC en gerapporteerde capaciteit als de definities bewezen zijn (config.definitionsProven)
 // en alles actueel is. De bekende voorbeeldwaarden (58,95 kWh, 50,8 kWh, 92%) sluiten niet rechtstreeks aan: daarom nooit stilzwijgend gebruiken.
@@ -26,7 +27,12 @@ function sessionEfficiency({session,toleranceMs=10*60000,minKwh=2}){
   if(!s.id||!s.alfen||!s.car)return no('geen sessie-id of een van de bronnen ontbreekt');
   if(s.alfen.sessionId!==s.id||s.car.sessionId!==s.id)return no('bronnen horen niet aantoonbaar bij dezelfde laadsessie');
   const a=[s.alfen.startAt,s.alfen.endAt,s.car.startAt,s.car.endAt].map(Date.parse);
-  if(a.some(x=>!Number.isFinite(x)))return no('meetmomenten ontbreken');
+  if(a.some(x=>!Number.isFinite(x)))return no('meetmomenten ontbreken of zijn onleesbaar');
+  // Elk interval moet vooruit lopen en realistisch kort zijn; omgekeerde of lege intervallen zijn nooit vergelijkbaar.
+  for(const [name,from,to] of [['Alfen',a[0],a[1]],['Cupra',a[2],a[3]]]){
+    if(!(to>from))return no(`${name}-interval is omgekeerd of heeft geen duur`);
+    if(to-from>MAX_SESSION_MS)return no(`${name}-interval is onrealistisch lang`);
+  }
   if(Math.abs(a[0]-a[2])>toleranceMs||Math.abs(a[1]-a[3])>toleranceMs)return no('meetmomenten van Alfen en Cupra liggen te ver uiteen');
   const input=num(s.alfen.kwh),car=num(s.car.kwh);
   if(input===null||car===null||input<minKwh||car<=0)return no('te weinig of ongeldige energie voor een rendementsberekening');
@@ -37,9 +43,12 @@ function sessionEfficiency({session,toleranceMs=10*60000,minKwh=2}){
 // Verbruik en kosten per 100 km tussen twee momentopnamen. Alleen bij voldoende afstand en een verbruiksmeting over dezelfde periode.
 function consumptionPer100km({from,to,avgPriceEurKwh=null,minKm=20}){
   if(!from||!to)return no('momentopname ontbreekt');
-  const km=num(to.odometerKm)-num(from.odometerKm),kwh=num(to.consumedKwh)-num(from.consumedKwh);
-  if(![km,kwh].every(Number.isFinite))return no('kilometerstand of verbruikteller ontbreekt');
-  if(!(Date.parse(to.at)>Date.parse(from.at)))return no('momentopnamen niet chronologisch');
+  // Elke teller moet in BEIDE momentopnamen een echt getal zijn: een ontbrekende teller telt nooit als nul (null-null en 10100-null waren numeriek geldig).
+  const c=[from.odometerKm,to.odometerKm,from.consumedKwh,to.consumedKwh].map(num);
+  if(c.some(x=>x===null))return no('kilometerstand of verbruikteller ontbreekt in een van de momentopnamen');
+  const [o1,o2,e1,e2]=c,t1=Date.parse(from.at),t2=Date.parse(to.at);
+  if(!Number.isFinite(t1)||!Number.isFinite(t2)||!(t2>t1))return no('momentopnamen ontbreken of zijn niet chronologisch');
+  const km=o2-o1,kwh=e2-e1;
   if(km<minKm)return no(`minder dan ${minKm} km: te weinig voor een betrouwbaar verbruik`);
   if(kwh<0)return no('verbruikteller liep terug');
   const per100=kwh/km*100;

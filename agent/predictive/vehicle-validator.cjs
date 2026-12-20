@@ -12,6 +12,7 @@ const DEFAULTS=Object.freeze({
   capacityKwh:{min:20,max:150},
   socPct:{min:0,max:100},
   availableToCapacityTolerancePct:2, // alleen gebruikt als de meetdefinitie bewezen is
+  fieldsFromVehicleReport:false,  // alleen true als de velden aantoonbaar uit HETZELFDE voertuigrapport komen als `lastContact`: dan mag geen veldmeting later zijn dan dat rapport en de ontvangst
   definitionsProven:false         // zolang onbewezen: SoC, capaciteit en beschikbare energie worden niet aan elkaar gekoppeld
 });
 const NOT_AVAILABLE=new Set(['unavailable','unknown','none','null','nan','']);
@@ -65,7 +66,13 @@ function validateVehicle({fields={},times={},now,config={}}={}){
     // Veldtijd: eigen meettijd als die er is, anders verbetert de voertuigrapportage het veld niet (onbekend ≠ actueel).
     if(measured===undefined){fieldsOut[name]={status:STATUS.UNVERIFIABLE,value:n,reason:'geen eigen meettijd: leeftijd niet vast te stellen'};continue;}
     const l=layer(measured,now,cfg.maxFieldAgeMs,tol);
-    fieldsOut[name]={status:l.status,value:l.status===STATUS.CONFLICTING?null:n,measuredAt:l.at,ageMs:l.ageMs,reason:l.reason};
+    let st=l.status,reason=l.reason;
+    // Chronologie binnen dezelfde keten: een veld kan niet na het voertuigrapport waarin het zit zijn gemeten, en niet na de ontvangst door Home Assistant.
+    if(cfg.fieldsFromVehicleReport&&l.at!==undefined&&st!==STATUS.CONFLICTING){
+      const report=layers.vehicleReport.at,receipt=layers.receipt.at;
+      if((report!==undefined&&l.at>report+tol)||(receipt!==undefined&&l.at>receipt+tol)){st=STATUS.CONFLICTING;reason='veldmeting is later dan het voertuigrapport of de ontvangst (chronologie van dezelfde keten klopt niet)';}
+    }
+    fieldsOut[name]={status:st,value:st===STATUS.CONFLICTING?null:n,measuredAt:l.at,ageMs:l.ageMs,reason};
   }
   // Onderlinge samenhang. De meetdefinities (SoC t.o.v. nuttig/bruto) zijn niet bewezen: standaard geen afleiding en geen conflict, maar "niet verifieerbaar".
   const f=fieldsOut,cons=[];
@@ -79,7 +86,7 @@ function validateVehicle({fields={},times={},now,config={}}={}){
   const reasons=[];
   for(const [k,l] of Object.entries(layers))if(l.status!==STATUS.CURRENT)reasons.push(`${k}: ${l.status} (${l.reason})`);
   if(chainBroken)reasons.push('tijdketen tegenstrijdig: ontvangst of portaalbestand is ouder dan de voertuigrapportage');
-  for(const [k,v] of Object.entries(f))if(v.status!==STATUS.CURRENT)reasons.push(`${k}: ${v.status}`);
+  for(const [k,v] of Object.entries(f))if(v.status!==STATUS.CURRENT)reasons.push(`${k}: ${v.status}${v.reason?' ('+v.reason+')':''}`);
   for(const c of cons)if(c.status===STATUS.CONFLICTING)reasons.push(c.check+': '+c.reason);
   // Totaalkwaliteit: de zwakste schakel bepaalt. Alleen CURRENT in alle lagen en velden is bruikbaar voor een nieuw advies.
   const order=[STATUS.CONFLICTING,STATUS.UNAVAILABLE,STATUS.UNKNOWN,STATUS.STALE,STATUS.UNVERIFIABLE,STATUS.CURRENT];
