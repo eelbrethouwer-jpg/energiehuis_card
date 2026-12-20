@@ -1,0 +1,15 @@
+{
+  "views": [
+    {
+      "cards": [
+        {
+          "content": "Dit dashboard wordt beheerd via versiebeheer (AI Dashboard Beta). Wijzigingen verlopen via voorstel, diff, goedkeuring en back-up. Het bevat uitsluitend weergave: geen bediening.",
+          "title": "AI Dashboard Beta",
+          "type": "markdown"
+        }
+      ],
+      "path": "start",
+      "title": "Start"
+    }
+  ]
+}
