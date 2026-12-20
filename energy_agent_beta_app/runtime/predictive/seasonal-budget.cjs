@@ -38,9 +38,10 @@ function monthActuals({history={},user={},imported={},gasConfigured=true,fixedMo
   return out;
 }
 // Seizoensverdeling: prior (opgegeven of voorlopig) bijgesteld met volledige eigen maanden van het HUIDIGE contract. Per kalendermaand k waarnemingen; één pseudo-waarneming voor de prior.
-function seasonalShares({actuals,userProfile=null}){
+function seasonalShares({actuals,userProfile=null,historyProfile=null}){
   let prior=PROVISIONAL_PROFILE.slice(),priorSource='provisional',invalid=false;
   if(Array.isArray(userProfile)){const v=userProfile.map(num);if(v.length===12&&v.every(x=>x!==null&&x>0)){prior=v;priorSource='user';}else invalid=true;}
+  if(priorSource==='provisional'&&Array.isArray(historyProfile)){const v=historyProfile.map(num);if(v.length===12&&v.every(x=>x!==null&&x>0)){prior=v;priorSource='history';}}
   const ps=prior.reduce((a,b)=>a+b,0),priorShare=prior.map(x=>x/ps);
   const obs=Array.from({length:12},()=>[]);let used=0;
   for(const [key,a] of Object.entries(actuals)){if(!a.complete||a.otherContract)continue;obs[Number(key.slice(5))-1].push(a.totalEur-a.fixedEur);used++;}
@@ -54,10 +55,10 @@ function seasonalShares({actuals,userProfile=null}){
     }
   }
   const distinct=seen.length;
-  const stage=distinct>=12?'own_year':distinct>=3?'refining':'provisional';
-  const priorText=priorSource==='user'?'seizoensprofiel opgegeven door de eigenaar':'voorlopig profiel (algemene aanname voor een woning met gasverwarming, geen meting van deze woning)';
+  const stage=distinct>=12?'own_year':distinct>=3?'refining':priorSource==='history'?'history':'provisional';
+  const priorText=priorSource==='user'?'seizoensprofiel opgegeven door de eigenaar':priorSource==='history'?'seizoensverdeling uit 12 maanden eigen verbruik (stroom en gas, met aangenomen prijzen)':'voorlopig profiel (algemene aanname voor een woning met gasverwarming, geen meting van deze woning)';
   const label=distinct===0?priorText+'; nog geen eigen maanden verwerkt':`${priorText}, bijgesteld met ${used} eigen volledige maand(en) uit ${distinct} kalendermaand(en)`+(distinct>=12?' (eigen jaarpatroon)':'');
-  return {source:stage==='own_year'?'own_history':stage==='refining'?'refining':priorSource==='user'?'user':'provisional',stage,priorSource,label,shares,monthsUsed:used,distinctMonths:distinct,invalidUserProfile:invalid,measured:distinct>0};
+  return {source:stage==='own_year'?'own_history':stage==='refining'?'refining':priorSource==='user'?'user':priorSource==='history'?'usage_history':'provisional',stage,priorSource,label,shares,monthsUsed:used,distinctMonths:distinct,invalidUserProfile:invalid,measured:distinct>0};
 }
 // Verdeelt `totalCents` over gewichten met de grootste-restmethode: de som is exact.
 function allocateCents(totalCents,weights){
@@ -68,12 +69,12 @@ function allocateCents(totalCents,weights){
 const sd=a=>{if(a.length<2)return null;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1));};
 // input: {now,annualBudgetEur,startMonth,history,userActuals,imported,userProfile,gasConfigured,fixedMonthlyEur,fixedIncluded,fixedKnown,advancesByMonth,advanceMonthlyEur,contractStart,current:{toDateEur,projectedEur}}
 function seasonalBudget(input){
-  const {now,annualBudgetEur,startMonth=1,history={},userActuals={},imported={},userProfile=null,gasConfigured=true,fixedMonthlyEur=0,fixedIncluded=false,fixedKnown=false,advancesByMonth={},advanceMonthlyEur=null,contractStart=null,current=null}=input||{};
+  const {now,annualBudgetEur,startMonth=1,history={},userActuals={},imported={},userProfile=null,historyProfile=null,gasConfigured=true,fixedMonthlyEur=0,fixedIncluded=false,fixedKnown=false,advancesByMonth={},advanceMonthlyEur=null,contractStart=null,current=null}=input||{};
   const annual=num(annualBudgetEur);
   if(!Number.isFinite(now)||annual===null||annual<=0)return {status:'not_configured',reason:'jaarbudget of tijd ontbreekt'};
   const keys=budgetYearKeys(now,startMonth),nowKey=dateKey(now).slice(0,7);
   const actuals=monthActuals({history,user:userActuals,imported,gasConfigured,fixedMonthlyEur,fixedIncluded,fixedKnown,contractStart});
-  const prof=seasonalShares({actuals,userProfile});
+  const prof=seasonalShares({actuals,userProfile,historyProfile});
   const fixedAnnual=!fixedIncluded&&fixedKnown?fixedMonthlyEur*12:0;
   // Maandbudgetten in hele centen: vast deel gelijk, variabel deel naar seizoensaandeel; de som is exact het jaarbudget.
   const annualCents=Math.round(annual*100),fixedCents=Math.min(annualCents,Math.round(fixedAnnual*100)),fixedPer=allocateCents(fixedCents,Array(12).fill(1)),varPer=allocateCents(annualCents-fixedCents,prof.shares);
@@ -81,6 +82,7 @@ function seasonalBudget(input){
   const warnings=[];
   if(prof.invalidUserProfile)warnings.push('Het opgegeven seizoensprofiel is ongeldig (12 positieve getallen nodig): het voorlopige profiel is gebruikt.');
   if(prof.stage==='provisional')warnings.push('Seizoensverdeling is voorlopig: '+prof.label+'.');
+  if(prof.stage==='history'||prof.source==='usage_history')warnings.push('Seizoensverdeling is afgeleid van je eigen verbruik (kWh en m³) met aangenomen prijzen; bedragen komen pas uit echte kosten.');
   if(!fixedIncluded&&!fixedKnown)warnings.push('Vaste kosten onbekend: maanden zijn onvolledig tot je fixed_monthly_eur of fixed_costs_included instelt.');
   const adv=k=>{const v=num(advancesByMonth[k]);return v!==null?{eur:v,source:'opgegeven per maand'}:(num(advanceMonthlyEur)!==null&&num(advanceMonthlyEur)>0?{eur:num(advanceMonthlyEur),source:'vast termijnbedrag'}:{eur:null,source:null});};
   const rows=[];let cumBudget=0,cumActual=0,incomplete=false,devCum=0,settleCum=0,settleOk=true;
@@ -91,7 +93,7 @@ function seasonalBudget(input){
     else if(past){if(a&&a.complete){status='actual';actual=a.totalEur;source=a.source;}else{status='missing';missing=a?a.missing:['alle onderdelen'];incomplete=true;}}
     else if(isCurrent)status='current';else status='future';
     const advance=adv(key);cumBudget+=budget;
-    const row={month:key,status,budgetEur:r2(budget),budgetLabel:prof.stage==='provisional'?'voorlopig':prof.stage==='refining'?'bijgesteld met eigen data':'eigen patroon',actualEur:r2(actual),actualSource:source,missing,deviationEur:actual===null?null:r2(actual-budget)};
+    const row={month:key,status,budgetEur:r2(budget),budgetLabel:prof.stage==='provisional'?'voorlopig':prof.stage==='history'?'uit eigen verbruik':prof.stage==='refining'?'bijgesteld met eigen data':'eigen patroon',actualEur:r2(actual),actualSource:source,missing,deviationEur:actual===null?null:r2(actual-budget)};
     if(status==='actual'){devCum+=actual-budget;cumActual+=actual;}
     row.cumulativeBudgetEur=r2(cumBudget);row.cumulativeActualEur=incomplete?null:(status!=='future'?r2(cumActual):null);row.cumulativeDeviationEur=r2(devCum);row.cumulativeComplete=!incomplete;
     row.advanceEur=advance.eur;row.advanceSource=advance.source;
