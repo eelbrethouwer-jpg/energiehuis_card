@@ -1,4 +1,6 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.4
+- Optie `historical_usage_json`: eigen maandverbruik als referentie in Beheer (alleen lezen, geen invloed op budget, prijs of advies). Leeg = geen paneel; ongeldige invoer stopt de app met een melding die de sleutel noemt.
 ## 0.5.0-beta.3
 - Vijf tabbladen met onderste navigatie; Zonneplan-prijzen herstelt (1e-7 euro, veldnamen, tijdzones) met diagnose; sessies van 30/40 kWh met haalbaar/onhaalbaar/niet te beoordelen en reden; Cupra/Alfen-herkenning; historie-import (alleen lezen, idempotent); jaarbudget met voorlopig, bijstellend seizoensprofiel en contractjaar; bevindingenregister met JSON-export.
 ## 0.5.0-beta.2
