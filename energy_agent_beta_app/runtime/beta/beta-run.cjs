@@ -28,11 +28,18 @@ try{
     try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.runImport(sock);}
     catch(error){beta.state.imports={...(beta.state.imports||{}),at:new Date().toISOString(),errors:[String(error.message||error)],months:beta.state.imports?.months||{}};console.error('Energy Agent Beta import:',String(error.message||error));}
     finally{try{sock?.close();}catch{}importing=false;}};
+  // Vergelijking met vorig jaar: kort na de start en daarna elk uur (alleen lezen).
+  let comparing=false;
+  const runYear=async()=>{if(comparing||config.predictive?.importHistory===false)return;comparing=true;let sock=null;
+    try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.refreshYearComparison(sock);}
+    catch(error){console.error('Energy Agent Beta vergelijking:',String(error.message||error));}
+    finally{try{sock?.close();}catch{}comparing=false;}};
+  setTimeout(runYear,(Number(config.predictive?.firstImportMs)||45000)+20000);const yearTimer=setInterval(runYear,3600e3);
   setTimeout(runImport,Number(config.predictive?.firstImportMs)||45000);const importTimer=setInterval(runImport,24*3600e3);
   agent.start();
   const interval=Math.max(1,Math.min(60,Number(config.predictive?.intervalMinutes)||5))*60000,timer=setInterval(tick,interval);setTimeout(tick,Number(config.predictive?.firstTickMs)||15000);
   const server=createBetaServer({store,getBeta:()=>cached,port:config.statusPort,host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,agent});
   server.on('error',e=>{console.error('Energy Agent Beta status server:',e.message);agent.stop();releaseLock();process.exitCode=1;});
-  for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{clearInterval(timer);clearInterval(importTimer);agent.stop();server.close();releaseLock();process.exit(0);});
+  for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{clearInterval(timer);clearInterval(importTimer);clearInterval(yearTimer);agent.stop();server.close();releaseLock();process.exit(0);});
   process.stdout.write(`Energy Agent Beta ${VERSION} gestart (alleen lezen).\n`);
 }catch(error){console.error(error.message);process.exitCode=1;}
