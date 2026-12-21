@@ -41,10 +41,17 @@ function previousHour(t,mode){
   return r;
 }
 const PERIODS=Object.freeze([{key:'today',label:'vandaag',unit:'day',mode:'weekday'},{key:'week',label:'deze week',unit:'week',mode:'weekday'},{key:'month',label:'deze maand',unit:'month',mode:'calendar'},{key:'year',label:'jaar tot nu',unit:'year',mode:'calendar'}]);
-// Graaddagen (basis 18 °C) uit uurgemiddelden over de opgegeven uren; null als te weinig uren een temperatuur hebben.
-function degreeDays(temp,hours){
-  let n=0,sum=0;for(const t of hours){const v=temp?.get(t);if(typeof v==='number'&&Number.isFinite(v)){n++;sum+=Math.max(0,18-v)/24;}}
-  return hours.length&&n/hours.length>=MIN_COVERAGE?{value:r3(sum),hours:n}:null;
+// Graaddagen (basis 18 °C) en gasverbruik over EXACT dezelfde gekoppelde uren: een paar telt alleen als gas EN temperatuur aan beide kanten (nu en vorig jaar) bekend zijn.
+// Zo staat er nooit een andere uurselectie in de teller (gas) dan in de noemer (graaddagen). Onder 80% gezamenlijke dekking van de gekoppelde uren: geen correctie.
+function jointWeather(map,temp,pairs){
+  if(!(temp instanceof Map)||!pairs.length)return null;
+  let n=0,gc=0,gp=0,hc=0,hp=0;
+  for(const {t,p} of pairs){
+    const tc=temp.get(t),tp=temp.get(p),gcur=map.get(t),gprv=map.get(p);
+    if(![tc,tp,gcur,gprv].every(v=>typeof v==='number'&&Number.isFinite(v)))continue;
+    n++;gc+=gcur;gp+=gprv;hc+=Math.max(0,18-tc)/24;hp+=Math.max(0,18-tp)/24;
+  }
+  return {hours:n,coverage:n/pairs.length,gasCurrent:gc,gasPrevious:gp,degreeDaysCurrent:hc,degreeDaysPrevious:hp,of:pairs.length};
 }
 function comparePeriod(map,per,now,temp){
   const end=Math.floor(now/HOUR)*HOUR,start=localStart(now,per.unit),total=Math.max(0,Math.round((end-start)/HOUR));
@@ -73,12 +80,12 @@ function compareYears({now,channels={},temperature=null}){
         const pct=Math.abs(r.previousValue)>=MIN_BASE[unit]?r1((r.diffValue/r.previousValue)*100):null;
         r.diffPct=pct;if(pct===null)r.pctNote='vorig jaar te klein voor een zinvol percentage';
         if(name==='gasM3'){
-          const cur=degreeDays(temperature,r._pairs.map(x=>x.t)),prv=degreeDays(temperature,r._pairs.map(x=>x.p));
-          const why=!cur||!prv?'buitentemperatuur ontbreekt voor (een deel van) de vergelijkperiode, vooral vorig jaar'
-            :!(cur.value>=MIN_DEGREE_DAYS&&prv.value>=MIN_DEGREE_DAYS)?`te weinig graaddagen (minimaal ${String(MIN_DEGREE_DAYS).replace('.',',')} per periode nodig; nul of bijna nul geeft geen zinvolle correctie)`
-            :!(r.currentValue>0&&r.previousValue>0)?'gasverbruik is nul in een van beide periodes':null;
-          let adj=null;if(!why){const a=r.currentValue/cur.value,b=r.previousValue/prv.value;adj=r1(((a/b)-1)*100);}
-          if(!why&&Number.isFinite(adj))r.weather={status:'ok',degreeDaysCurrent:cur.value,degreeDaysPrevious:prv.value,adjustedDiffPct:adj};
+          const j=jointWeather(channels[name],temperature,r._pairs);
+          const why=!j||j.coverage<MIN_COVERAGE?`buitentemperatuur en gas zijn slechts in ${j?Math.round(j.coverage*100):0}% van de vergeleken uren aan beide kanten bekend (minimaal ${MIN_COVERAGE*100}%); vooral vorig jaar ontbreekt de temperatuur`
+            :!(j.degreeDaysCurrent>=MIN_DEGREE_DAYS&&j.degreeDaysPrevious>=MIN_DEGREE_DAYS)?`te weinig graaddagen (minimaal ${String(MIN_DEGREE_DAYS).replace('.',',')} per periode nodig; nul of bijna nul geeft geen zinvolle correctie)`
+            :!(j.gasCurrent>0&&j.gasPrevious>0)?'gasverbruik is nul in een van beide periodes':null;
+          let adj=null;if(!why)adj=r1(((j.gasCurrent/j.degreeDaysCurrent)/(j.gasPrevious/j.degreeDaysPrevious)-1)*100);
+          if(!why&&Number.isFinite(adj))r.weather={status:'ok',adjustedDiffPct:adj,hoursUsed:j.hours,hoursOf:j.of,degreeDaysCurrent:r3(j.degreeDaysCurrent),degreeDaysPrevious:r3(j.degreeDaysPrevious),basis:`over dezelfde ${j.hours} van ${j.of} vergeleken uren (gas en temperatuur aan beide kanten bekend)`};
           else r.weather={status:'insufficient',reason:why||'ongeldige uitkomst van de graaddagcorrectie'};
         }
       }
@@ -105,4 +112,4 @@ function yearAdvice(cmp){
   }
   return notes;
 }
-module.exports={ambiguousHour,MIN_DEGREE_DAYS,hourlyChanges,merge,compareYears,yearAdvice,previousHour,localStart,degreeDays,CHANNELS,PERIODS,MIN_COVERAGE};
+module.exports={ambiguousHour,MIN_DEGREE_DAYS,hourlyChanges,merge,compareYears,yearAdvice,previousHour,localStart,jointWeather,CHANNELS,PERIODS,MIN_COVERAGE};

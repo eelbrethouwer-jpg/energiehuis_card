@@ -142,3 +142,25 @@ test('regressie 4: bij gedeeltelijke dekking staat het aantal vergeleken uren er
   const note=Y.yearAdvice(r).find(n=>n.period==='month');assert.ok(note);assert.match(note.text,/gedeeltelijke som: \d+ van \d+ uur vergeleken/);assert.match(note.basis,/gedeeltelijk/);
   const full=Y.yearAdvice(Y.compareYears({now:NOW,channels:{gasM3:map(t=>t<zonedToUtc(2026,1,1,0,0)?0.5:0.9)}})).find(n=>n.period==='month');assert.ok(!/gedeeltelijke som/.test(full.text));assert.match(full.text,/\d+ van \d+ uur vergeleken/);
 });
+
+// ---- Regressie P2: gas en graaddagen over exact dezelfde gekoppelde uren
+test('regressie P2: gelijk verbruik en 20% ontbrekende temperatuur aan één kant geeft 0% gecorrigeerd verschil, geen schijnverschil', () => {
+  const gas=map(()=>0.5),start=Y.localStart(NOW,'month'),elapsed=Math.floor(NOW/H)-start/H;
+  const temp=missing=>{const m=new Map();for(let t=T0;t<T1;t+=H)m.set(t,4);for(let i=0;i<missing;i++)m.delete(start+i*H);return m;};       // alleen kant "nu" mist uren aan het begin van de maand
+  const month=t=>Y.compareYears({now:NOW,channels:{gasM3:gas},temperature:t}).channels.gasM3.periods.find(p=>p.period==='month');
+  const m20=month(temp(Math.round(elapsed*0.2)));
+  assert.equal(m20.status,'ok');assert.equal(m20.diffValue,0,'gelijk verbruik');assert.equal(m20.weather.status,'ok');
+  assert.equal(m20.weather.adjustedDiffPct,0,'gelijk verbruik bij gelijke temperatuur: geen gecorrigeerd verschil (de oude telling gaf circa +25%)');
+  assert.equal(m20.weather.hoursUsed,elapsed-Math.round(elapsed*0.2));assert.equal(m20.weather.hoursOf,elapsed);assert.match(m20.weather.basis,/dezelfde \d+ van \d+ vergeleken uren/);
+  assert.equal(m20.weather.degreeDaysCurrent,m20.weather.degreeDaysPrevious,'beide kanten over dezelfde uren');
+  const m30=month(temp(Math.round(elapsed*0.3)));
+  assert.equal(m30.weather.status,'insufficient','onder 80% gezamenlijke dekking: geen correctie');assert.equal(m30.weather.adjustedDiffPct,undefined);assert.match(m30.weather.reason,/slechts in \d+%/);
+  const noteText=Y.yearAdvice(Y.compareYears({now:NOW,channels:{gasM3:map(t=>t<zonedToUtc(2026,1,1,0,0)?0.5:0.9)},temperature:temp(Math.round(elapsed*0.3))})).find(n=>n.period==='month').text;
+  assert.match(noteText,/Niet gecorrigeerd/);assert.ok(!/Gecorrigeerd voor de buitentemperatuur/.test(noteText));
+});
+test('regressie P2b: ontbrekend gas aan één kant sluit dat uur ook uit de graaddagen uit', () => {
+  const start=Y.localStart(NOW,'month'),hole=t=>t>=start&&t<start+24*H;                      // 1 dag gas onbekend (dit jaar)
+  const gas=map(()=>0.5,{hole}),temp=new Map();for(let t=T0;t<T1;t+=H)temp.set(t,t<start?4:(t%(2*H)?3:5));
+  const w=Y.compareYears({now:NOW,channels:{gasM3:gas},temperature:temp}).channels.gasM3.periods.find(p=>p.period==='month');
+  assert.equal(w.status,'ok');assert.equal(w.weather.hoursUsed,w.comparedHours,'gas en temperatuur over precies dezelfde uren');
+});
