@@ -33,7 +33,9 @@ test('Beta-app is een afzonderlijke app: eigen slug, naam, poort, zijbalk, versi
   assert.match(key(b,'name'),/Energy Agent Beta/);assert.notEqual(key(b,'name'),key(p,'name'));
   assert.equal(key(b,'ingress'),'true');assert.notEqual(key(b,'ingress_port'),key(p,'ingress_port'));assert.equal(key(b,'panel_title'),'Energy Agent Beta');assert.notEqual(key(b,'panel_title'),key(p,'panel_title'));
   assert.match(key(b,'version'),/-beta\.\d+$/);assert.equal(key(b,'boot'),'manual');
-  assert.doesNotMatch(b,/^map:/m,'geen /share- of /config-koppeling: de Beta kan productiebestanden niet overschrijven');
+  // Enige uitzondering: één /share-koppeling voor het optionele jaarvergelijkingsbestand (standaard uit). Geen /config, /ssl, /backup, /addons of /media.
+  assert.match(b,/^map:\n  - type: share\n    read_only: false\n(?!  - )/m,'alleen de share-koppeling, geen andere mappen');
+  assert.match(b,/^  publish_year_snapshot: false$/m,'het jaarvergelijkingsbestand staat standaard uit');
   assert.doesNotMatch(b,/hassio_api|homeassistant_api|auth_api|full_access|privileged|host_network|devices:/,'geen extra bevoegdheden');
 });
 test('elke optie heeft een schema-regel en omgekeerd; het token staat niet in de standaardopties', () => {
@@ -51,7 +53,9 @@ test('de Beta schrijft alleen in de eigen datamap en kent geen schrijf- of servi
   const dir=path.join(BETA,'runtime');
   const all=(d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?all(path.join(d,e.name)):[path.join(d,e.name)]);
   for(const f of all(path.join(dir,'beta')).concat(all(path.join(dir,'predictive')))){
-    const t=yaml(f);assert.doesNotMatch(t,/callService|call_service|\/api\/services|method:\s*['"](POST|PUT|DELETE|PATCH)|\.post\(|child_process|\/share|\.storage/i,f);
+    const t=yaml(f),exportFile=path.basename(f)==='year-export.cjs';   // enige bestand dat /share mag noemen
+    assert.doesNotMatch(t,exportFile?/callService|call_service|\/api\/services|method:\s*['"](POST|PUT|DELETE|PATCH)|\.post\(|child_process|\.storage/i:/callService|call_service|\/api\/services|method:\s*['"](POST|PUT|DELETE|PATCH)|\.post\(|child_process|\/share|\.storage/i,f);
+    if(exportFile){const m=[...t.matchAll(/\/share[^'"`]*/g)].map(x=>x[0]);assert.deepEqual(m,['/share/energiehuis_energy_agent/beta-jaarvergelijking.json'],'alleen het eigen Beta-bestand, nooit het productiebestand status.json');}
   }
   assert.match(yaml(path.join(dir,'lib.cjs')),/method:'GET',redirect:'manual'/,'de bestaande leesclient doet alleen GET');
 });
