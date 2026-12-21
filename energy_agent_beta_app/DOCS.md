@@ -41,3 +41,5 @@ Alleen in `/data` van deze app: `beta-agent-state.json`, `beta-agent-state.histo
 
 ## Terugdraaien
 Stop en verwijder de Beta-app (of verwijder de repository-regel). De productie-app, de HACS-kaart, automatiseringen en entiteiten zijn niet gewijzigd; de Beta schrijft geen bestanden buiten haar eigen `/data`.
+
+**Vergelijking met vorig jaar (sinds 0.5.0-beta.7):** op het tabblad Prognose vergelijkt de Beta vandaag, deze week, deze maand en het jaar tot nu met dezelfde periode vorig jaar, per kanaal (stroom, teruglevering, praktijkruimte apart, gas). Alleen uren die in beide periodes bekend zijn tellen mee; onder 80% overlap staat er onvoldoende gegevens en bij een gedeeltelijke dekking staat het aantal vergeleken uren erbij. Vandaag en week zijn op weekdag uitgelijnd. De gascorrectie voor de buitentemperatuur werkt alleen als de temperatuur ook van vorig jaar bekend is; anders staat er dat niet is gecorrigeerd. Het blijft advies: er wordt niets bediend.
