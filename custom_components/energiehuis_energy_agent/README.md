@@ -19,3 +19,12 @@ voorlopige koppeling is nog niet op een echte HA-host gevalideerd.
 
 Terugdraaien kan door de optie uit te zetten en de integratie te verwijderen.
 Verwijder desgewenst daarna het lokale status.json-bestand.
+
+## Jaarvergelijking van de Beta (optioneel)
+Zet in de Energy Agent Beta (vanaf 0.5.0-beta.8) de optie `publish_year_snapshot`
+aan. De Beta schrijft dan een klein overzicht naar
+`/share/energiehuis_energy_agent/beta-jaarvergelijking.json` (alleen
+percentages en uren, geen tokens en geen ruwe metingen). De integratie (0.2.0)
+toont dat als `sensor.energiehuis_energy_agent_jaarvergelijking`; het attribuut
+`line` bevat de korte regel. Zonder bestand is de sensor niet beschikbaar.
+Terugdraaien: optie uitzetten en het bestand verwijderen.

@@ -5,6 +5,7 @@ const {validateConfig,JsonStore,acquireLock,HomeAssistantReader,EnergyAgent}=req
 const {BetaPredictive,VERSION}=require('./beta-predictive.cjs');
 const {createBetaServer}=require('./beta-server.cjs');
 const {StatsSocket,wsUrl}=require('./ha-ws-readonly.cjs');
+const {writeYearSnapshot,YEAR_SNAPSHOT_PATH}=require('./year-export.cjs');
 const OPEN_CHECKS=[
   'Voertuigmeetdefinities (SoC, capaciteit, beschikbare energie) zijn onbewezen: zonder bewijs gebruikt de Beta alleen de handmatig opgegeven laadenergie.',
   'Het prijsmodel is een profielmediaan uit eigen historie; de kwaliteit is nog niet met echte data beoordeeld. Pas na genoeg beoordeelde adviezen is een uitspraak over leren mogelijk.',
@@ -30,8 +31,10 @@ try{
     finally{try{sock?.close();}catch{}importing=false;}};
   // Vergelijking met vorig jaar: kort na de start en daarna elk uur (alleen lezen).
   let comparing=false;
+  // Optioneel: kleine momentopname voor een HA-sensor (alleen een bestand in de gedeelde map; geen token, geen ruwe metingen).
+  const publishYear=()=>{if(config.publishYearSnapshot!==true)return;try{writeYearSnapshot(beta.yearCmp,YEAR_SNAPSHOT_PATH);}catch{console.error('Energy Agent Beta: jaarvergelijking kon niet naar het kaartbestand');}};
   const runYear=async()=>{if(comparing||config.predictive?.importHistory===false)return;comparing=true;let sock=null;
-    try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.refreshYearComparison(sock);}
+    try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.refreshYearComparison(sock);publishYear();}
     catch(error){console.error('Energy Agent Beta vergelijking:',String(error.message||error));}
     finally{try{sock?.close();}catch{}comparing=false;}};
   setTimeout(runYear,(Number(config.predictive?.firstImportMs)||45000)+20000);const yearTimer=setInterval(runYear,3600e3);
