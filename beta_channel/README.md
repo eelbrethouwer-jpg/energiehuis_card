@@ -6,4 +6,4 @@ Toevoegen in Home Assistant (Instellingen → Add-ons → Add-on store → ⋮ �
 
     https://github.com/eelbrethouwer-jpg/energiehuis_card#beta-apps
 
-Versie op dit kanaal: **Energy Agent Beta 0.5.0-beta.7**. Deze tak wordt gegenereerd uit `main` (voorheen `feature/energy-agent-beta-20261220`) met `node scripts/build-beta-channel.cjs`; wijzig hem niet met de hand.
+Versie op dit kanaal: **Energy Agent Beta 0.5.0-beta.8**. Deze tak wordt gegenereerd uit `main` (voorheen `feature/energy-agent-beta-20261220`) met `node scripts/build-beta-channel.cjs`; wijzig hem niet met de hand.
