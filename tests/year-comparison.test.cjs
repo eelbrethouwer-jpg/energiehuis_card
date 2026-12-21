@@ -67,10 +67,11 @@ test('advies: alleen bij voldoende uren, groot procentueel én absoluut verschil
 
 // ---- Lezer (alleen lezen): historie + live samengevoegd, ontbrekende statistiek zichtbaar, geen schrijfacties
 const {readYearComparison,DEFAULT_SOURCES}=require('../agent/beta/year-statistics.cjs');
-function fakeSocket(data,{ids}={}){
+const unitFor=id=>/gas/.test(id)?'m³':/temperature/.test(id)?'°C':'kWh';
+function fakeSocket(data,{ids,units={},listFails=false}={}){
   const calls=[];
   return {calls,async request(type,p){calls.push(type);
-    if(type==='recorder/list_statistic_ids')return (ids||Object.keys(data)).map(statistic_id=>({statistic_id}));
+    if(type==='recorder/list_statistic_ids'){if(listFails)throw Error('geen verbinding');return (ids||Object.keys(data)).map(statistic_id=>({statistic_id,statistics_unit_of_measurement:statistic_id in units?units[statistic_id]:unitFor(statistic_id)}));}
     if(type==='recorder/statistics_during_period'){const id=p.statistic_ids[0],k=p.types[0];return {[id]:(data[id]||[]).map(r=>({start:r.t,[k]:r.sum??r.mean}))};}
     throw Error('niet toegestaan: '+type);}};
 }
@@ -81,10 +82,63 @@ test('lezer: voegt historie en live per kanaal samen, vergelijkt, en gebruikt al
   assert.ok(sock.calls.every(c=>['recorder/list_statistic_ids','recorder/statistics_during_period'].includes(c)));
   const gas=r.comparison.channels.gasM3;assert.ok(gas.available);assert.equal(gas.periods[0].status,'ok');
   const mo=gas.periods.find(p=>p.period==='month');assert.equal(mo.status,'insufficient','gat tussen 1 en 16 dec');
-  assert.equal(r.inventory.find(i=>i.channel==='gasM3').history,true);assert.equal(r.comparison.channels.practiceImportKwh.available,false);assert.deepEqual(r.errors,[]);
+  assert.equal(r.inventory.find(i=>i.channel==='gasM3').history,true);assert.equal(r.comparison.channels.practiceImportKwh.available,false);assert.deepEqual(r.errors.filter(e=>!/^buitentemperatuur/.test(e)),[],'alleen de ontbrekende temperatuur wordt gemeld');
 });
 test('lezer: ontbrekende statistiek wordt gemeld in plaats van vervangen', async () => {
   const r=await readYearComparison({socket:fakeSocket({},{ids:['sensor.gas_meter_gas']}),now:NOW});
   const inv=r.inventory.find(i=>i.channel==='gasM3');assert.equal(inv.history,false);assert.match(inv.reason,/geen statistiek energiehuis:gas/);assert.equal(r.comparison.channels.gasM3.available,false);
   assert.deepEqual(Object.keys(DEFAULT_SOURCES).sort(),['gasM3','gridExportKwh','gridImportKwh','practiceImportKwh']);
+});
+
+// ---- Regressie 1: eenheden vóór de berekening valideren
+test('regressie 1: afwijkende of onbekende eenheden blokkeren het kanaal; m3 en m³ zijn gelijk; geen omrekening', async () => {
+  const split=zonedToUtc(2026,12,16,0,0),mk=()=>({'energiehuis:gas':series(()=>0.5,{from:T0,to:split}),'sensor.gas_meter_gas':series(()=>0.5,{from:split,to:T1})});
+  const wh=await readYearComparison({socket:fakeSocket(mk(),{units:{'sensor.gas_meter_gas':'Wh'}}),now:NOW});
+  assert.equal(wh.comparison.channels.gasM3.available,true,'historie zelf is bruikbaar');assert.equal(wh.inventory.find(i=>i.channel==='gasM3').live,false);assert.match(wh.inventory.find(i=>i.channel==='gasM3').reason,/eenheid onbekend of afwijkend van m³.*Wh/);
+  const both=await readYearComparison({socket:fakeSocket(mk(),{units:{'sensor.gas_meter_gas':'MWh','energiehuis:gas':'ft³'}}),now:NOW});assert.equal(both.comparison.channels.gasM3.available,false,'geen enkele bron met de juiste eenheid');
+  const unknown=await readYearComparison({socket:fakeSocket(mk(),{units:{'energiehuis:gas':undefined,'sensor.gas_meter_gas':undefined}}),now:NOW});assert.equal(unknown.comparison.channels.gasM3.available,false);assert.match(unknown.inventory.find(i=>i.channel==='gasM3').reason,/onbekend/);
+  const m3=await readYearComparison({socket:fakeSocket(mk(),{units:{'energiehuis:gas':'m3','sensor.gas_meter_gas':'m3'}}),now:NOW});assert.equal(m3.comparison.channels.gasM3.available,true);
+  const kwhWrong=await readYearComparison({socket:fakeSocket({'energiehuis:p1_import_t1':series(()=>1),'energiehuis:p1_import_t2':series(()=>1)},{units:{'energiehuis:p1_import_t2':'Wh'}}),now:NOW});assert.equal(kwhWrong.comparison.channels.gridImportKwh.available,false,'één tarief met een andere eenheid blokkeert het hele kanaal');
+  const lost=await readYearComparison({socket:fakeSocket(mk(),{listFails:true}),now:NOW});assert.equal(lost.comparison.channels.gasM3.available,false,'zonder eenhedenlijst geen berekening');assert.ok(lost.errors.some(e=>/statistiekenlijst/.test(e)));
+  const f=await readYearComparison({socket:fakeSocket({...mk(),'sensor.home_cloud_outdoor_temperature':series(()=>5)},{units:{'sensor.home_cloud_outdoor_temperature':'°F'}}),now:NOW});assert.ok(f.errors.some(e=>/°C/.test(e)),'temperatuur in °F wordt niet gebruikt');
+});
+
+// ---- Regressie 2: zomer-/wintertijd
+test('regressie 2: bij het terugzetten van de klok wordt geen uur van vorig jaar dubbel geteld', () => {
+  const from=zonedToUtc(2025,9,1,0,0),fall26=zonedToUtc(2026,10,25,14,0);                      // 25 oktober 2026: klok terug, 25 uur lang
+  const m=Y.hourlyChanges([series(t=>t<zonedToUtc(2026,1,1,0,0)?1:2,{from,to:fall26+2*H})]);
+  const r=Y.compareYears({now:fall26+30*60e3,channels:{gridImportKwh:m}}),to=r.channels.gridImportKwh.periods[0];
+  assert.equal(to.status,'ok');assert.ok(to.skippedAmbiguousHours>=2,'de twee gelijke lokale uren worden niet gepaard');
+  assert.equal(to.pairHours+to.skippedAmbiguousHours,to.elapsedHours);
+  assert.equal(to.previousValue,to.pairHours,'elk uur van vorig jaar hooguit één keer (1 kWh per uur)');assert.equal(to.currentValue,to.pairHours*2);assert.equal(to.diffValue,to.pairHours);
+  const [a,b]=[zonedToUtc(2026,10,25,2,0),zonedToUtc(2026,10,25,2,0)+H];assert.ok(Y.ambiguousHour(a)&&Y.ambiguousHour(b));assert.equal(Y.ambiguousHour(zonedToUtc(2026,10,25,10,0)),false);
+});
+test('regressie 2b: bij het vooruitzetten van de klok bestaat het overgeslagen uur niet en wordt het nergens gepaard', () => {
+  const from=zonedToUtc(2025,2,1,0,0),spring=zonedToUtc(2026,3,29,12,0);                       // 29 maart 2026: 02:00 bestaat niet
+  const m=Y.hourlyChanges([series(()=>1,{from,to:spring+2*H})]),r=Y.compareYears({now:spring+30*60e3,channels:{gasM3:m}}).channels.gasM3.periods[0];
+  assert.equal(r.status,'ok');assert.equal(r.previousValue,r.currentValue);assert.equal(r.pairHours+r.skippedAmbiguousHours,r.elapsedHours);
+  assert.equal(Y.previousHour(zonedToUtc(2026,3,29,3,0),'calendar')!==null,true);
+});
+
+// ---- Regressie 3: graaddagcorrectie
+test('regressie 3: nul graaddagen, te weinig graaddagen of ongeldige uitkomst blokkeert de weercorrectie', () => {
+  const gas=map(t=>t<zonedToUtc(2026,1,1,0,0)?0.5:0.7),warm=v=>{const m=new Map();for(let t=T0;t<T1;t+=H)m.set(t,v(t));return m;};
+  const periods=temp=>Y.compareYears({now:NOW,channels:{gasM3:gas},temperature:temp}).channels.gasM3.periods;
+  for(const [naam,temp] of [['overal warmer dan 18 °C',warm(()=>22)],['alleen dit jaar nul graaddagen',warm(t=>t<zonedToUtc(2026,1,1,0,0)?4:22)],['alleen vorig jaar nul graaddagen',warm(t=>t<zonedToUtc(2026,1,1,0,0)?22:4)]]){
+    for(const p of periods(temp).filter(x=>x.status==='ok')){assert.equal(p.weather.status,'insufficient',naam);assert.match(p.weather.reason,/graaddag/,naam);assert.equal(p.weather.adjustedDiffPct,undefined,naam);}
+  }
+  const ok=periods(warm(t=>t<zonedToUtc(2026,1,1,0,0)?4:2)).find(p=>p.period==='month');assert.equal(ok.weather.status,'ok');assert.ok(Number.isFinite(ok.weather.adjustedDiffPct));
+  const nulGas=Y.compareYears({now:NOW,channels:{gasM3:map(()=>0)},temperature:warm(()=>4)}).channels.gasM3.periods.find(p=>p.period==='month');assert.equal(nulGas.weather.status,'insufficient');
+  for(const p of periods(warm(()=>22)))if(p.weather)assert.ok(!JSON.stringify(p.weather).match(/NaN|Infinity|null/),'geen ongeldige waarden in de uitkomst');
+  assert.ok(Y.MIN_DEGREE_DAYS>0);
+});
+
+// ---- Regressie 4: gedeeltelijke dekking expliciet
+test('regressie 4: bij gedeeltelijke dekking staat het aantal vergeleken uren erbij en is de som gemarkeerd als gedeeltelijk', () => {
+  const hole=t=>t>=zonedToUtc(2026,12,4,0,0)&&t<zonedToUtc(2026,12,7,0,0);                       // 3 van 21 dagen ontbreken: 86% dekking
+  const gas=map(t=>t<zonedToUtc(2026,1,1,0,0)?0.5:0.9,{hole}),r=Y.compareYears({now:NOW,channels:{gasM3:gas}}),mo=r.channels.gasM3.periods.find(p=>p.period==='month'),to=r.channels.gasM3.periods[0];
+  assert.equal(mo.status,'ok');assert.equal(mo.partial,true);assert.ok(mo.comparedHours<mo.elapsedHours);assert.match(mo.scope,/^gedeeltelijk: \d+ van \d+ uur vergeleken$/);
+  assert.equal(to.partial,false);assert.match(to.scope,/^volledig: /);assert.equal(to.comparedHours,to.elapsedHours);
+  const note=Y.yearAdvice(r).find(n=>n.period==='month');assert.ok(note);assert.match(note.text,/gedeeltelijke som: \d+ van \d+ uur vergeleken/);assert.match(note.basis,/gedeeltelijk/);
+  const full=Y.yearAdvice(Y.compareYears({now:NOW,channels:{gasM3:map(t=>t<zonedToUtc(2026,1,1,0,0)?0.5:0.9)}})).find(n=>n.period==='month');assert.ok(!/gedeeltelijke som/.test(full.text));assert.match(full.text,/\d+ van \d+ uur vergeleken/);
 });
