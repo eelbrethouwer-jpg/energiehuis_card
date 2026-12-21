@@ -7,6 +7,20 @@ const options=JSON.parse(fs.readFileSync(process.env.EH_APP_OPTIONS||path.join(d
 if(!options.ha_token||typeof options.ha_token!=='string')throw Error('Configureer eerst een Home Assistant toegangstoken in de app opties');
 const parse=(text,name,fallback)=>{try{const v=JSON.parse(text||fallback);if(!v||typeof v!=='object'||Array.isArray(v))throw 0;return v;}catch{throw Error(`${name} moet een geldig JSON-object zijn`);}};
 const entities=parse(options.entities_json,'entities_json','{}'),vehicle=parse(options.vehicle_entities_json,'vehicle_entities_json','{}');
+const electricitySources=parse(options.electricity_sources_json,'electricity_sources_json','{}');
+if(Object.keys(electricitySources).some(k=>!['behindP1','solar','ev'].includes(k))||
+   (electricitySources.behindP1!==undefined&&typeof electricitySources.behindP1!=='boolean'))throw Error('Ongeldige elektriciteitsbronnen');
+for(const role of ['solar','ev']){
+  const spec=electricitySources[role]||{};
+  if(typeof spec!=='object'||Array.isArray(spec)||Object.entries(spec).some(([kind,ids])=>!['history','live'].includes(kind)||!Array.isArray(ids)||ids.length>4||ids.some(id=>typeof id!=='string'||!/^[a-z_]+[.:][a-z0-9_]+$/.test(id))))
+    throw Error('electricity_sources_json: gebruik per bron lijsten met statistiek-ID’s');
+}
+const waterSources=parse(options.water_sources_json,'water_sources_json','{}');
+for(const [kind,ids] of Object.entries(waterSources)){
+  if(!['history','live'].includes(kind)||!Array.isArray(ids)||ids.length>4||ids.some(id=>typeof id!=='string'||!/^[a-z_]+[.:][a-z0-9_]+$/.test(id)))
+    throw Error('water_sources_json: gebruik history en live met lijsten van statistiek-ID’s');
+}
+
 for(const [k,id] of Object.entries(vehicle))if(typeof id!=='string'||(id&&!/^[a-z_]+\.[a-z0-9_]+$/.test(id)))throw Error(`Ongeldige voertuigentiteit: ${k}`);
 // Leeg of 0 betekent "niet ingesteld"; er wordt geen waarde bedacht.
 const optional=v=>{const n=Number(v);return v===undefined||v===null||v===''||!Number.isFinite(n)||n===0?null:n;};
@@ -28,7 +42,7 @@ const config=validateConfig({homeAssistantUrl:options.home_assistant_url||'http:
   simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},entities,vehicle,
   charging:{enabled:optional(options.charging_max_kw)!==null,maxChargeKw:optional(options.charging_max_kw),departureTime:options.departure_time||'07:00',exportValueEurKwh:optional(options.export_value_eur_kwh)},
   predictive:{importHistory:options.import_history!==false,manualNeededKwh:optional(options.manual_needed_kwh),targetPct:optional(options.target_pct),definitionsProven:options.definitions_proven===true,fieldsFromVehicleReport:options.fields_from_vehicle_report===true,intervalMinutes:optional(options.predictive_interval_minutes)||5,priceMaxAgeMinutes:optional(options.price_max_age_minutes)||120},
-  historicalUsage,
+  historicalUsage,yearComparison:{waterSources,electricitySources},
   budget:{annualBudgetEur:annual,startMonth,contractStart,userProfile:profile,userActuals,advancesByMonth:advances,advanceMonthlyEur:optional(options.advance_monthly_eur)},
   historyBackfillDays:options.history_backfill_days??28,historyRetentionDays:400,approvalsUi:false});
 const file=path.join(dataDir,'beta-runtime-config.json');

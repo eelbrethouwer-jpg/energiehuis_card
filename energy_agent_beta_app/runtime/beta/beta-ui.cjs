@@ -141,15 +141,35 @@ function client(){
       const MN=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'],head=el('div',null,'mrow');head.append(el('span','mnd'),el('span','budget'),el('span','werkelijk'),el('span','cum. afw.'));
       bs.append(det('Per maand',head,...bu.rows.map(r=>{const x=el('div',null,'mrow');x.append(el('span',MN[Number(r.month.slice(5))-1]+' '+r.month.slice(2,4)),el('span',euro(r.budgetEur)),el('span',r.status==='actual'?euro(r.actualEur):r.status==='current'?(ok(r.projectedEur)?'≈ '+euro(r.projectedEur):'lopend'):r.status==='missing'?'ontbreekt':r.status==='other_contract'?'ander contract':'—'),el('span',r.status==='actual'?(r.cumulativeDeviationEur>=0?'+':'')+euro(r.cumulativeDeviationEur):'—'));return x;}),...bu.warnings.map(w=>el('small',w)),...bu.notes.map(w=>el('small',w))));
     }else bs.append(el('p',bu&&bu.reason||'Niet beschikbaar.','muted'));
+    const ins=el('section',null,'wide');ins.append(el('h2','Persoonlijk energieadvies'));
+    if(d.insights){const i=d.insights;ins.append(el('p',i.price.advice,'warn'),el('small',i.usageStatus));
+      const names={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte',gasM3:'Gas',waterM3:'Water',householdNoEvKwh:'Stroom exclusief auto'};
+      const fmt=n=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:1}).format(n);
+      for(const u of i.usage||[])ins.append(row((names[u.channel]||u.channel)+' · deze maand',fmt(u.current)+' vs '+fmt(u.previous)+' '+u.unit+' ('+(u.diffPct>0?'+':'')+fmt(u.diffPct)+'%) · '+u.comparedHours+'/'+u.elapsedHours+' uur'));
+      if(i.price.status==='ok')for(const [label,w] of [['Eerste 24 uur',i.price.first],['Volgende 24 uur',i.price.second]])ins.append(row(label,fmt(w.average)+' €/kWh · '+w.knownHours+'/'+w.hours+' uur bevestigd'));
+      const gt=i.gasTemperature;
+      if(gt?.status==='ok'){
+        ins.append(row('Gas bij deze buitentemperatuur',fmt(gt.actualM3)+' m³ gemeten · normaal ≈ '+fmt(gt.expectedM3)+' m³'),
+          el('p','Afgelopen 7 volledige dagen: '+fmt(Math.abs(gt.differencePct))+'% '+(gt.differencePct<0?'minder':gt.differencePct>0?'meer':'verschil')+' gas dan verwacht.'),
+          el('small',gt.basis+' Historie: '+gt.trainingDays+' dagen. Controlefout ≈ '+fmt(gt.validationMaeM3PerDay)+' m³/dag.'),...gt.limitations.map(n=>el('small',n)));
+      }else if(gt)ins.append(el('small','Gas en temperatuur: '+gt.reason));
+      const et=i.electricityTemperature;
+      if(et?.status==='ok'){
+        ins.append(row('Stroom zonder auto bij deze temperatuur',fmt(et.actualKwh)+' kWh gemeten · normaal ≈ '+fmt(et.expectedKwh)+' kWh'),
+          el('p','Afgelopen 7 volledige dagen: '+fmt(Math.abs(et.differencePct))+'% '+(et.differencePct<0?'minder':et.differencePct>0?'meer':'verschil')+' stroom dan verwacht.'),
+          el('small',et.basis+' Historie: '+et.trainingDays+' dagen. Controlefout ≈ '+fmt(et.validationMaeKwhPerDay)+' kWh/dag.'),...et.limitations.map(n=>el('small',n)));
+      }else if(et)ins.append(el('small','Stroom en temperatuur: '+et.reason));
+      ins.append(...i.notes.map(n=>el('small',n)));
+    }else ins.append(el('small','Nog geen advies beschikbaar.'));
     const ycs=el('section',null,'wide');ycs.append(el('h2','Vergelijking met vorig jaar'));const YC=d.yearComparison;
     if(!YC||!YC.comparison)ycs.append(el('p',YC&&(YC.errors||[]).length?'Niet beschikbaar: '+YC.errors.join('; '):'Wordt kort na de start berekend uit de statistieken.','muted'));
-    else{const fy=n=>n==null?'—':new Intl.NumberFormat('nl-NL',{maximumFractionDigits:1}).format(n),NM={gridImportKwh:'Stroom afname',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte (apart)',gasM3:'Gas'};
+    else{const fy=n=>n==null?'—':new Intl.NumberFormat('nl-NL',{maximumFractionDigits:1}).format(n),NM={gridImportKwh:'Stroom afname',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte (apart)',gasM3:'Gas',waterM3:'Water',householdNoEvKwh:'Stroom exclusief auto'};
       ycs.append(...(YC.advice||[]).map(a=>el('p',a.text+' ('+a.basis+')',a.severity==='watch'?'warn':'')),...((YC.advice||[]).length?[]:[el('small','Geen opvallend verschil met dezelfde periode vorig jaar, of nog te weinig vergelijkbare uren.')]));
       for(const [k,ch] of Object.entries(YC.comparison.channels)){ycs.append(det(NM[k]||k,...(ch.available?ch.periods.map(p=>p.status==='ok'?row(p.label+(p.partial?' (gedeeltelijk)':''),(p.partial?'gedeeltelijke som, ':'')+(p.diffValue>0?'+':'')+fy(p.diffValue)+' '+ch.unit+(p.diffPct==null?'':' ('+(p.diffPct>0?'+':'')+fy(p.diffPct)+'%)')+' · nu '+fy(p.currentValue)+' / vorig jaar '+fy(p.previousValue)+' · '+p.comparedHours+' van '+p.elapsedHours+' uur vergeleken',p.partial||Math.abs(p.diffPct||0)>=15?'warn':''):row(p.label,'onvoldoende gegevens: '+p.reason,'warn')):[el('small',ch.reason||'Niet beschikbaar.')])));}
       ycs.append(el('small','Water: '+YC.comparison.water.reason+'. Alleen uren die in beide periodes bekend zijn tellen mee; ontbrekende metingen blijven onbekend. Berekend '+when(YC.at)+'.'),el('small','Alleen advies: er wordt niets automatisch bediend.'));}
     const co=el('section');co.append(el('h2','Kostenprognose (bestaande Energy Agent)'));const mf=st?.latest?.monthForecast,c=st?.latest?.costs||{};
     co.append(row('Kosten deze maand',euro(c.knownMonthly??c.electricityMonth)),row('Prognose einde maand',mf&&ok(mf.monthlyForecast)?euro(mf.monthlyForecast):'nog niet beschikbaar'),...(Array.isArray(mf?.accuracy)&&mf.accuracy.length?mf.accuracy.slice(-3).reverse().map(e=>row('Prognose '+e.month,ok(e.actualEur)?euro(e.forecastEur)+' vs '+euro(e.actualEur):euro(e.forecastEur)+' · wacht op maandeinde')):[row('Eerdere prognoses','nog geen vastgelegd')]));
-    fill('t-prognose',pb,bs,ycs,co);priceChart($('chart2'),sn,'tip2',state.session);if(bu&&bu.status==='ok')budgetChart($('chart3'),bu);
+    fill('t-prognose',ins,pb,bs,ycs,co);priceChart($('chart2'),sn,'tip2',state.session);if(bu&&bu.status==='ok')budgetChart($('chart3'),bu);
     // ---- Leren
     const L=d.learning,lr=el('section');lr.append(el('h2','Voorspelkwaliteit'),row('Beoordeelde adviezen',String(L.evaluatedDecisions)),row('Gemiddelde afwijking',ok(L.meanAbsErrorEurKwh)?eur3(L.meanAbsErrorEurKwh)+' €/kWh':'—'),row('Gemiddelde bias',ok(L.meanBiasEurKwh)?eur3(L.meanBiasEurKwh)+' €/kWh':'—'),row('Binnen bandbreedte',ok(L.meanWithinBand)?Math.round(L.meanWithinBand*100)+'%':'—'),
       row('Backtest tegen eenvoudige baseline',L.backtest?(L.backtest.status==='ok'?L.backtest.verdict+' · '+L.backtest.folds+' dagen':nice(L.backtest.verdict||L.backtest.status)):'—'),el('small',L.note));

@@ -78,7 +78,7 @@ class BetaPredictive{
   // Vergelijking met vorig jaar (alleen lezen). Een fout laat de vorige uitkomst staan en wordt getoond; er wordt niets verzonnen.
   async refreshYearComparison(socket){
     try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{})});this.yearCmp=r;}
-    catch(error){this.yearCmp={...(this.yearCmp||{comparison:null,advice:[],inventory:[]}),errors:[String(error.message||error)],at:new Date(this.clock()).toISOString()};}
+    catch(error){this.yearCmp={...(this.yearCmp||{comparison:null,advice:[],inventory:[]}),errors:[String(error.message||error)],failed:true,at:this.yearCmp?.at||null};}
     return this.yearCmp;
   }
   // Voorrang: live uit de statistieken energiehuis:*; zo niet beschikbaar, dan de vaste app-optie; anders null.
@@ -144,7 +144,8 @@ class BetaPredictive{
     const s=this.last?.snap,st=this.state;
     const ev=st.outcomes.filter(o=>o.status==='evaluated');
     const mean=f=>ev.length?ev.reduce((x,o)=>x+o[f],0)/ev.length:null;
-    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,snapshot:s?JSON.parse(JSON.stringify(s)):null,
+    const insights=require('./energy-insights.cjs').buildInsights({prices:s?.prices,yearComparison:this.yearCmp,now:this.last?.now??this.clock()});
+    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,insights,yearComparison:this.yearCmp||null,snapshot:s?JSON.parse(JSON.stringify(s)):null,
       budget:this.budget||{status:'not_configured',reason:'nog niet berekend'},vehicleStatus:this.statusNow||{},management:this.management(),decisions:st.decisions.slice(-8).reverse().map(d=>({at:iso(d.decidedAt),outcome:d.outcome,reason:d.reason,latestSafeStart:d.latestSafeStart,recheckAt:d.recheckAt,expectedSavingEur:d.expectedSavingEur,pessimisticSavingEur:d.pessimisticSavingEur,bestKnownCostEur:d.bestKnownCostEur,evaluated:d.evaluated})),
       learning:{evaluatedDecisions:ev.length,meanAbsErrorEurKwh:mean('maeEurKwh'),meanBiasEurKwh:mean('biasEurKwh'),meanWithinBand:mean('withinBandShare'),backtest:st.backtest,
         note:ev.length?'Gebaseerd op echte, achteraf beoordeelde adviezen.':'Nog geen beoordeelde adviezen: er worden geen leerresultaten verzonnen.'},

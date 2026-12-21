@@ -3,7 +3,7 @@
 // Regels: uurverschillen komen uit cumulatieve statistieken; een uur is alleen bekend als het vorige uur ook een rij heeft (geen opvullen). Vergeleken wordt UUR VOOR UUR alleen daar waar BEIDE periodes bekend zijn,
 // dus nooit een volle periode tegen een gat. Onder 80% overlap: 'onvoldoende gegevens'. Vandaag en week zijn op weekdag uitgelijnd (364 dagen terug), maand en jaar-tot-nu op kalenderdatum.
 const {localParts,zonedToUtc}=require('../energy/time.cjs');
-const HOUR=3600e3,DAY=24*HOUR,MIN_COVERAGE=0.8,CHANNELS=Object.freeze({gridImportKwh:'kWh',gridExportKwh:'kWh',practiceImportKwh:'kWh',gasM3:'m³'});
+const HOUR=3600e3,DAY=24*HOUR,MIN_COVERAGE=0.8,CHANNELS=Object.freeze({gridImportKwh:'kWh',gridExportKwh:'kWh',practiceImportKwh:'kWh',gasM3:'m³',waterM3:'m³',householdNoEvKwh:'kWh'});
 const MIN_DEGREE_DAYS=0.5,MIN_BASE=Object.freeze({kWh:1,'m³':0.1}),ADVICE=Object.freeze({minPairHours:24,minPct:15,minAbs:{kWh:20,'m³':5}});
 const r3=x=>x===null?null:Math.round(x*1000)/1000,r1=x=>x===null?null:Math.round(x*10)/10;
 // lists: één cumulatieve reeks [{t,sum}] per statistiek-id, die samen één kanaal vormen (bv. tarief 1 + 2). Een uur is bekend als ELKE reeks dat uur en het uur ervoor heeft; een dalende teller telt niet.
@@ -69,9 +69,10 @@ function comparePeriod(map,per,now,temp){
 }
 // channels: {kanaal:Map(uur→verbruik)}; temperature: {current?:Map} (uurgemiddelden buiten, ook vorig jaar als beschikbaar: één kaart voor alle uren).
 function compareYears({now,channels={},temperature=null}){
-  const out={schema:'year-comparison/1',asOf:new Date(now).toISOString(),channels:{},water:{status:'not_imported',reason:'water is bewust niet geïmporteerd; eerst eigenaar-GO nodig'},notes:[
-    'Alleen uren die in BEIDE periodes bekend zijn worden vergeleken; ontbrekende metingen blijven onbekend.','Praktijkruimte is een apart kanaal en zit niet in het stroomverbruik van het huis.','Vandaag en week zijn op weekdag uitgelijnd (364 dagen terug); maand en jaar op kalenderdatum.']};
+  const out={schema:'year-comparison/1',asOf:new Date(now).toISOString(),channels:{},water:channels.waterM3?.size?{status:'available',reason:'water uit geconfigureerde statistieken'}:{status:'not_imported',reason:'geen bruikbare waterstatistieken gekoppeld'},notes:[
+    'Alleen uren die in BEIDE periodes bekend zijn worden vergeleken; ontbrekende metingen blijven onbekend.','Praktijkruimte is een apart kanaal. Stroom exclusief auto omvat alle verbruik achter de P1-meter.','Vandaag en week zijn op weekdag uitgelijnd (364 dagen terug); maand en jaar op kalenderdatum.']};
   for(const [name,unit] of Object.entries(CHANNELS)){
+    if((name==='waterM3'||name==='householdNoEvKwh')&&!channels[name])continue;
     const map=channels[name];
     if(!map||!map.size){out.channels[name]={unit,available:false,reason:'geen verbruiksgegevens beschikbaar',periods:[]};continue;}
     const periods=PERIODS.map(per=>{
@@ -103,7 +104,7 @@ function yearAdvice(cmp){
     for(const p of ch.periods){
       if(p.status!=='ok'||p.diffPct===null||p.pairHours<ADVICE.minPairHours)continue;
       if(Math.abs(p.diffPct)<ADVICE.minPct||Math.abs(p.diffValue)<ADVICE.minAbs[ch.unit])continue;
-      const what={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte',gasM3:'Gas'}[name],up=p.diffValue>0;
+      const what={gridImportKwh:'Netafname (inclusief auto)',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte',gasM3:'Gas',waterM3:'Water',householdNoEvKwh:'Stroom exclusief auto'}[name],up=p.diffValue>0;
       const w=p.weather&&p.weather.status==='ok'?` Gecorrigeerd voor de buitentemperatuur: ${p.weather.adjustedDiffPct>0?'+':''}${String(p.weather.adjustedDiffPct).replace('.',',')}%.`:(name==='gasM3'?' Niet gecorrigeerd voor de buitentemperatuur (vorig jaar onbekend), dus een koudere periode kan het verschil verklaren.':'');
       notes.push({channel:name,period:p.period,severity:name==='gasM3'||name==='gridImportKwh'?(up?'watch':'info'):'info',
         text:`${what} ${p.label}: ${up?'+':'−'}${String(Math.abs(p.diffValue)).replace('.',',')} ${ch.unit} (${p.diffPct>0?'+':'−'}${String(Math.abs(p.diffPct)).replace('.',',')}%) ten opzichte van dezelfde uren vorig jaar${p.partial?` (gedeeltelijke som: ${p.comparedHours} van ${p.elapsedHours} uur vergeleken)`:` (${p.comparedHours} van ${p.elapsedHours} uur vergeleken)`}.${w}`,

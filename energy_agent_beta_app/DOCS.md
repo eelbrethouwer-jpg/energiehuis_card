@@ -43,3 +43,25 @@ Alleen in `/data` van deze app: `beta-agent-state.json`, `beta-agent-state.histo
 Stop en verwijder de Beta-app (of verwijder de repository-regel). De productie-app, de HACS-kaart, automatiseringen en entiteiten zijn niet gewijzigd; de Beta schrijft geen bestanden buiten haar eigen `/data`.
 
 **Vergelijking met vorig jaar (sinds 0.5.0-beta.7):** op het tabblad Prognose vergelijkt de Beta vandaag, deze week, deze maand en het jaar tot nu met dezelfde periode vorig jaar, per kanaal (stroom, teruglevering, praktijkruimte apart, gas). Alleen uren die in beide periodes bekend zijn tellen mee; onder 80% overlap staat er onvoldoende gegevens en bij een gedeeltelijke dekking staat het aantal vergeleken uren erbij. Vandaag en week zijn op weekdag uitgelijnd. De gascorrectie voor de buitentemperatuur werkt alleen als de temperatuur ook van vorig jaar bekend is; anders staat er dat niet is gecorrigeerd. Het blijft advies: er wordt niets bediend.
+
+## Persoonlijk energieadvies — ontwikkelkandidaat
+
+De prognosepagina combineert de bestaande jaarvergelijking met een prijsrichting voor twee opeenvolgende vensters van 24 uur. Bekende tarieven gaan voor. Een richting verschijnt alleen bij voldoende dekking en gescheiden indicatieve bandbreedtes. De bestaande prijsverwachting gebruikt in deze kandidaat het eigen historische prijsprofiel. Een live weersverwachting is nog niet aangesloten.
+
+De gasvergelijking schat het normale verbruik bij de werkelijk gemeten buitentemperatuur. Het model gebruikt eerdere volledige dagen, een basisverbruik en graaddagen met 18 °C als referentie. De laatste zeven volledige dagen worden buiten de training gehouden. De controle gebruikt een apart historisch deel. Bij onvoldoende historie, een zwak verband of temperaturen buiten het historische bereik wordt geen vergelijking getoond. Bewoning, warm water en thermostaatinstellingen kunnen verschillen verklaren.
+
+Voor water kan optioneel `water_sources_json` worden ingevuld met de werkelijke statistiek-ID’s, bijvoorbeeld `{"history":["energiehuis:water"],"live":["sensor.watermeter_totaal"]}`. Dit zijn voorbeeldnamen. Controleer de ID’s in de eigen installatie. Alleen statistieken met eenheid m³ worden gebruikt. Zonder gekoppelde bron blijft water onbekend. Deze functie leest bestaande statistieken en importeert geen CSV in Home Assistant.
+
+Alle adviezen zijn alleen-lezen. Er worden geen apparaten aangestuurd.
+
+### Stroom bij buitentemperatuur, zonder auto
+
+De kandidaat berekent per uur het totale verbruik achter de P1-meter als netafname min teruglevering plus AC-zonneproductie. Daar gaat de gemeten AC-laadenergie van de auto vanaf. Praktijkruimte en badkamer blijven inbegrepen als ze achter dezelfde P1-meter zitten. Losse praktijkmetingen worden niet nogmaals opgeteld.
+
+Koppel alleen gecontroleerde cumulatieve kWh-statistieken via `electricity_sources_json`. Voorbeeld met plaatsaanduidingen die je moet vervangen:
+
+```json
+{"behindP1":true,"solar":{"history":[],"live":["sensor.gecontroleerde_pv_ac_kwh"]},"ev":{"history":[],"live":["sensor.gecontroleerde_alfen_kwh"]}}
+```
+
+Zet `behindP1` alleen aan als beide meters dezelfde aansluiting omvatten. Historische ID’s kunnen apart worden opgegeven. Uren met ontbrekende bronnen of onmogelijke energiebalansen worden overgeslagen. De temperatuurvergelijking gebruikt het totale verbruik zonder auto en dezelfde controles als het gasmodel. Zonder voldoende historie verschijnt geen temperatuuradvies.
