@@ -28,7 +28,7 @@ const config=validateConfig({homeAssistantUrl:options.home_assistant_url||'http:
   simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},entities,vehicle,
   charging:{enabled:optional(options.charging_max_kw)!==null,maxChargeKw:optional(options.charging_max_kw),departureTime:options.departure_time||'07:00',exportValueEurKwh:optional(options.export_value_eur_kwh)},
   predictive:{importHistory:options.import_history!==false,manualNeededKwh:optional(options.manual_needed_kwh),targetPct:optional(options.target_pct),definitionsProven:options.definitions_proven===true,fieldsFromVehicleReport:options.fields_from_vehicle_report===true,intervalMinutes:optional(options.predictive_interval_minutes)||5,priceMaxAgeMinutes:optional(options.price_max_age_minutes)||120},
-  historicalUsage,
+  historicalUsage,publishYearSnapshot:options.publish_year_snapshot===true,
   budget:{annualBudgetEur:annual,startMonth,contractStart,userProfile:profile,userActuals,advancesByMonth:advances,advanceMonthlyEur:optional(options.advance_monthly_eur)},
   historyBackfillDays:options.history_backfill_days??28,historyRetentionDays:400,approvalsUi:false});
 const file=path.join(dataDir,'beta-runtime-config.json');
