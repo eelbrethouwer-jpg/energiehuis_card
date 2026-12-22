@@ -8,6 +8,7 @@ const approvalEngine=require('./core/approvals.cjs');
 const {Scheduler}=require('./core/scheduler.cjs');
 const {PROVIDERS,summarize}=require('./core/ai-provider.cjs');
 const {ToolRegistry}=require('./core/policy.cjs');
+const {dateKey}=require('./energy/time.cjs');
 
 const DEFAULTS = Object.freeze({intervalMinutes:15,sensorMaxAgeMinutes:30,statusPort:8765,monthlyTargetEur:200,fixedMonthlyEur:0,fixedCostsIncludedInSensors:false,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false},
   charging:{enabled:false,departureTime:'07:00',sessionKwh:[30,40],maxChargeKw:null,efficiency:0.9,exportValueEurKwh:null},
@@ -64,6 +65,42 @@ function reading(states,id,now,maxAgeMs){
   if(!Number.isFinite(stamp)||stamp>now+60000||now-stamp>maxAgeMs)return {quality:'stale',value:null,entityId:id,lastSeen:Number.isFinite(stamp)?new Date(stamp).toISOString():null};
   return {quality:'measured',value,entityId:id,unit:s.attributes?.unit_of_measurement||null,measuredAt:new Date(stamp).toISOString()};
 }
+// Limiet per soort bron. sensorMaxAgeMinutes blijft gelden voor alle overige bronnen.
+const PRICE_MAX_AGE_MS=120*60000,DAY_MS=24*3600000;
+const sameDaySource=key=>key==='gasToday'||key.startsWith('electricityCost');
+const changedAt=s=>Date.parse(s.last_changed||s.last_updated||s.last_reported||'');
+// Een teller geldt zolang de laatste wijziging van vandaag is (Nederlandse tijd). last_reported telt hier niet:
+// Home Assistant kan de stand van gisteren na middernacht opnieuw melden. Alleen bij 0 telt ook last_updated,
+// want een nulstelling van 0 naar 0 wijzigt last_changed niet.
+function counterReading(states,id,now){
+  const r=reading(states,id,now,Infinity);
+  if(r.quality!=='measured')return r;
+  const s=states[id],changed=r.value===0?Date.parse(s.last_updated||s.last_changed||''):changedAt(s);
+  if(!Number.isFinite(changed)||changed>now+60000||now-changed>DAY_MS||dateKey(changed)!==dateKey(now))return {quality:'stale',value:null,entityId:id,lastSeen:Number.isFinite(changed)?new Date(changed).toISOString():null};
+  return r;
+}
+// Een laadpaal is alleen aantoonbaar bereikbaar als dezelfde Alfen (zelfde naamdeel tot en met 'alfen_') recent een
+// spanning, netfrequentie of temperatuur meldt. Tellers, kosten en andere afgeleide sensoren zijn geen bewijs.
+// Is een van die metingen nu niet beschikbaar, dan is het bewijs tegenstrijdig en telt het niet.
+function chargerReachable(states,id,now,maxAgeMs){
+  const device=/^sensor\.((?:[a-z0-9]+_)*?alfen_)/.exec(id)?.[1];
+  if(!device)return false;
+  const proof=Object.entries(states).filter(([key,s])=>key!==id&&key.startsWith('sensor.'+device)&&['v','hz','°c'].includes(String(s?.attributes?.unit_of_measurement||'').toLowerCase())&&s.attributes.restored!==true);
+  if(proof.some(([,s])=>s.state==='unavailable'))return false;
+  return proof.some(([key])=>reading(states,key,now,maxAgeMs).quality==='measured');
+}
+function sourceReading(states,key,id,now,maxAgeMs){
+  let r;
+  if(sameDaySource(key))r=counterReading(states,id,now);
+  else r=reading(states,id,now,key==='price'?Math.max(PRICE_MAX_AGE_MS,maxAgeMs):maxAgeMs);
+  if(key==='charger'&&r.quality==='stale'){
+    const idle=reading(states,id,now,Infinity);
+    if(idle.quality==='measured'&&idle.value===0&&chargerReachable(states,id,now,maxAgeMs))r=idle;
+  }
+  // Oud maar geldig: het moment van de laatste wijziging blijft zichtbaar.
+  if(r.quality==='measured'){const changed=changedAt(states[id]);if(now-changed>maxAgeMs)r.lastChanged=new Date(changed).toISOString();}
+  return r;
+}
 function powerWatts(r){
   if(r?.value===null||r?.value===undefined)return null;
   const unit=String(r.unit||'W').toLowerCase();
@@ -71,7 +108,7 @@ function powerWatts(r){
 }
 function analyze(states,config,now=Date.now()){
   const maxAge=config.sensorMaxAgeMinutes*60000, r={};
-  for(const [key,id] of Object.entries(config.entities))r[key]=reading(states,id,now,maxAge);
+  for(const [key,id] of Object.entries(config.entities))r[key]=sourceReading(states,key,id,now,maxAge);
   const net=powerWatts(r.net), solar=powerWatts(r.solar), charger=powerWatts(r.charger), practice=powerWatts(r.practice), house=powerWatts(r.house);
   const imports=net===null?null:Math.max(0,net), exports=net===null?null:Math.max(0,-net);
   // The house template may include practice usage. Only derive a separated house when the submeter is configured and fresh.

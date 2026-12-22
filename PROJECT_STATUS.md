@@ -1,5 +1,13 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent · geldigheid per soort bron (issue #129) · concept-PR, niet gemerged
+
+- **Basis:** `main` `2d7f1c0333967498d769ee2c486f441494b14cbe`; branch `claude/cockpit-issue-129`.
+- **Gebouwd:** eigen limiet voor prijs, dagtellers en stilstaande laadpaal; onbewezen bereikbaarheid blijft onbekend. Standaard voor `gasToday` is `sensor.gas_vandaag`; eigen app-opties blijven staan. HACS-kaart en versienummers ongewijzigd.
+- **Automatisch getest:** aantallen en commit staan in de PR.
+- **Praktisch getest:** niet op een echte Home Assistant.
+- **Gepubliceerd:** niets.
+
 ## Energy Agent · inzichten en laadadvies · release 1.47.0 voorbereid
 
 - Functies gemerged via PR #121, merge `75b8b1b15b19a360bff5f7382038b9cd910ea540`.

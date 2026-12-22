@@ -22,6 +22,18 @@ De tab onderscheidt gemeten stroomkosten, een mogelijk **gesimuleerd** voordeel 
 
 De agent controleert sensorleeftijd en kwaliteit, toont expliciet ontbrekende of verouderde bronnen, herkent dure netafname en mogelijke onbenutte zonnestroom. Een gescheiden woningwaarde wordt alleen berekend als net, PV, laadpaal én praktijkmeter vers zijn. Zonder praktijkmeter blijft `house` onbekend en staat de bestaande huistemplate apart als `houseTemplate`. Kosten zijn gemeten Home Assistant waarden; het maandtotaal is alleen compleet als ook een gasmaandbedrag is geconfigureerd en beschikbaar. Na vier kalenderdagen met beide kostenbronnen volgt een **indicatieve** lineaire maandraming met een brede onzekerheidsmarge. Dit is geen getraind voorspellingsmodel.
 
+Hoe oud een waarde mag zijn, verschilt per bron:
+
+| Bron | Geldig |
+| --- | --- |
+| Net, zon, huis, praktijk en overige | `sensorMaxAgeMinutes` (standaard 30 minuten) |
+| Stroomprijs | 120 minuten, of langer als `sensorMaxAgeMinutes` hoger staat |
+| `gasToday`, `electricityCost*` | zolang de laatste wijziging van vandaag is (Nederlandse tijd), hooguit 24 uur |
+| Laadpaal op 0 W | zolang dezelfde Alfen recent (`sensorMaxAgeMinutes`) een spanning, netfrequentie of temperatuur meldt |
+| Laadpaal boven 0 W | `sensorMaxAgeMinutes` |
+
+De bereikbaarheid wordt herkend aan sensoren met hetzelfde naambegin, bijvoorbeeld `sensor.alfen_…`. Zonder zo'n recente meting blijft een stille laadpaal `stale`; hij wordt nooit als 0 W aangenomen. Een oude maar geldige waarde toont het moment van de laatste wijziging (`lastChanged`).
+
 De optionele zuivere laadsimulatie (`chargingAdvice: true` met `chargingScenario`) vergelijkt directe, goedkoopste, zonnestroom-, gecombineerde en bestaande planning onder dezelfde kwartier- of uurslots. De scenario-invoer moet expliciet `now`, `departAt`, `neededKwh`, `maxChargeKw`, `efficiency`, `exportOpportunityEurKwh` en slots met `start`, `durationMinutes`, `priceEurKwh`, `solarKw`, `availableKw` bevatten. Zonder betrouwbare invoer verschijnt geen planning. `existingScheduleStarts` is optioneel. Dit zijn **scenario’s**, geen gemeten besparingen of laadopdrachten. De bestaande load balancing blijft leidend.
 
 ## Versie 0.2: geheugen, patronen, laadplanning en beoordeling
