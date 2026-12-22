@@ -1,5 +1,11 @@
 # PROJECT_STATUS — Energiehuis
 
+## 19 december 2026 — thermisch praktijkadvies voorbereid
+
+- Zuivere adviesfunctie met expliciete comfortband, geldigheidsduur en onbekende sensorstatus. Geen HA-koppeling of apparaatbediening.
+- Lokale synthetische tests 2/2; volledige regressie en browser niet uitgevoerd. Claude Code-review ontbreekt.
+
+
 ## Energy Agent · inzichten en laadadvies · release 1.47.0 voorbereid
 
 - Functies gemerged via PR #121, merge `75b8b1b15b19a360bff5f7382038b9cd910ea540`.
