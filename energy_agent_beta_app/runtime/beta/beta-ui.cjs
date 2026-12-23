@@ -156,7 +156,7 @@ function client(){
     const sv=st?.savings||{},cmp=sv.comparison||null,bsv=el('section');bsv.append(el('h2','Besparingen'),row('Voorspeld tegenover gemeten',cmp?cmp.conclusion:'niet vast te stellen',cmp?.status==='supported'?'':'grey'),
       ...(cmp?.sessions?[row('Voorspelde besparing',euro(cmp.predictedSavingEur)+' over '+cmp.sessions+' sessie(s)'),row('Gemeten besparing',euro(cmp.measuredSavingEur)),row('Werkelijke kosten',euro(cmp.actualCostEur)),row('Referentie: direct laden',euro(cmp.referenceCostEur))]:[]),row('Geschat achteraf',euro(sv.estimatedRealisedEur)+(sv.estimatedCount?' over '+sv.estimatedCount+' sessie(s)':'')),row('Kans volgens laatste plan',euro(sv.latestSimulatedOpportunityEur)+' (simulatie)'),
       ...(Object.keys(cmp?.excluded||{}).length?[el('small','Niet meegeteld in de vergelijking: '+Object.entries(cmp.excluded).map(([reason,count])=>count+'× '+reason).join(', ')+'.')]:[]),...(cmp?[el('small',cmp.note)]:[]),
-      el('small','Een schatting op uurmetingen is geen bewezen besparing. In de vergelijking tellen alleen gevolgde, achteraf beoordeelde sessies.'));
+      el('small','Een schatting op kwartiermetingen is geen bewezen besparing. In de vergelijking tellen alleen gevolgde, achteraf beoordeelde sessies.'));
     const ad=el('section',null,'wide');ad.append(el('h2','Eerdere adviezen'),el('ul',null));
     const ul=ad.lastChild;(d.decisions.length?d.decisions:[null]).forEach(x=>{const li=el('li');if(!x)li.append(el('span','Nog geen vastgelegde adviezen.','muted'));else li.append(el('b',when(x.at)+' · '+((OUT[x.outcome]||[x.outcome])[0])),el('small',nice(x.reason)),el('small',x.evaluated?'achteraf beoordeeld':'nog niet beoordeeld'));ul.append(li);});
     fill('t-leren',lr,bsv,ad);

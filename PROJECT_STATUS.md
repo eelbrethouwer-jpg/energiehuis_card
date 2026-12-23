@@ -4,6 +4,7 @@
 
 - **Basis:** `main` `2d7f1c0`; branch `claude/cockpit-10`. Niet gemerged of gepubliceerd, geen nieuw versienummer.
 - **Gebouwd:** voorspelde besparing per laadsessie naast de gemeten uitkomst en een referentie (direct laden), op de Agent-pagina en in de Beta. Alleen-lezen; HACS-kaart ongewijzigd.
+- **Review:** Codex gaf NO-GO op `d86c55a`. Hersteld in dezelfde PR: kosten en referentie per kwartier, één laadplan voor voorspelling en opvolging, strengere datavolledigheid. Wacht op herreview.
 - **Praktisch getest:** nog niet op een echte Home Assistant. Testresultaten staan in de PR.
 
 ## Energy Agent · inzichten en laadadvies · release 1.47.0 voorbereid

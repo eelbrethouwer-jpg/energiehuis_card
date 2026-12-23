@@ -8,7 +8,7 @@ const {adviceFrom,savingsSummary}=require('../agent/intelligence.cjs');
 
 const now=Date.parse('2026-12-12T06:00:00Z'),iso=t=>new Date(t).toISOString();
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
-const outcome=(extra={})=>({followed:'yes',chargedKwh:33,actualCostEur:4,directCostEur:7,estimatedDifferenceEur:3,predictedSavingEur:3.5,predictedInputKwh:33,predictedSolarKwh:0,...extra});
+const outcome=(extra={})=>({followed:'yes',method:'quarter_power_x_quarter_price',chargedKwh:33,actualCostEur:4,directCostEur:7,estimatedDifferenceEur:3,predictedSavingEur:3.5,predictedInputKwh:33,predictedSolarKwh:0,...extra});
 const five=values=>values.map(v=>outcome({estimatedDifferenceEur:v}));
 // Acht uur historie: vier dure uren, twee goedkope uren met 7 kW, twee dure uren. Gemeten 14 kWh, direct 5,60, werkelijk 1,40.
 function measured(){
@@ -26,7 +26,7 @@ test('laadplan legt laadenergie en zonnedeel vooraf vast',()=>{
 test('uitkomst bewaart de voorspelling van de best passende sessie en de gemeten referentie',()=>{
   const decisions=[plan('groot',40,44,9),plan('klein',13,14.4,4),plan('later',13,14,99,{createdAt:iso(now-7*HOUR)})];
   const before=JSON.stringify(decisions),[o]=evaluateDue(decisions,[],measured(),now+HOUR);
-  assert.equal(o.id,'groot');assert.equal(o.followed,'yes');
+  assert.equal(o.id,'klein');assert.equal(o.followed,'yes');
   assert.equal(o.predictedSavingEur,4);assert.equal(o.predictedInputKwh,14.4);assert.equal(o.predictedSolarKwh,0);
   assert.equal(JSON.stringify(decisions),before);
   const c=savingsSummary(decisions,[o]).comparison;
@@ -48,7 +48,7 @@ test('niet-vergelijkbare sessies tellen niet mee en worden met reden gemeld',()=
   const c=compareSavings([outcome(),{followed:'unknown'},{followed:'not_charged',chargedKwh:0},outcome({followed:'partly'}),outcome({followed:'no'}),
     outcome({estimatedDifferenceEur:undefined}),outcome({predictedSolarKwh:10}),outcome({predictedSolarKwh:null}),outcome({chargedKwh:10})]);
   assert.equal(c.sessions,1);near(c.measuredSavingEur,3);
-  assert.deepEqual(c.excluded,{'te weinig metingen van de laadpaal':1,'niet geladen':1,'plan niet of deels gevolgd':2,'gemeten prijzen onvolledig':1,'plan rekende met zonnestroom':1,'geen voorspelling vastgelegd':1,'andere hoeveelheid geladen dan gepland':1});
+  assert.deepEqual(c.excluded,{'te weinig metingen van de laadpaal':1,'niet geladen':1,'plan niet of deels gevolgd':2,'metingen of kwartierprijzen onvolledig':1,'plan rekende met zonnestroom':1,'geen voorspelling vastgelegd':1,'andere hoeveelheid geladen dan gepland':1});
 });
 test('conclusie volgt de metingen, niet de voorspelling',()=>{
   assert.equal(compareSavings(five([3,3,3,3])).status,'insufficient_data');
@@ -62,4 +62,68 @@ test('verliezen tellen mee en er is nooit een bewezen besparing',()=>{
   near(s.comparison.measuredSavingEur,10);
   assert.equal(s.verifiedSavingEur,null);assert.equal(s.verifiedCount,0);
   assert.match(s.comparison.note,/berekend, niet gemeten/);
+});
+
+// ---- Regressies uit de Codex-review van d86c55a
+const Q=900000;
+function quarters(from,to,power,price){const h=new History(null);for(let t=from;t<to;t+=Q){const w=power(t),p=price(t);if(w!==null)h.setQuarter('charger',t,w);if(p!==null)h.setQuarter('price',t,p);}return h;}
+const T=h=>Date.parse(`2026-12-12T${h}:00Z`);
+const planOf=(id,from,to,start,end,kwh,saving)=>({id,kind:'charge_plan',createdAt:iso(from),departAt:iso(to),kwh,inputKwh:kwh,solarKwh:0,estimatedSavingEur:saving,blocks:[{start:iso(start),end:iso(end)}]});
+
+test('P1-01 wisselende kwartierprijzen: vijf sessies van 1,75 kWh tegen € 0,40 besparen niets',()=>{
+  const outcomes=[0,1,2,3,4].map(day=>{
+    const from=T('02:00')+day*24*HOUR,to=from+HOUR;
+    const h=quarters(from,to,t=>t===from?7000:0,t=>t===from?0.40:0.10);
+    return evaluateDue([planOf('d'+day,from,to,from,from+Q,1.75,0)],[],h,to)[0];
+  });
+  const s=savingsSummary([],outcomes),c=s.comparison;
+  assert.equal(c.sessions,5);near(c.actualCostEur,3.5);near(c.referenceCostEur,3.5);near(c.measuredSavingEur,0);near(s.estimatedRealisedEur,0);
+  assert.equal(c.status,'not_supported');
+});
+test('P1-02 voorspelling, laadblokken en opvolging komen uit hetzelfde plan',()=>{
+  const from=T('02:00'),to=T('06:00');
+  const h=quarters(from,to,t=>t>=T('03:00')&&t<T('04:00')?7000:0,()=>0.25);
+  const A=planOf('A',from,to,T('03:00'),T('05:00'),14,2),B=planOf('B',from,to,T('04:00'),T('05:00'),7,1);
+  for(const list of [[A,B],[B,A]]){
+    const [o]=evaluateDue(list,[],h,to);
+    // De omvang past bij B, maar er is niet in het blok van B geladen: B is niet gevolgd en telt niet mee.
+    assert.equal(o.id,'B');assert.equal(o.predictedSavingEur,1);assert.equal(o.shareInAdvice,0);assert.equal(o.followed,'no');
+    assert.equal(compareSavings([o]).sessions,0);
+  }
+  // Een goedgekeurd plan blijft het beoordeelde plan, met de eigen voorspelling.
+  const [a]=evaluateDue([A,B],[],h,to,[{id:'A',choice:'approved'}]);
+  assert.equal(a.id,'A');assert.equal(a.followed,'yes');assert.equal(a.predictedSavingEur,2);assert.equal(a.predictedInputKwh,14);
+  assert.deepEqual(compareSavings([a]).excluded,{'andere hoeveelheid geladen dan gepland':1});
+});
+test('referentie volgt de kwartierprijzen vanaf het advies, ook met een gedeeltelijk eerste kwartier',()=>{
+  const from=T('02:05'),to=T('04:00');
+  // 7 kW van 03:00 tot 03:30 = 3,5 kWh. Direct: 10 min x 0,40, 15 min x 0,20, 5 min x 0,60.
+  const price=t=>t<T('02:15')?0.40:t<T('02:30')?0.20:t<T('03:00')?0.60:0.10;
+  const h=quarters(T('02:00'),to,t=>t>=T('03:00')&&t<T('03:30')?7000:0,price);
+  const [o]=evaluateDue([planOf('p',from,to,T('03:00'),T('03:30'),3.5,1)],[],h,to);
+  near(o.chargedKwh,3.5);near(o.actualCostEur,0.35);near(o.directCostEur,7*(10*0.40+15*0.20+5*0.60)/60);
+});
+test('een ontbrekend kwartier geeft geen bedrag en nooit een zekere uitkomst',()=>{
+  const from=T('02:00'),to=T('06:00'),p=planOf('p',from,to,T('03:00'),T('04:00'),7,1);
+  const load=t=>t>=T('03:00')&&t<T('04:00')?7000:0,run=(power,price)=>evaluateDue([p],[],quarters(from,to,power,price),to)[0];
+  assert.equal(run(load,()=>0.2).dataComplete,true);
+  const gap=run(t=>t===T('03:15')?null:load(t),()=>0.2);
+  assert.equal(gap.dataComplete,false);assert.equal(gap.actualCostEur,undefined);assert.equal(gap.estimatedDifferenceEur,undefined);
+  assert.equal(run(t=>t===T('03:15')?null:0,()=>0.2).followed,'unknown');
+  assert.equal(run(()=>0,()=>0.2).followed,'not_charged');
+  // Prijs weg tijdens laden: geen bedrag. Prijs weg aan het begin: geen referentie. Prijs weg buiten beide: geen probleem.
+  assert.equal(run(load,t=>t===T('03:15')?null:0.2).actualCostEur,undefined);
+  assert.equal(run(load,t=>t===T('02:15')?null:0.2).directCostEur,undefined);
+  near(run(load,t=>t===T('05:00')?null:0.2).estimatedDifferenceEur,0);
+});
+test('uurgemiddelde uit statistieken en onaannemelijke prijzen gelden niet als kwartierprijs',()=>{
+  const from=T('02:00'),to=T('04:00'),p=planOf('p',from,to,T('02:00'),T('03:00'),7,0);
+  const h=quarters(from,to,t=>t<T('03:00')?7000:0,()=>null);
+  for(let t=from;t<to;t+=Q)h.setQuarter('price',t,0.2,{origin:'statistiek'});
+  assert.equal(evaluateDue([p],[],h,to)[0].actualCostEur,undefined);
+  assert.equal(evaluateDue([p],[],quarters(from,to,t=>t<T('03:00')?7000:0,()=>2500000),to)[0].actualCostEur,undefined);
+});
+test('oude uitkomsten op uurgemiddelden tellen nergens meer mee',()=>{
+  const s=savingsSummary([],[outcome({method:'hourly_power_x_hourly_price'})]);
+  assert.equal(s.estimatedRealisedEur,null);assert.equal(s.comparison.sessions,0);
 });

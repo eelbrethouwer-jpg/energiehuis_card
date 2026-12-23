@@ -1,6 +1,6 @@
 'use strict';
 const crypto=require('node:crypto');
-const {compareSavings}=require('./energy/evaluation.cjs');
+const {compareSavings,hasAmounts}=require('./energy/evaluation.cjs');
 
 function adviceFrom(result,config){
   const items=[];
@@ -42,7 +42,7 @@ function adviceFrom(result,config){
 }
 function savingsSummary(decisions,outcomes=[]){
   const charge=(decisions||[]).filter(x=>(x.kind==='charge_advice'||x.kind==='charge_plan')&&!x.supersededBy&&x.savingBasis==='simulation'&&Number.isFinite(x.estimatedSavingEur));
-  const measured=outcomes.filter(o=>Number.isFinite(o.estimatedDifferenceEur));
+  const measured=outcomes.filter(hasAmounts);
   const followed=outcomes.filter(o=>o.followed==='yes'||o.followed==='partly').length;
   const last=charge.at(-1)||null;
   return {estimatedRealisedEur:measured.length?measured.reduce((s,o)=>s+o.estimatedDifferenceEur,0):null,estimatedCount:measured.length,followedCount:followed,latestSimulatedOpportunityEur:last?.estimatedSavingEur??null,latestAdviceId:last?.id??null,verifiedSavingEur:null,verifiedCount:0,outcomesRecorded:outcomes.length,comparison:compareSavings(outcomes),explanation:'Een advies is geen bewezen besparing. Zonder gemeten uitkomst en betrouwbare vergelijking blijft gerealiseerde besparing onbekend.'};
