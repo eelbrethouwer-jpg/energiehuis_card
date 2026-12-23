@@ -2,18 +2,18 @@
 
 ## Energy Agent · besparing aantonen · cockpitopdracht 10 · gemerged (#143)
 
-- **Basis:** `main` `2d7f1c0`; branch `claude/cockpit-10`; gemerged als `0d049b1`. Nog niet uitgebracht, geen nieuw versienummer.
+- **Basis:** `main` `2d7f1c0`; branch `claude/cockpit-10`; gemerged als `0d049b1`. Opgenomen in Energy Agent Beta 0.5.0-beta.9; de gewone app blijft 0.4.0.
 - **Gebouwd:** voorspelde besparing per laadsessie naast de gemeten uitkomst en een referentie (direct laden), op de Agent-pagina en in de Beta. Alleen-lezen; HACS-kaart ongewijzigd.
 - **Review:** Codex gaf NO-GO op `d86c55a`. Hersteld in dezelfde PR: kosten en referentie per kwartier, één laadplan voor voorspelling en opvolging, strengere datavolledigheid. Codex bevestigde P1-01 en P1-02 op `7881ea8`; P1-03 (opvolging naar werkelijke overlapduur) is bevestigd op `a737472`. P1-04 (doorgetrokken recorderwaarden telden als gemeten) is hersteld en met GO bevestigd op `340afaa`.
 - **Praktisch getest:** nog niet op een echte Home Assistant. Testresultaten staan in de PR.
 
-## Energy Agent · geldigheid per soort bron (issue #129) · concept-PR, niet gemerged
+## Energy Agent · geldigheid per soort bron (issue #129) · gemerged (#142)
 
 - **Basis:** `main` `2d7f1c0333967498d769ee2c486f441494b14cbe`; branch `claude/cockpit-issue-129`.
 - **Gebouwd:** eigen limiet voor prijs, dagtellers en stilstaande laadpaal; onbewezen bereikbaarheid blijft onbekend. Standaard voor `gasToday` is `sensor.gas_vandaag`; eigen app-opties blijven staan. HACS-kaart en versienummers ongewijzigd.
 - **Automatisch getest:** aantallen en commit staan in de PR.
 - **Praktisch getest:** niet op een echte Home Assistant.
-- **Gepubliceerd:** niets.
+- **Gepubliceerd:** opgenomen in Energy Agent Beta 0.5.0-beta.9; de gewone app blijft 0.4.0.
 
 ## Energy Agent · inzichten en laadadvies · release 1.47.0 voorbereid
 
