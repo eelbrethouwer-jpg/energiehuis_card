@@ -15,7 +15,7 @@ const {summarize:summarizeUsage,usageProfile}=require('./historical-usage.cjs');
 const {readYearComparison}=require('./year-statistics.cjs');
 const {readUsageStatistics}=require('./usage-statistics.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
-const VERSION='0.5.0-beta.9';
+const VERSION='0.5.0-beta.10';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,imports:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;

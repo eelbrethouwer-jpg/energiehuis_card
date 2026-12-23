@@ -37,7 +37,7 @@ De bestaande productie-app rekent ongewijzigd met een maanddoel; die logica is b
 - **Leren**: adviezen worden vastgelegd op het beslismoment en later vergeleken met de werkelijke uurprijzen. Zonder genoeg testdagen staat er "geen leerresultaat".
 - **Voorspeld tegenover gemeten (sinds 0.5.0-beta.9):** na elke vertrektijd vergelijkt de agent de vooraf voorspelde besparing met de gemeten uitkomst. De referentie is dezelfde kWh direct laden vanaf het moment van het advies, tegen de gemeten kwartierprijzen. Het referentievermogen is het hoogste laadvermogen dat tussen advies en vertrek in een kwartier is gemeten; dat wordt constant gehouden. Het is dus niet het ingestelde maximum, en één korte piek maakt de referentie sneller klaar.
 
-  Een sessie telt alleen mee als aan alles is voldaan; de rest staat er met reden bij:
+  Een sessie telt alleen mee als aan alles is voldaan; de rest staat er met reden bij (sinds 0.5.0-beta.10 elke reden op een eigen regel met uitleg):
   - Minstens 80% van de geladen kWh viel binnen de geadviseerde laadblokken, gerekend naar de werkelijke overlap in tijd.
   - Van elk kwartier tussen advies en vertrek is het laadvermogen gemeten en is een eigen kwartierprijs bekend. Een uurgemiddelde uit de statistieken, een onaannemelijke prijs of een oude waarde die uit de Home Assistant-geschiedenis is doorgetrokken telt niet.
   - Het plan rekende met hooguit 5% zonnestroom en de geladen hoeveelheid wijkt hooguit 25% af van het plan.

@@ -1,4 +1,6 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.10
+- Uitleg waarom een laadsessie niet meetelt: onder Leren staat elke reden nu op een eigen regel met toelichting, bijvoorbeeld "plan niet of deels gevolgd. Minder dan 80% van de geladen energie viel in de geadviseerde laadblokken." Berekeningen en grenzen zijn niet veranderd. Alleen lezen (#145).
 ## 0.5.0-beta.9
 - Voorspelde besparing naast de gemeten uitkomst: na elke vertrektijd vergelijkt de Beta wat vooraf was voorspeld met wat er is gemeten, tegenover dezelfde kWh direct laden. Bedragen verschijnen alleen als elk kwartier echt is gemeten en een eigen prijs heeft; sessies die niet meetellen staan er met reden bij. De eerste conclusie volgt na vijf vergelijkbare sessies en is nooit een bewezen besparing. Alleen lezen (#143).
 - Geldigheid per soort bron: gas en stroomkosten van vandaag blijven staan als er een tijd niets verandert, de stroomprijs mag twee uur oud zijn en een stilstaande laadpaal telt als 0 W als aantoonbaar is dat hij bereikbaar is. Anders blijft het laadvermogen onbekend. Net, zon, huis en praktijk houden 30 minuten (#142).
