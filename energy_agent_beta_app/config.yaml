@@ -1,5 +1,5 @@
 name: Energiehuis Energy Agent Beta
-version: 0.5.0-beta.8
+version: 0.5.0-beta.9
 slug: energy_agent_beta
 description: "BETA (alleen lezen): bekende en verwachte stroomprijzen, laadadvies, jaarbudget, kostenprognose en leren"
 stage: experimental
@@ -21,7 +21,7 @@ init: false
 options:
   home_assistant_url: http://homeassistant:8123
   ha_token: ""
-  entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag_2","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'
+  entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'
   vehicle_entities_json: '{}'
   monthly_target_eur: 200
   annual_budget_eur: 2400

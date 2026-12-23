@@ -109,7 +109,7 @@ function client(){
     adv.append(el('small','Alleen advies: er wordt nooit iets automatisch gestart, uitgesteld of bediend.'));
     const now=el('section');now.append(el('h2','Energie nu'));const tl=el('div',null,'tiles');
     const pw=n=>ok(n)?(Math.abs(n)>=1000?(n/1000).toFixed(1).replace('.',',')+' kW':Math.round(n)+' W'):'—';
-    for(const [l,v] of [['Net',pw(P.net)],['Zonnepanelen',pw(P.solar)],['Laden',pw(P.charger)],['Huis',pw(P.house)],['Stroomprijs nu',ok(sn.prices.currentPriceEurKwh)?eur3(sn.prices.currentPriceEurKwh)+' €/kWh':'—']]){const t=el('div',null,'tile');t.append(el('small',l),el('b',v));tl.append(t);}
+    for(const [l,v] of [['Net',pw(P.net)],['Zonnepanelen',pw(P.solar)],['Laden',pw(P.charger)],['Huis',pw(P.house)],['Stroomprijs nu',ok(sn.prices.currentPriceEurKwh)?eur3(sn.prices.currentPriceEurKwh)+' €/kWh':'—']]){const t=el('div',null,'tile');t.append(el('small',l),el('b',v));if(l==='Laden'&&st?.latest?.readings?.charger?.lastChanged)t.append(el('small','laatste wijziging '+when(st.latest.readings.charger.lastChanged)));tl.append(t);}
     now.append(tl);
     const bud=el('section');bud.append(el('h2','Jaarbudget'));
     if(!bu||bu.status!=='ok')bud.append(el('p',bu&&bu.reason?'Niet beschikbaar: '+bu.reason:'Nog niet berekend.','muted'));
@@ -153,8 +153,10 @@ function client(){
     // ---- Leren
     const L=d.learning,lr=el('section');lr.append(el('h2','Voorspelkwaliteit'),row('Beoordeelde adviezen',String(L.evaluatedDecisions)),row('Gemiddelde afwijking',ok(L.meanAbsErrorEurKwh)?eur3(L.meanAbsErrorEurKwh)+' €/kWh':'—'),row('Gemiddelde bias',ok(L.meanBiasEurKwh)?eur3(L.meanBiasEurKwh)+' €/kWh':'—'),row('Binnen bandbreedte',ok(L.meanWithinBand)?Math.round(L.meanWithinBand*100)+'%':'—'),
       row('Backtest tegen eenvoudige baseline',L.backtest?(L.backtest.status==='ok'?L.backtest.verdict+' · '+L.backtest.folds+' dagen':nice(L.backtest.verdict||L.backtest.status)):'—'),el('small',L.note));
-    const sv=st?.savings||{},bsv=el('section');bsv.append(el('h2','Besparingen'),row('Aantoonbaar bespaard','niet vast te stellen','grey'),row('Geschat achteraf',euro(sv.estimatedRealisedEur)+(sv.estimatedCount?' over '+sv.estimatedCount+' sessie(s)':'')),row('Kans volgens laatste plan',euro(sv.latestSimulatedOpportunityEur)+' (simulatie)'),
-      el('small','Een schatting op uurmetingen is geen bewezen besparing. Alleen gevolgde, achteraf beoordeelde sessies tellen, en de Beta claimt nog geen besparing.'));
+    const sv=st?.savings||{},cmp=sv.comparison||null,bsv=el('section');bsv.append(el('h2','Besparingen'),row('Voorspeld tegenover gemeten',cmp?cmp.conclusion:'niet vast te stellen',cmp?.status==='supported'?'':'grey'),
+      ...(cmp?.sessions?[row('Voorspelde besparing',euro(cmp.predictedSavingEur)+' over '+cmp.sessions+' sessie(s)'),row('Gemeten besparing',euro(cmp.measuredSavingEur)),row('Werkelijke kosten',euro(cmp.actualCostEur)),row('Referentie: direct laden',euro(cmp.referenceCostEur))]:[]),row('Geschat achteraf',euro(sv.estimatedRealisedEur)+(sv.estimatedCount?' over '+sv.estimatedCount+' sessie(s)':'')),row('Kans volgens laatste plan',euro(sv.latestSimulatedOpportunityEur)+' (simulatie)'),
+      ...(Object.keys(cmp?.excluded||{}).length?[el('small','Niet meegeteld in de vergelijking: '+Object.entries(cmp.excluded).map(([reason,count])=>count+'× '+reason).join(', ')+'.')]:[]),...(cmp?[el('small',cmp.note)]:[]),
+      el('small','Een schatting op kwartiermetingen is geen bewezen besparing. In de vergelijking tellen alleen gevolgde, achteraf beoordeelde sessies.'));
     const ad=el('section',null,'wide');ad.append(el('h2','Eerdere adviezen'),el('ul',null));
     const ul=ad.lastChild;(d.decisions.length?d.decisions:[null]).forEach(x=>{const li=el('li');if(!x)li.append(el('span','Nog geen vastgelegde adviezen.','muted'));else li.append(el('b',when(x.at)+' · '+((OUT[x.outcome]||[x.outcome])[0])),el('small',nice(x.reason)),el('small',x.evaluated?'achteraf beoordeeld':'nog niet beoordeeld'));ul.append(li);});
     fill('t-leren',lr,bsv,ad);

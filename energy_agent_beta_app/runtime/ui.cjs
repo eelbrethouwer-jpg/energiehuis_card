@@ -27,6 +27,12 @@ function client(){
   const fill=(id,...nodes)=>$(id).replaceChildren(...nodes.filter(Boolean));
   const list=(id,rows,render,empty)=>fill(id,...(rows.length?rows.map(row=>{const li=el('li');li.append(...render(row).filter(Boolean));return li;}):[el('li',empty,'muted')]));
   const stat=(label,value)=>{const d=el('div',null,'stat');d.append(el('small',label),el('b',value));return d;};
+  const sources={net:'Net',solar:'Zon',charger:'Laadpaal',practice:'Praktijk',house:'Huis',price:'Stroomprijs',gasToday:'Gas vandaag',electricityCostToday:'Stroomkosten vandaag',electricityCostMonth:'Stroomkosten maand',electricityCostYear:'Stroomkosten jaar'};
+  const unchanged=readings=>{
+    const old=Object.entries(readings||{}).filter(([,r])=>r?.lastChanged);
+    if(!old.length)return null;
+    const n=el('small','Geldig, laatste wijziging: '+old.map(([k,r])=>(sources[k]||k)+' '+when(r.lastChanged)).join(' · '));n.style.gridColumn='1/-1';return n;
+  };
   const reviews={open:'Wacht op beoordeling',approved:'Goedgekeurd (alleen vastgelegd)',rejected:'Afgewezen',later:'Later bekijken',expired:'Verlopen',superseded:'Vervangen'};
 
   function bars(id,values,label){
@@ -36,6 +42,16 @@ function client(){
     svg.setAttribute('viewBox','0 0 240 96');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);
     values.forEach((v,i)=>{const r=document.createElementNS(ns,'rect'),h=ok(v)?Math.max(1,v/max*92):1;r.setAttribute('x',i*10+1);r.setAttribute('width',8);r.setAttribute('y',96-h);r.setAttribute('height',h);r.setAttribute('rx',2);r.setAttribute('fill',ok(v)?'#5fe0ad':'#1f4b58');svg.append(r);});
     fill(id,svg,el('small','0 – 23 uur · hoogste '+num(max,'W')));
+  }
+  // Voorspeld, gemeten en referentie over dezelfde sessies.
+  function comparison(c){
+    if(!c)return [el('p','Aangetoonde besparing: nog onbekend.')];
+    const out=[el('p',c.conclusion,c.status==='supported'?'good':c.status==='insufficient_data'?'muted':'warn')];
+    if(c.sessions)out.push(el('p','Voorspeld '+euro(c.predictedSavingEur)+' · gemeten '+euro(c.measuredSavingEur)+' over '+c.sessions+' vergelijkbare sessie(s)'),el('p','Kosten '+euro(c.actualCostEur)+' · direct laden (referentie) '+euro(c.referenceCostEur)));
+    const skipped=Object.entries(c.excluded||{});
+    if(skipped.length)out.push(el('small','Niet meegeteld: '+skipped.map(([reason,count])=>count+'× '+reason).join(', ')+'. '));
+    out.push(el('small',c.note+' '));
+    return out;
   }
   async function review(id,choice,version){
     try{
@@ -65,7 +81,7 @@ function client(){
     if(forecast.rangeEur)goal.push(el('small','Bandbreedte '+euro(forecast.rangeEur[0])+' – '+euro(forecast.rangeEur[1])));
     if(forecast.quality==='lower_bound')goal.push(el('small','Ondergrens: gaskosten ontbreken.','warn'));
     fill('goal',...goal);
-    fill('now',stat('Net',num(power.net,'W')),stat('Zon',num(power.solar,'W')),stat('Laadpaal',num(power.charger,'W')),stat('Praktijk',num(power.practice,'W')));
+    fill('now',stat('Net',num(power.net,'W')),stat('Zon',num(power.solar,'W')),stat('Laadpaal',num(power.charger,'W')),stat('Praktijk',num(power.practice,'W')),unchanged(latest.readings));
 
     if(plan.status==='ready'){
       const rows=plan.sessions.map(s=>{const li=el('li');
@@ -86,9 +102,9 @@ function client(){
     const practice=patterns.practice||{};
     fill('practice',...(practice.averageKwhPerDay!=null?[el('div',num(practice.averageKwhPerDay,'kWh',1),'big'),el('div','Gemiddeld per dag, laatste gemeten dagen','muted'),ok(practice.changeFraction)?el('div',(practice.changeFraction>=0?'+':'')+Math.round(practice.changeFraction*100)+'% t.o.v. de week ervoor',practice.changeFraction>0.1?'warn':'good'):null,el('small','Nachtverbruik '+num(practice.nightStandbyW,'W')+' · gaten in een dag naar rato geschat')]:[el('p','Nog te weinig meetdagen voor de praktijkmeter.','muted')]));
     const s=d.savings||{};
-    fill('evaluation',el('p','Kans volgens laatste plan: '+euro(s.latestSimulatedOpportunityEur)+' (simulatie)'),el('p','Geschat achteraf: '+euro(s.estimatedRealisedEur)+(s.estimatedCount?' over '+s.estimatedCount+' sessie(s), op uurmetingen':'')),el('small','Aangetoonde besparing: nog onbekend. Een schatting is geen bewijs.'));
+    fill('evaluation',el('p','Kans volgens laatste plan: '+euro(s.latestSimulatedOpportunityEur)+' (simulatie)'),el('p','Geschat achteraf: '+euro(s.estimatedRealisedEur)+(s.estimatedCount?' over '+s.estimatedCount+' sessie(s), op kwartiermetingen':'')),...comparison(s.comparison),el('small','Een schatting is geen bewijs.'));
     const followed={yes:'gevolgd',partly:'deels gevolgd',no:'niet gevolgd',not_charged:'niet geladen',unknown:'onbekend'};
-    list('outcomes',(d.outcomes||[]).slice().reverse(),o=>[el('b',when(o.departAt)+' · '+(followed[o.followed]||o.followed)),el('span',o.reason||num(o.chargedKwh,'kWh',1)+(ok(o.actualCostEur)?' · ongeveer '+euro(o.actualCostEur):''))],'Nog geen beoordeelde laadplannen.');
+    list('outcomes',(d.outcomes||[]).slice().reverse(),o=>[el('b',when(o.departAt)+' · '+(followed[o.followed]||o.followed)),el('span',o.reason||(o.dataComplete===false?'minstens ':'')+num(o.chargedKwh,'kWh',1)+(ok(o.actualCostEur)?' · ongeveer '+euro(o.actualCostEur):'')),ok(o.predictedSavingEur)&&ok(o.estimatedDifferenceEur)?el('small','Verschil met direct laden: voorspeld '+euro(o.predictedSavingEur)+' · gemeten '+euro(o.estimatedDifferenceEur)):null],'Nog geen beoordeelde laadplannen.');
     list('activities',(d.activities||[]).slice(-8).reverse(),x=>[el('span',when(x.at)+' · '+(x.kind==='data_quality'?'Gegevens '+x.source+': '+x.reason:x.kind==='expensive_import'?'Dure netafname':x.kind==='unused_solar'?'Onbenutte zonnestroom':x.kind==='balance_mismatch'?'Vermogensbalans klopt niet':x.kind))],'Geen bijzonderheden.');
     list('permissions',d.permissions||[],p=>[el('span',p.description||p.name),el('small',p.allowed?'Toegestaan':'Geblokkeerd',p.allowed?'good':'bad')],'Niet beschikbaar.');
     $('foot').textContent='Heartbeat '+when(d.agent?.heartbeat)+' · laatste analyse '+when(d.agent?.lastAnalysis);

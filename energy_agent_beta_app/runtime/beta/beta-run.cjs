@@ -10,7 +10,7 @@ const OPEN_CHECKS=[
   'Voertuigmeetdefinities (SoC, capaciteit, beschikbare energie) zijn onbewezen: zonder bewijs gebruikt de Beta alleen de handmatig opgegeven laadenergie.',
   'Het prijsmodel is een profielmediaan uit eigen historie; de kwaliteit is nog niet met echte data beoordeeld. Pas na genoeg beoordeelde adviezen is een uitspraak over leren mogelijk.',
   'Wachten wordt alleen geadviseerd; de herbeoordeling vindt plaats bij het openen van deze pagina of bij de volgende periodieke berekening.',
-  'Kostenprognose, besparing en leren zijn schattingen op uurmetingen en zijn geen bewezen besparing.',
+  'Kostenprognose, besparing en leren zijn schattingen op uur- en kwartiermetingen en zijn geen bewezen besparing.',
   'Jaarbudget: het maanddoel is een gemiddelde (jaarbudget/12). Zonder 12 verschillende volledige kalendermaanden of een opgegeven profiel is de seizoensverdeling gelijkmatig en dus geen werkelijk patroon; voorschotten en werkelijke kosten blijven gescheiden.',
   'Alle vijf R2-reviewbevindingen blijven open voor technische beoordeling en praktijkacceptatie (zie docs/predictive-intelligence/OPEN-PUNTEN-BETA.md).'];
 const [configPath='beta-config.json']=process.argv.slice(2);
