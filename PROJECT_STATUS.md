@@ -1,5 +1,13 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent Beta 0.5.0-beta.10 · releasevoorstel · cockpitopdracht 12
+
+- **Basis:** `main` `fdd741a`; branch `claude/release-12`. Releaseakkoord van de eigenaar in de cockpit (Merge en release) op 2026-12-23.
+- **Gebouwd:** bij de besparingsvergelijking staat per reden uitgelegd waarom een laadsessie niet meetelt (cockpitopdracht 11, #145, gemerged als `fdd741a`). Berekeningen, grenzen en HACS-kaart ongewijzigd. De code voor de gewone app (uitleg per sessie onder "Eerdere laadplannen") staat op `main`, maar die app is niet uitgebracht en blijft 0.4.0.
+- **Automatisch getest:** aantallen en commit staan in de release-PR.
+- **Praktisch getest:** niet op een echte Home Assistant. Chromium is voor #145 gedraaid met Playwright 1.63.0, niet 1.56.1.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+
 ## Energy Agent · besparing aantonen · cockpitopdracht 10 · gemerged (#143)
 
 - **Basis:** `main` `2d7f1c0`; branch `claude/cockpit-10`; gemerged als `0d049b1`. Opgenomen in Energy Agent Beta 0.5.0-beta.9; de gewone app blijft 0.4.0.
