@@ -55,3 +55,5 @@ onvolledig. Er wordt geen weers- of seizoenscorrectie toegepast.
 De 30 en 40 kWh scenario's zijn alternatieven. Mogelijke besparingen zijn
 simulaties. Een verschil achteraf blijft een schatting. De agent bedient
 geen laadpaal of andere apparaten. Herstart de app na wijzigingen.
+
+**Voorspeld tegenover gemeten:** na elke vertrektijd vergelijkt de agent de vooraf voorspelde besparing met de gemeten uitkomst. De referentie is dezelfde kWh direct laden vanaf het moment van het advies, tegen de gemeten uurprijzen. Alleen gevolgde plannen met volledige prijzen, zonder ingeplande zonnestroom en met ongeveer de geplande hoeveelheid (25% speling) tellen mee; de rest staat er met reden bij. Pas vanaf 5 sessies volgt een conclusie. De referentie is berekend en niet gemeten, dus het blijft een onderbouwde schatting. Laadplannen van vóór deze functie tellen niet mee.

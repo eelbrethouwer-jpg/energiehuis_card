@@ -1,5 +1,6 @@
 'use strict';
 const crypto=require('node:crypto');
+const {compareSavings}=require('./energy/evaluation.cjs');
 
 function adviceFrom(result,config){
   const items=[];
@@ -24,7 +25,7 @@ function adviceFrom(result,config){
     if(!session.feasible)continue;
     const slotKey=`plan-${plan.departDate}-${session.kwh}`;
     const key=crypto.createHash('sha256').update(JSON.stringify([session.blocks.map(b=>[Math.floor(Date.parse(b.start)/900000),b.end]),session.costEur.toFixed(1)])).digest('hex').slice(0,8);
-    items.push({id:`${slotKey}-${key}`,slotKey,kind:'charge_plan',createdAt:result.at,expiresAt:plan.departAt,departAt:plan.departAt,departDate:plan.departDate,kwh:session.kwh,blocks:session.blocks,title:`Laadplan ${session.kwh} kWh`,reason:plan.completeHorizon?'Goedkoopste verdeling tot de vertrektijd op bekende prijzen.':'Prijzen zijn nog niet tot de vertrektijd bekend; een goedkoper moment kan later verschijnen.',estimatedSavingEur:session.savingEur,savingBasis:'simulation',expectedCostEur:session.costEur,baselineCostEur:session.directCostEur,risk:'low',action:'Alleen advies. De agent kan laden niet starten, stoppen of wijzigen.'});
+    items.push({id:`${slotKey}-${key}`,slotKey,kind:'charge_plan',createdAt:result.at,expiresAt:plan.departAt,departAt:plan.departAt,departDate:plan.departDate,kwh:session.kwh,inputKwh:session.gridKwh+session.solarKwh,solarKwh:session.solarKwh,blocks:session.blocks,title:`Laadplan ${session.kwh} kWh`,reason:plan.completeHorizon?'Goedkoopste verdeling tot de vertrektijd op bekende prijzen.':'Prijzen zijn nog niet tot de vertrektijd bekend; een goedkoper moment kan later verschijnen.',estimatedSavingEur:session.savingEur,savingBasis:'simulation',expectedCostEur:session.costEur,baselineCostEur:session.directCostEur,risk:'low',action:'Alleen advies. De agent kan laden niet starten, stoppen of wijzigen.'});
   }
   const nl=n=>n.toFixed(1).replace('.',',');
   const patterns=result.patterns,day=String(result.at).slice(0,10),week=Math.floor(Date.parse(result.at)/(7*86400000));
@@ -44,6 +45,6 @@ function savingsSummary(decisions,outcomes=[]){
   const measured=outcomes.filter(o=>Number.isFinite(o.estimatedDifferenceEur));
   const followed=outcomes.filter(o=>o.followed==='yes'||o.followed==='partly').length;
   const last=charge.at(-1)||null;
-  return {estimatedRealisedEur:measured.length?measured.reduce((s,o)=>s+o.estimatedDifferenceEur,0):null,estimatedCount:measured.length,followedCount:followed,latestSimulatedOpportunityEur:last?.estimatedSavingEur??null,latestAdviceId:last?.id??null,verifiedSavingEur:null,verifiedCount:0,outcomesRecorded:outcomes.length,explanation:'Een advies is geen bewezen besparing. Zonder gemeten uitkomst en betrouwbare vergelijking blijft gerealiseerde besparing onbekend.'};
+  return {estimatedRealisedEur:measured.length?measured.reduce((s,o)=>s+o.estimatedDifferenceEur,0):null,estimatedCount:measured.length,followedCount:followed,latestSimulatedOpportunityEur:last?.estimatedSavingEur??null,latestAdviceId:last?.id??null,verifiedSavingEur:null,verifiedCount:0,outcomesRecorded:outcomes.length,comparison:compareSavings(outcomes),explanation:'Een advies is geen bewezen besparing. Zonder gemeten uitkomst en betrouwbare vergelijking blijft gerealiseerde besparing onbekend.'};
 }
 module.exports={adviceFrom,savingsSummary};

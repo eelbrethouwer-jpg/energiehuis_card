@@ -40,6 +40,45 @@ function evaluateDue(decisions,outcomes,history,now,approvals=[]){
     const best=groups.get(d.departAt);
     if(!best||better(d,best))groups.set(d.departAt,d);
   }
-  return [...groups.values()].map(d=>{const outcome=evaluatePlan(d,history,now);return outcome&&{...outcome,departAt:d.departAt,approved:approved.has(d.id)};}).filter(Boolean);
+  return [...groups.values()].map(d=>{const outcome=evaluatePlan(d,history,now);return outcome&&{...outcome,departAt:d.departAt,approved:approved.has(d.id),...predictionFor(d,decisions,outcome.chargedKwh)};}).filter(Boolean);
 }
-module.exports={evaluatePlan,evaluateDue};
+// De voorspelling zoals die vooraf is vastgelegd. Plannen van 30 en 40 kWh uit dezelfde analyse delen venster en
+// referentie; de omvang die het dichtst bij de geladen kWh ligt, is de eerlijkste voorspelling. Nooit achteraf herberekend.
+function predictionFor(decision,decisions,chargedKwh){
+  const known=decisions.filter(d=>d.kind==='charge_plan'&&d.departAt===decision.departAt&&d.createdAt===decision.createdAt&&Number.isFinite(d.inputKwh)&&d.inputKwh>0&&Number.isFinite(d.estimatedSavingEur));
+  if(!known.length||!Number.isFinite(chargedKwh))return {};
+  const p=known.reduce((a,b)=>Math.abs(b.inputKwh-chargedKwh)<Math.abs(a.inputKwh-chargedKwh)?b:a);
+  return {predictedSavingEur:p.estimatedSavingEur,predictedInputKwh:p.inputKwh,predictedSolarKwh:Number.isFinite(p.solarKwh)?p.solarKwh:null};
+}
+const MIN_SESSIONS=5,KWH_TOLERANCE=0.25;
+// Eenzijdige 95%-grens (Student, 4 vrijheidsgraden); bij meer sessies is dit aan de voorzichtige kant.
+const T95=2.132;
+function excludedReason(o){
+  if(o.followed==='unknown')return 'te weinig metingen van de laadpaal';
+  if(o.followed==='not_charged')return 'niet geladen';
+  if(o.followed!=='yes')return 'plan niet of deels gevolgd';
+  if(![o.estimatedDifferenceEur,o.actualCostEur,o.directCostEur].every(Number.isFinite))return 'gemeten prijzen onvolledig';
+  if(!Number.isFinite(o.predictedSavingEur)||!(o.predictedInputKwh>0)||!Number.isFinite(o.predictedSolarKwh))return 'geen voorspelling vastgelegd';
+  if(o.predictedSolarKwh>0.05*o.predictedInputKwh)return 'plan rekende met zonnestroom';
+  if(Math.abs(o.chargedKwh-o.predictedInputKwh)>KWH_TOLERANCE*o.predictedInputKwh)return 'andere hoeveelheid geladen dan gepland';
+  return null;
+}
+// Voorspeld verschil naast gemeten verschil, over precies dezelfde sessies. Referentie: dezelfde kWh direct laden tegen de gemeten uurprijzen.
+// De referentie is berekend en niet gemeten; daarom is de sterkste uitkomst 'supported' en nooit 'bewezen'.
+function compareSavings(outcomes=[]){
+  const excluded={},rows=[];
+  for(const o of outcomes){const reason=excludedReason(o);if(reason)excluded[reason]=(excluded[reason]||0)+1;else rows.push(o);}
+  const n=rows.length,sum=key=>n?rows.reduce((s,o)=>s+o[key],0):null;
+  const measuredSavingEur=sum('estimatedDifferenceEur'),predictedSavingEur=sum('predictedSavingEur');
+  let status='insufficient_data';
+  if(n>=MIN_SESSIONS){
+    const mean=measuredSavingEur/n,sd=Math.sqrt(rows.reduce((s,o)=>s+(o.estimatedDifferenceEur-mean)**2,0)/(n-1)),margin=T95*sd/Math.sqrt(n);
+    status=mean-margin>0.005?'supported':mean+margin<=0.005?'not_supported':'unclear';
+  }
+  const conclusion={insufficient_data:`Nog te weinig vergelijkbare sessies: ${n} van minimaal ${MIN_SESSIONS}.`,supported:'De metingen wijzen op een besparing ten opzichte van direct laden.',
+    not_supported:'De metingen laten geen besparing zien ten opzichte van direct laden.',unclear:'De uitkomsten lopen te veel uiteen voor een conclusie.'}[status];
+  return {status,conclusion,sessions:n,minSessions:MIN_SESSIONS,predictedSavingEur,measuredSavingEur,differenceEur:n?measuredSavingEur-predictedSavingEur:null,
+    actualCostEur:sum('actualCostEur'),referenceCostEur:sum('directCostEur'),excluded,reference:'direct_charging_same_kwh_measured_prices',
+    note:'Referentie: dezelfde kWh direct laden vanaf het moment van het advies, tegen de gemeten uurprijzen. Dat is berekend, niet gemeten. Zonnestroom tijdens het laden telt als netstroom.'};
+}
+module.exports={evaluatePlan,evaluateDue,compareSavings};

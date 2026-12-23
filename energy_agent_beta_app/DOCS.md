@@ -35,6 +35,7 @@ De bestaande productie-app rekent ongewijzigd met een maanddoel; die logica is b
 - **Bevestigd** = tarief uit de prijssensor. **Verwacht** = mediaan van de afgelopen 28 dagen voor hetzelfde dagtype en uur; gestreepte balk met bandbreedte. Bekende prijzen gaan altijd voor.
 - **Wachten** wordt alleen geadviseerd als de besparing ook in het pessimistische scenario ≥ € 1 is, er nog tijd is voor een herbeoordeling en het maximum (6) niet is bereikt. Er wordt nooit iets automatisch uitgesteld of gestart.
 - **Leren**: adviezen worden vastgelegd op het beslismoment en later vergeleken met de werkelijke uurprijzen. Zonder genoeg testdagen staat er "geen leerresultaat".
+- **Voorspeld tegenover gemeten:** na elke vertrektijd vergelijkt de agent de vooraf voorspelde besparing met de gemeten uitkomst. De referentie is dezelfde kWh direct laden vanaf het moment van het advies, tegen de gemeten uurprijzen. Alleen gevolgde plannen met volledige prijzen, zonder ingeplande zonnestroom en met ongeveer de geplande hoeveelheid (25% speling) tellen mee; de rest staat er met reden bij. Pas vanaf 5 sessies volgt een conclusie. De referentie is berekend en niet gemeten, dus het blijft een onderbouwde schatting. Laadplannen van vóór deze functie tellen niet mee.
 
 ## Gegevens
 Alleen in `/data` van deze app: `beta-agent-state.json`, `beta-agent-state.history.json`, `beta-agent-state.audit.jsonl`, `beta-predictive.json`, `beta-runtime-config.json` (zonder token). Niets verlaat je systeem; geen externe AI of API.
