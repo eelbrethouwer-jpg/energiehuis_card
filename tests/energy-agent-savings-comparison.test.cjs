@@ -111,10 +111,11 @@ test('een ontbrekend kwartier geeft geen bedrag en nooit een zekere uitkomst',()
   assert.equal(gap.dataComplete,false);assert.equal(gap.actualCostEur,undefined);assert.equal(gap.estimatedDifferenceEur,undefined);
   assert.equal(run(t=>t===T('03:15')?null:0,()=>0.2).followed,'unknown');
   assert.equal(run(()=>0,()=>0.2).followed,'not_charged');
-  // Prijs weg tijdens laden: geen bedrag. Prijs weg aan het begin: geen referentie. Prijs weg buiten beide: geen probleem.
+  // Prijs weg tijdens laden: geen bedrag. Prijs weg op een ander moment in het venster: ook geen bedrag, zoals gedocumenteerd.
   assert.equal(run(load,t=>t===T('03:15')?null:0.2).actualCostEur,undefined);
   assert.equal(run(load,t=>t===T('02:15')?null:0.2).directCostEur,undefined);
-  near(run(load,t=>t===T('05:00')?null:0.2).estimatedDifferenceEur,0);
+  assert.equal(run(load,t=>t===T('05:00')?null:0.2).estimatedDifferenceEur,undefined);
+  near(run(load,()=>0.2).estimatedDifferenceEur,0);
 });
 test('uurgemiddelde uit statistieken en onaannemelijke prijzen gelden niet als kwartierprijs',()=>{
   const from=T('02:00'),to=T('04:00'),p=planOf('p',from,to,T('02:00'),T('03:00'),7,0);
@@ -126,4 +127,29 @@ test('uurgemiddelde uit statistieken en onaannemelijke prijzen gelden niet als k
 test('oude uitkomsten op uurgemiddelden tellen nergens meer mee',()=>{
   const s=savingsSummary([],[outcome({method:'hourly_power_x_hourly_price'})]);
   assert.equal(s.estimatedRealisedEur,null);assert.equal(s.comparison.sessions,0);
+});
+test('P1-03 opvolging telt de werkelijke overlapduur, ook rond de grens van 80%',()=>{
+  const from=T('04:00'),to=T('08:00'),h=quarters(from,to,()=>8000,()=>0.25);
+  const run=(...blocks)=>evaluateDue([{...planOf('p',from,to,from,to,32,1),blocks:blocks.map(([a,b])=>({start:iso(a),end:iso(b)}))}],[],h,to)[0];
+  // Codex-geval: 181 van 240 minuten = 75,42%, niet 13 van 16 kwartieren = 81,25%.
+  const o=run([from,T('07:01')]);
+  near(o.shareInAdvice,181/240);assert.equal(o.followed,'partly');
+  assert.equal(compareSavings([o]).sessions,0);assert.deepEqual(compareSavings([o]).excluded,{'plan niet of deels gevolgd':1});
+  // 80% van 240 minuten is 192 minuten: 07:12.
+  for(const [end,followed,sessions] of [['07:11','partly',0],['07:12','yes',1],['07:13','yes',1]]){
+    const x=run([from,T(end)]);assert.equal(x.followed,followed,end);assert.equal(compareSavings([x]).sessions,sessions,end);
+  }
+  // Ook een blok dat midden in een kwartier begint, losse blokken en overlappende blokken tellen naar echte duur.
+  near(run([T('04:59'),to]).shareInAdvice,181/240);
+  near(run([T('04:05'),T('04:10')],[T('04:12'),T('04:14')]).shareInAdvice,7/240);
+  near(run([T('05:00'),T('06:00')],[T('05:30'),T('06:10')]).shareInAdvice,70/240);
+  // 40%-grens: 96 minuten.
+  assert.equal(run([from,T('05:35')]).followed,'no');assert.equal(run([from,T('05:36')]).followed,'partly');
+});
+test('referentievermogen is het hoogste gemeten kwartiervermogen, niet het gemiddelde',()=>{
+  const from=T('02:00'),to=T('05:00');
+  // Geladen: 1 uur 4 kW en 1 uur 8 kW = 12 kWh. Referentie: 1,5 uur op 8 kW vanaf 02:00.
+  const h=quarters(from,to,t=>t<T('03:00')?0:t<T('04:00')?4000:8000,t=>t<T('03:00')?0.40:t<T('03:30')?0.20:0.10);
+  const [o]=evaluateDue([planOf('p',from,to,T('03:00'),to,12,1)],[],h,to);
+  assert.equal(o.referencePowerKw,8);near(o.directCostEur,8*0.40+4*0.20);near(o.actualCostEur,2*0.20+2*0.10+8*0.10);
 });

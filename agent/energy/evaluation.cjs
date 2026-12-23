@@ -14,6 +14,15 @@ function segments(history,from,to){
   }
   return out;
 }
+// Werkelijke tijd (in uren) dat een segment binnen de laadblokken valt; overlappende blokken tellen niet dubbel.
+function advisedHours(segment,blocks){
+  let ms=0,reached=segment.start;
+  for(const b of blocks){
+    const start=Math.max(b.start,reached),end=Math.min(b.end,segment.end);
+    if(end>start){ms+=end-start;reached=end;}
+  }
+  return ms/HOUR;
+}
 function evaluatePlan(decision,history,now){
   const from=Date.parse(decision.createdAt),to=Date.parse(decision.departAt);
   if(!(to<=now))return null;
@@ -24,21 +33,22 @@ function evaluatePlan(decision,history,now){
   const energy=list=>list.reduce((sum,s)=>sum+s.kw*s.hours,0),kwh=energy(measured);
   // Een ontbrekend kwartier kan een laadsessie verbergen: dan is 'niet geladen' niet vast te stellen.
   if(kwh<1)return complete?{...base,followed:'not_charged',chargedKwh:kwh}:unknown;
-  const share=energy(measured.filter(s=>decision.blocks.some(b=>s.start<Date.parse(b.end)&&s.end>Date.parse(b.start))))/kwh;
-  const outcome={...base,followed:share>=0.8?'yes':share>=0.4?'partly':'no',chargedKwh:kwh,shareInAdvice:share};
-  // Bedragen alleen als elk kwartier is gemeten en elk laadkwartier een eigen prijs heeft.
+  const blocks=decision.blocks.map(b=>({start:Date.parse(b.start),end:Date.parse(b.end)})).sort((a,b)=>a.start-b.start);
+  const share=measured.reduce((sum,s)=>sum+s.kw*advisedHours(s,blocks),0)/kwh,atLeast=limit=>share>=limit-1e-9;
+  const outcome={...base,followed:atLeast(0.8)?'yes':atLeast(0.4)?'partly':'no',chargedKwh:kwh,shareInAdvice:share};
+  // Bedragen alleen als elk kwartier van het venster is gemeten én een eigen prijs heeft.
   const charging=all.filter(s=>s.kw>0);
-  if(!complete||charging.some(s=>s.price===null))return outcome;
+  if(!complete||all.some(s=>s.price===null))return outcome;
   outcome.actualCostEur=charging.reduce((sum,s)=>sum+s.kw*s.hours*s.price,0);
-  // Referentie: dezelfde kWh direct vanaf het advies, met het hoogste gemeten vermogen, kwartier voor kwartier geprijsd.
+  // Referentie: dezelfde kWh direct vanaf het advies, kwartier voor kwartier geprijsd. Het referentievermogen is het hoogste
+  // gemeten kwartiervermogen in dit venster, constant gehouden: niet het ingestelde maximum en geen gemeten direct laden.
   const peak=Math.max(...charging.map(s=>s.kw));
   let left=kwh,direct=0;
   for(const s of all){
     if(left<=1e-9)break;
-    if(s.price===null)return outcome;
     const use=Math.min(left,peak*s.hours);direct+=use*s.price;left-=use;
   }
-  return {...outcome,directCostEur:direct,estimatedDifferenceEur:direct-outcome.actualCostEur,method:METHOD};
+  return {...outcome,referencePowerKw:peak,directCostEur:direct,estimatedDifferenceEur:direct-outcome.actualCostEur,method:METHOD};
 }
 // Eén uitkomst per vertrekmoment, anders telt dezelfde laadsessie dubbel.
 // Beoordeeld wordt het goedgekeurde plan, anders het eerste voorstel met de grootste sessie.
@@ -105,6 +115,6 @@ function compareSavings(outcomes=[]){
     not_supported:'De metingen laten geen besparing zien ten opzichte van direct laden.',unclear:'De uitkomsten lopen te veel uiteen voor een conclusie.'}[status];
   return {status,conclusion,sessions:n,minSessions:MIN_SESSIONS,predictedSavingEur,measuredSavingEur,differenceEur:n?measuredSavingEur-predictedSavingEur:null,
     actualCostEur:sum('actualCostEur'),referenceCostEur:sum('directCostEur'),excluded,reference:'direct_charging_same_kwh_measured_prices',
-    note:'Referentie: dezelfde kWh direct laden vanaf het moment van het advies, tegen de gemeten kwartierprijzen. Dat is berekend, niet gemeten. Zonnestroom tijdens het laden telt als netstroom.'};
+    note:'Referentie: dezelfde kWh direct laden vanaf het moment van het advies, met het hoogste laadvermogen dat in die periode is gemeten en tegen de gemeten kwartierprijzen. Dat is berekend, niet gemeten. Zonnestroom tijdens het laden telt als netstroom.'};
 }
 module.exports={evaluatePlan,evaluateDue,compareSavings,hasAmounts};
