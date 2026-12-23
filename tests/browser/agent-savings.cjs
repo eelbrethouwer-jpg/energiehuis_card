@@ -20,7 +20,7 @@ function outcomes(count,followed=true){
 }
 const CASES=[
   {name:'leeg',list:[],has:[/Nog te weinig vergelijkbare sessies: 0 van minimaal 5/],not:[/€\s0,00/]},
-  {name:'weinig',list:[...outcomes(2),...outcomes(1,false)],has:[/2 van minimaal 5/,/4,00/,/4,20/,/1,40/,/5,60/,/1× plan niet of deels gevolgd/],not:[/wijzen op een besparing/]},
+  {name:'weinig',list:[...outcomes(2),...outcomes(1,false)],has:[/2 van minimaal 5/,/4,00/,/4,20/,/1,40/,/5,60/,/1× plan niet of deels gevolgd/,/Minder dan 80% van de geladen energie/],not:[/wijzen op een besparing/]},
   {name:'genoeg',list:outcomes(5),has:[/De metingen wijzen op een besparing/,/10,00/,/10,50/,/3,50/,/14,00/,/berekend, niet gemeten/],not:[/Nog te weinig/]}
 ];
 (async()=>{

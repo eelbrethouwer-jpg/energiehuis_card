@@ -3,7 +3,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {History,HOUR}=require('../agent/energy/history.cjs');
-const {evaluateDue,compareSavings}=require('../agent/energy/evaluation.cjs');
+const {evaluateDue,compareSavings,notCounted}=require('../agent/energy/evaluation.cjs');
+const {statusPayload}=require('../agent/status-server.cjs');
 const {adviceFrom,savingsSummary}=require('../agent/intelligence.cjs');
 
 const now=Date.parse('2026-12-12T06:00:00Z'),iso=t=>new Date(t).toISOString();
@@ -49,6 +50,19 @@ test('niet-vergelijkbare sessies tellen niet mee en worden met reden gemeld',()=
     outcome({estimatedDifferenceEur:undefined}),outcome({predictedSolarKwh:10}),outcome({predictedSolarKwh:null}),outcome({chargedKwh:10})]);
   assert.equal(c.sessions,1);near(c.measuredSavingEur,3);
   assert.deepEqual(c.excluded,{'te weinig metingen van de laadpaal':1,'niet geladen':1,'plan niet of deels gevolgd':2,'metingen of kwartierprijzen onvolledig':1,'plan rekende met zonnestroom':1,'geen voorspelling vastgelegd':1,'andere hoeveelheid geladen dan gepland':1});
+});
+test('elke uitsluiting krijgt een toelichting, per reden en per sessie',()=>{
+  const list=[outcome(),{followed:'unknown'},{followed:'not_charged'},outcome({followed:'no'}),outcome({estimatedDifferenceEur:undefined}),
+    outcome({predictedSolarKwh:null}),outcome({predictedSolarKwh:10}),outcome({chargedKwh:10})];
+  const c=compareSavings(list);
+  assert.deepEqual(Object.keys(c.explanations),Object.keys(c.excluded));
+  assert.equal(Object.keys(c.explanations).length,7);
+  for(const text of Object.values(c.explanations))assert.ok(text?.length>20,String(text));
+  assert.equal(notCounted(list[0]),null);
+  const shown=statusPayload({data:{outcomes:list}},now).outcomes;
+  assert.equal(shown[0].notCounted,null);
+  assert.deepEqual(shown[3].notCounted,{reason:'plan niet of deels gevolgd',explanation:c.explanations['plan niet of deels gevolgd']});
+  assert.equal('notCounted' in list[3],false,'opgeslagen uitkomsten blijven ongewijzigd');
 });
 test('conclusie volgt de metingen, niet de voorspelling',()=>{
   assert.equal(compareSavings(five([3,3,3,3])).status,'insufficient_data');

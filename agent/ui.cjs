@@ -49,7 +49,7 @@ function client(){
     const out=[el('p',c.conclusion,c.status==='supported'?'good':c.status==='insufficient_data'?'muted':'warn')];
     if(c.sessions)out.push(el('p','Voorspeld '+euro(c.predictedSavingEur)+' · gemeten '+euro(c.measuredSavingEur)+' over '+c.sessions+' vergelijkbare sessie(s)'),el('p','Kosten '+euro(c.actualCostEur)+' · direct laden (referentie) '+euro(c.referenceCostEur)));
     const skipped=Object.entries(c.excluded||{});
-    if(skipped.length)out.push(el('small','Niet meegeteld: '+skipped.map(([reason,count])=>count+'× '+reason).join(', ')+'. '));
+    for(const [reason,count] of skipped){const line=el('small','Niet meegeteld: '+count+'× '+reason+'. '+(c.explanations?.[reason]||''));line.style.display='block';out.push(line);}
     out.push(el('small',c.note+' '));
     return out;
   }
@@ -104,7 +104,7 @@ function client(){
     const s=d.savings||{};
     fill('evaluation',el('p','Kans volgens laatste plan: '+euro(s.latestSimulatedOpportunityEur)+' (simulatie)'),el('p','Geschat achteraf: '+euro(s.estimatedRealisedEur)+(s.estimatedCount?' over '+s.estimatedCount+' sessie(s), op kwartiermetingen':'')),...comparison(s.comparison),el('small','Een schatting is geen bewijs.'));
     const followed={yes:'gevolgd',partly:'deels gevolgd',no:'niet gevolgd',not_charged:'niet geladen',unknown:'onbekend'};
-    list('outcomes',(d.outcomes||[]).slice().reverse(),o=>[el('b',when(o.departAt)+' · '+(followed[o.followed]||o.followed)),el('span',o.reason||(o.dataComplete===false?'minstens ':'')+num(o.chargedKwh,'kWh',1)+(ok(o.actualCostEur)?' · ongeveer '+euro(o.actualCostEur):'')),ok(o.predictedSavingEur)&&ok(o.estimatedDifferenceEur)?el('small','Verschil met direct laden: voorspeld '+euro(o.predictedSavingEur)+' · gemeten '+euro(o.estimatedDifferenceEur)):null],'Nog geen beoordeelde laadplannen.');
+    list('outcomes',(d.outcomes||[]).slice().reverse(),o=>[el('b',when(o.departAt)+' · '+(followed[o.followed]||o.followed)),el('span',o.reason||(o.dataComplete===false?'minstens ':'')+num(o.chargedKwh,'kWh',1)+(ok(o.actualCostEur)?' · ongeveer '+euro(o.actualCostEur):'')),ok(o.predictedSavingEur)&&ok(o.estimatedDifferenceEur)?el('small','Verschil met direct laden: voorspeld '+euro(o.predictedSavingEur)+' · gemeten '+euro(o.estimatedDifferenceEur)):null,o.notCounted?el('small','Telt niet mee in de vergelijking: '+o.notCounted.reason+'. '+o.notCounted.explanation):null],'Nog geen beoordeelde laadplannen.');
     list('activities',(d.activities||[]).slice(-8).reverse(),x=>[el('span',when(x.at)+' · '+(x.kind==='data_quality'?'Gegevens '+x.source+': '+x.reason:x.kind==='expensive_import'?'Dure netafname':x.kind==='unused_solar'?'Onbenutte zonnestroom':x.kind==='balance_mismatch'?'Vermogensbalans klopt niet':x.kind))],'Geen bijzonderheden.');
     list('permissions',d.permissions||[],p=>[el('span',p.description||p.name),el('small',p.allowed?'Toegestaan':'Geblokkeerd',p.allowed?'good':'bad')],'Niet beschikbaar.');
     $('foot').textContent='Heartbeat '+when(d.agent?.heartbeat)+' · laatste analyse '+when(d.agent?.lastAnalysis);

@@ -101,6 +101,18 @@ function excludedReason(o){
   if(Math.abs(o.chargedKwh-o.predictedInputKwh)>KWH_TOLERANCE*o.predictedInputKwh)return 'andere hoeveelheid geladen dan gepland';
   return null;
 }
+// Toelichting bij elke reden hierboven. Alleen tekst: wat meetelt bepaalt excludedReason.
+const EXPLANATIONS={
+  'te weinig metingen van de laadpaal':'Er ontbreken te veel metingen om vast te stellen of en wanneer er is geladen.',
+  'niet geladen':'Tussen het advies en de vertrektijd is minder dan 1 kWh geladen, dus er valt niets te vergelijken.',
+  'plan niet of deels gevolgd':'Minder dan 80% van de geladen energie viel in de geadviseerde laadblokken.',
+  'metingen of kwartierprijzen onvolledig':'Een bedrag vraagt voor elk kwartier tussen advies en vertrek een meting van de laadpaal en een eigen kwartierprijs. Oudere uitkomsten op uurgemiddelden tellen ook niet.',
+  'geen voorspelling vastgelegd':'Bij het advies is geen volledige voorspelling bewaard. Die wordt niet achteraf berekend.',
+  'plan rekende met zonnestroom':'Het plan verwachtte meer dan 5% zonnestroom. De vergelijking rekent alles als netstroom, dus voorspeld en gemeten passen niet bij elkaar.',
+  'andere hoeveelheid geladen dan gepland':`De geladen energie week meer dan ${KWH_TOLERANCE*100}% af van wat het plan voorzag.`
+};
+// Voor één sessie: waarom hij niet meetelt, of null als hij wel meetelt.
+function notCounted(o){const reason=excludedReason(o);return reason?{reason,explanation:EXPLANATIONS[reason]}:null;}
 // Voorspeld verschil naast gemeten verschil, over precies dezelfde sessies. Referentie: dezelfde kWh direct laden tegen de gemeten kwartierprijzen.
 // De referentie is berekend en niet gemeten; daarom is de sterkste uitkomst 'supported' en nooit 'bewezen'.
 function compareSavings(outcomes=[]){
@@ -116,7 +128,8 @@ function compareSavings(outcomes=[]){
   const conclusion={insufficient_data:`Nog te weinig vergelijkbare sessies: ${n} van minimaal ${MIN_SESSIONS}.`,supported:'De metingen wijzen op een besparing ten opzichte van direct laden.',
     not_supported:'De metingen laten geen besparing zien ten opzichte van direct laden.',unclear:'De uitkomsten lopen te veel uiteen voor een conclusie.'}[status];
   return {status,conclusion,sessions:n,minSessions:MIN_SESSIONS,predictedSavingEur,measuredSavingEur,differenceEur:n?measuredSavingEur-predictedSavingEur:null,
-    actualCostEur:sum('actualCostEur'),referenceCostEur:sum('directCostEur'),excluded,reference:'direct_charging_same_kwh_measured_prices',
+    actualCostEur:sum('actualCostEur'),referenceCostEur:sum('directCostEur'),excluded,
+    explanations:Object.fromEntries(Object.keys(excluded).map(reason=>[reason,EXPLANATIONS[reason]])),reference:'direct_charging_same_kwh_measured_prices',
     note:'Referentie: dezelfde kWh direct laden vanaf het moment van het advies, met het hoogste laadvermogen dat in die periode is gemeten en tegen de gemeten kwartierprijzen. Dat is berekend, niet gemeten. Zonnestroom tijdens het laden telt als netstroom.'};
 }
-module.exports={evaluatePlan,evaluateDue,compareSavings,hasAmounts};
+module.exports={evaluatePlan,evaluateDue,compareSavings,notCounted,hasAmounts};
