@@ -1,5 +1,12 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent · besparing aantonen · cockpitopdracht 10 · gemerged (#143)
+
+- **Basis:** `main` `2d7f1c0`; branch `claude/cockpit-10`; gemerged als `0d049b1`. Nog niet uitgebracht, geen nieuw versienummer.
+- **Gebouwd:** voorspelde besparing per laadsessie naast de gemeten uitkomst en een referentie (direct laden), op de Agent-pagina en in de Beta. Alleen-lezen; HACS-kaart ongewijzigd.
+- **Review:** Codex gaf NO-GO op `d86c55a`. Hersteld in dezelfde PR: kosten en referentie per kwartier, één laadplan voor voorspelling en opvolging, strengere datavolledigheid. Codex bevestigde P1-01 en P1-02 op `7881ea8`; P1-03 (opvolging naar werkelijke overlapduur) is bevestigd op `a737472`. P1-04 (doorgetrokken recorderwaarden telden als gemeten) is hersteld en met GO bevestigd op `340afaa`.
+- **Praktisch getest:** nog niet op een echte Home Assistant. Testresultaten staan in de PR.
+
 ## Energy Agent · geldigheid per soort bron (issue #129) · concept-PR, niet gemerged
 
 - **Basis:** `main` `2d7f1c0333967498d769ee2c486f441494b14cbe`; branch `claude/cockpit-issue-129`.

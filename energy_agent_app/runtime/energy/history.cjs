@@ -71,6 +71,15 @@ class History{
     }
     return out.sort((a,b)=>a.t-b.t);
   }
+  // Losse kwartierwaarden met herkomst, sleutel = begin van het kwartier. Ontbrekend blijft afwezig.
+  quarters(channel,from,to){
+    const out=new Map();
+    for(let t=Math.floor(from/HOUR)*HOUR;t<to;t+=HOUR){
+      const hour=this.data.hours[new Date(t).toISOString()];
+      (hour?.[channel]||[]).forEach((value,q)=>{const at=t+q*QUARTER;if(value!==null&&at+QUARTER>from&&at<to)out.set(at,{value,origin:hour.origin?.[channel]?.[q]||null});});
+    }
+    return out;
+  }
   completeDays(field,before,count){
     return Object.entries(this.data.days).filter(([key,day])=>key<dateKey(before)&&Number.isFinite(day[field])&&day[field+'Hour']>=23).sort(([a],[b])=>a.localeCompare(b)).slice(-count).map(([key,day])=>({date:key,value:day[field]}));
   }

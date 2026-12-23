@@ -132,7 +132,8 @@ await page.locator('.eh26-legacy > summary').focus();
 await page.keyboard.press('Enter');
 await page.waitForFunction(()=>{
  const c=document.querySelector('energiehuis-card'),r=c.shadowRoot;
- return r.querySelector('.eh26-legacy')?.open===true
+ // Enter plant een hertekening. Pas daarna Space: een summary die tussen toets-omlaag en toets-omhoog wordt vervangen, mist de toets.
+ return !c._queued&&r.querySelector('.eh26-legacy')?.open===true
   &&r.activeElement?.matches?.('.eh26-legacy > summary');
 });
 await page.keyboard.press('Space');
