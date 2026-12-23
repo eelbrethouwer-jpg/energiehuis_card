@@ -109,7 +109,7 @@ function client(){
     adv.append(el('small','Alleen advies: er wordt nooit iets automatisch gestart, uitgesteld of bediend.'));
     const now=el('section');now.append(el('h2','Energie nu'));const tl=el('div',null,'tiles');
     const pw=n=>ok(n)?(Math.abs(n)>=1000?(n/1000).toFixed(1).replace('.',',')+' kW':Math.round(n)+' W'):'—';
-    for(const [l,v] of [['Net',pw(P.net)],['Zonnepanelen',pw(P.solar)],['Laden',pw(P.charger)],['Huis',pw(P.house)],['Stroomprijs nu',ok(sn.prices.currentPriceEurKwh)?eur3(sn.prices.currentPriceEurKwh)+' €/kWh':'—']]){const t=el('div',null,'tile');t.append(el('small',l),el('b',v));tl.append(t);}
+    for(const [l,v] of [['Net',pw(P.net)],['Zonnepanelen',pw(P.solar)],['Laden',pw(P.charger)],['Huis',pw(P.house)],['Stroomprijs nu',ok(sn.prices.currentPriceEurKwh)?eur3(sn.prices.currentPriceEurKwh)+' €/kWh':'—']]){const t=el('div',null,'tile');t.append(el('small',l),el('b',v));if(l==='Laden'&&st?.latest?.readings?.charger?.lastChanged)t.append(el('small','laatste wijziging '+when(st.latest.readings.charger.lastChanged)));tl.append(t);}
     now.append(tl);
     const bud=el('section');bud.append(el('h2','Jaarbudget'));
     if(!bu||bu.status!=='ok')bud.append(el('p',bu&&bu.reason?'Niet beschikbaar: '+bu.reason:'Nog niet berekend.','muted'));

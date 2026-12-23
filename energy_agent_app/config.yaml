@@ -22,7 +22,7 @@ options:
   publish_card_snapshot: false
   home_assistant_url: http://homeassistant:8123
   ha_token: ""
-  entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag_2","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'
+  entities_json: '{"net":"sensor.p1_meter_vermogen","solar":"sensor.goodwe_pv_power","charger":"sensor.alfen_actief_vermogen_totaal","price":"sensor.zonneplan_current_hourly_electricity_tariff","house":"sensor.energiehuis_huisverbruik_exclusief_auto","gasToday":"sensor.gas_vandaag","electricityCostToday":"sensor.kosten_zonneplan_stroom_dag","electricityCostMonth":"sensor.kosten_zonneplan_stroom_maand","electricityCostYear":"sensor.kosten_zonneplan_stroom_jaar"}'
   monthly_target_eur: 200
   departure_time: "07:00"
   history_backfill_days: 10

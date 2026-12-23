@@ -27,6 +27,12 @@ function client(){
   const fill=(id,...nodes)=>$(id).replaceChildren(...nodes.filter(Boolean));
   const list=(id,rows,render,empty)=>fill(id,...(rows.length?rows.map(row=>{const li=el('li');li.append(...render(row).filter(Boolean));return li;}):[el('li',empty,'muted')]));
   const stat=(label,value)=>{const d=el('div',null,'stat');d.append(el('small',label),el('b',value));return d;};
+  const sources={net:'Net',solar:'Zon',charger:'Laadpaal',practice:'Praktijk',house:'Huis',price:'Stroomprijs',gasToday:'Gas vandaag',electricityCostToday:'Stroomkosten vandaag',electricityCostMonth:'Stroomkosten maand',electricityCostYear:'Stroomkosten jaar'};
+  const unchanged=readings=>{
+    const old=Object.entries(readings||{}).filter(([,r])=>r?.lastChanged);
+    if(!old.length)return null;
+    const n=el('small','Geldig, laatste wijziging: '+old.map(([k,r])=>(sources[k]||k)+' '+when(r.lastChanged)).join(' · '));n.style.gridColumn='1/-1';return n;
+  };
   const reviews={open:'Wacht op beoordeling',approved:'Goedgekeurd (alleen vastgelegd)',rejected:'Afgewezen',later:'Later bekijken',expired:'Verlopen',superseded:'Vervangen'};
 
   function bars(id,values,label){
@@ -75,7 +81,7 @@ function client(){
     if(forecast.rangeEur)goal.push(el('small','Bandbreedte '+euro(forecast.rangeEur[0])+' – '+euro(forecast.rangeEur[1])));
     if(forecast.quality==='lower_bound')goal.push(el('small','Ondergrens: gaskosten ontbreken.','warn'));
     fill('goal',...goal);
-    fill('now',stat('Net',num(power.net,'W')),stat('Zon',num(power.solar,'W')),stat('Laadpaal',num(power.charger,'W')),stat('Praktijk',num(power.practice,'W')));
+    fill('now',stat('Net',num(power.net,'W')),stat('Zon',num(power.solar,'W')),stat('Laadpaal',num(power.charger,'W')),stat('Praktijk',num(power.practice,'W')),unchanged(latest.readings));
 
     if(plan.status==='ready'){
       const rows=plan.sessions.map(s=>{const li=el('li');
