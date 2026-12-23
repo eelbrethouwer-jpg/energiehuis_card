@@ -153,3 +153,25 @@ test('referentievermogen is het hoogste gemeten kwartiervermogen, niet het gemid
   const [o]=evaluateDue([planOf('p',from,to,T('03:00'),to,12,1)],[],h,to);
   assert.equal(o.referencePowerKw,8);near(o.directCostEur,8*0.40+4*0.20);near(o.actualCostEur,2*0.20+2*0.10+8*0.10);
 });
+test('doorgetrokken recorderwaarde telt niet als meting: geen bedrag en geen conclusie',()=>{
+  // Codex P1-04: één doorgetrokken kwartier in het laadvermogen of de prijs gaf een volledig gemeten sessie.
+  const from=T('02:00'),to=T('06:00'),decision=planOf('p',from,to,T('04:00'),T('05:00'),8,2.4);
+  const run=(channel,origin,times=[T('04:15')])=>{
+    const h=quarters(from,to,t=>t>=T('04:00')&&t<T('05:00')?8000:0,t=>t<T('04:00')?0.40:0.10);
+    if(channel)for(const t of times)h.setQuarter(channel,t,h.quarters(channel,t,t+Q).get(t).value,{origin});
+    return evaluateDue([decision],[],h,to)[0];
+  };
+  // Dezelfde sessie telt wel mee met live metingen en met echte recordermetingen.
+  for(const o of [run(),run('charger','recorder'),run('price','recorder')]){assert.equal(o.dataComplete,true);near(o.estimatedDifferenceEur,2.4);assert.equal(compareSavings([o]).sessions,1);}
+  for(const [channel,complete] of [['charger',false],['price',true]])for(const at of ['02:00','04:15','05:45']){
+    const o=run(channel,'recorder_held',[T(at)]),label=channel+' '+at;
+    assert.equal(o.dataComplete,complete,label);
+    for(const key of ['actualCostEur','directCostEur','estimatedDifferenceEur'])assert.equal(key in o,false,label);
+    const c=compareSavings([o]);assert.equal(c.sessions,0,label);assert.equal(c.measuredSavingEur,null,label);
+  }
+  // Is meer dan 20% van het laadvermogen doorgetrokken, dan is ook de opvolging onbekend.
+  assert.equal(run('charger','recorder_held',['02:00','02:15','02:30','02:45'].map(T)).followed,'unknown');
+  // Een nieuwe live meting vervangt de doorgetrokken waarde.
+  const h=quarters(from,to,()=>8000,()=>0.10);h.setQuarter('price',from,0.1,{origin:'recorder_held'});h.setQuarter('price',from,0.1);
+  assert.equal('estimatedDifferenceEur' in evaluateDue([decision],[],h,to)[0],true);
+});

@@ -39,7 +39,7 @@ De bestaande productie-app rekent ongewijzigd met een maanddoel; die logica is b
 
   Een sessie telt alleen mee als aan alles is voldaan; de rest staat er met reden bij:
   - Minstens 80% van de geladen kWh viel binnen de geadviseerde laadblokken, gerekend naar de werkelijke overlap in tijd.
-  - Van elk kwartier tussen advies en vertrek is het laadvermogen gemeten en is een eigen kwartierprijs bekend. Een uurgemiddelde uit de statistieken of een onaannemelijke prijs telt niet.
+  - Van elk kwartier tussen advies en vertrek is het laadvermogen gemeten en is een eigen kwartierprijs bekend. Een uurgemiddelde uit de statistieken, een onaannemelijke prijs of een oude waarde die uit de Home Assistant-geschiedenis is doorgetrokken telt niet.
   - Het plan rekende met hooguit 5% zonnestroom en de geladen hoeveelheid wijkt hooguit 25% af van het plan.
 
   Ontbreekt een deel van de vermogensmetingen, dan volgt er geen bedrag. Of het plan is gevolgd wordt dan nog wel getoond, zolang minstens 80% van de kwartieren is gemeten. Laadvermogen tot 100 W telt als stilstand.

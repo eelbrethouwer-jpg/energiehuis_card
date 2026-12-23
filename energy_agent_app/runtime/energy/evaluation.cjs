@@ -5,9 +5,11 @@ const METHOD='quarter_power_x_quarter_price',IDLE_W=100;
 
 // Kwartieren van het venster met hun werkelijke duur; het eerste en laatste kwartier kunnen gedeeltelijk zijn.
 function segments(history,from,to){
+  // Een doorgetrokken oude waarde (recorder_held) is niet in dat kwartier gemeten en telt dus als ontbrekend.
+  const real=c=>c&&c.origin!=='recorder_held'?c:undefined;
   const power=history.quarters('charger',from,to),price=history.quarters('price',from,to),out=[];
   for(let q=Math.floor(from/QUARTER)*QUARTER;q<to;q+=QUARTER){
-    const start=Math.max(q,from),end=Math.min(q+QUARTER,to),w=power.get(q)?.value,p=price.get(q);
+    const start=Math.max(q,from),end=Math.min(q+QUARTER,to),w=real(power.get(q))?.value,p=real(price.get(q));
     // Een uurgemiddelde uit de statistieken is geen kwartierprijs. Onaannemelijke prijzen (andere eenheid) zijn onbekend.
     const known=p&&p.origin!=='statistiek'&&Math.abs(p.value)<5;
     out.push({start,end,hours:(end-start)/HOUR,measured:w!==undefined,kw:w>IDLE_W?w/1000:0,price:known?p.value:null});
