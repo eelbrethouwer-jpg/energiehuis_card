@@ -10,7 +10,9 @@ const {Chain}=require('./orchestrator.cjs');
 const {allAgents}=require('./agents/index.cjs');
 const {runCycle,report}=require('./cycle.cjs');
 const {loadRegistry}=require('./projects.cjs');
-const {createTrust}=require('./trust.cjs');
+const {open}=require('./owner.cjs');
+const {writeHandouts}=require('./handout.cjs');
+const {fileFromBranch,headOf}=require('./sources.cjs');
 const {measure}=require('./maturity.cjs');
 const {snapshot}=require('./cockpit.cjs');
 const acceptance=()=>JSON.parse(fs.readFileSync(path.join(__dirname,'acceptance.json'),'utf8'));
@@ -42,17 +44,25 @@ function demo(dir,radarFile){
 // Alle paden staan in een eigen configuratiebestand van de eigenaar; ontbrekende invoer wordt overgeslagen.
 // Relatieve paden gelden vanaf de map van dat bestand.
 function cycle(dir,config,base=process.cwd(),now=Date.now()){
-  const clock=()=>now,registry=config.registry?loadRegistry(path.resolve(base,config.registry)):loadRegistry();
+  const clock=()=>now;
   const text=file=>file?fs.readFileSync(path.resolve(base,file),'utf8'):undefined,read=file=>file?JSON.parse(text(file)):undefined;
   // Alleen publieke sleutels; zonder sleutels wordt geen enkel GO of besluit geaccepteerd.
-  const trust=createTrust({keys:Object.fromEntries(Object.entries(config.publicKeys||{}).map(([role,file])=>[role,text(file)])),revoked:config.revoked||[]});
-  const chain=new Chain({dir,clock,registry,trust}),runtime=new AgentRuntime({dir,clock,agents:allAgents(chain,{trust})});
+  const {registry,chain}=open(dir,config,base,now);
+  const runtime=new AgentRuntime({dir,clock,agents:allAgents(chain,{trust:chain.trust})});
   runtime.recover();
   const pitmaster=read(config.pitmasterState);
-  const result=runCycle({runtime,chain,registry,now,cycleId:'c'+new Date(now).toISOString().replace(/\D/g,''),inputs:{
-    radar:read(config.radarState),energy:config.energyStatus?{status:read(config.energyStatus)}:undefined,pitmaster:pitmaster&&{state:pitmaster},
+  const own=path.join(dir,'besluiten.json'),decisions=config.decisions?read(config.decisions):fs.existsSync(own)?JSON.parse(fs.readFileSync(own,'utf8')):undefined;
+  // Een bron die niet op te halen is, houdt de rest van de cyclus niet tegen.
+  let radar,radarError=null;
+  try{radar=config.radarRepo?JSON.parse(fileFromBranch(config.radarRepo)):read(config.radarState);}
+  catch(error){radarError=String(error.message).slice(0,200);}
+  const result=runCycle({runtime,chain,registry,now,cycleId:'c'+new Date(now).toISOString().replace(/\D/g,''),
+    baseShaFor:project=>config.baseShas?.[project.id]||(config.repositories?.[project.id]?headOf(path.resolve(base,config.repositories[project.id]),project.base):null),inputs:{
+    radar,energy:config.energyStatus?{status:read(config.energyStatus)}:undefined,pitmaster:pitmaster&&{state:pitmaster,dishes:read(config.pitmasterDishes)},
     quality:config.qualityRun?{run:read(config.qualityRun),expectedSha:config.expectedSha}:undefined,qualityProject:config.qualityProject,
-    family:read(config.familyInput),entries:read(config.productEntries),decisions:read(config.decisions)}});
+    family:read(config.familyInput),entries:read(config.productEntries),decisions}});
+  if(radarError)result.problems.push({agent:'innovation',status:'blocked',error:radarError});
+  writeHandouts(dir,chain.outbox(),id=>chain.load().chains[id]?.handoffs.find(h=>h.step==='backlog')?.payload.item);
   const write=(name,value)=>fs.writeFileSync(path.join(dir,name),value,{mode:0o600});
   write('cyclus.json',JSON.stringify(result,null,2)+'\n');write('cyclus.md',report(result));
   write('cockpit.json',JSON.stringify(snapshot({runtime,chain,registry,now}),null,2)+'\n');

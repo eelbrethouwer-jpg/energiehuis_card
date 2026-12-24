@@ -6,8 +6,13 @@ const {clean}=require('../../product/report.cjs');
 const DAY=86400000;
 const day=s=>/^\d{4}-\d{2}-\d{2}/.test(s||'')?Date.parse(s.slice(0,10)+'T00:00:00Z'):NaN;
 const todayIn=(now,tz)=>new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+// Familie Planner bewaart maand en dag (GET /api/occasions); een volledige datum mag ook.
+function monthDay(b){
+  if(Number.isInteger(b?.month)&&Number.isInteger(b?.day))return b.month>=1&&b.month<=12&&b.day>=1&&b.day<=31?[b.month,b.day]:null;
+  return Number.isFinite(day(b?.date))?b.date.slice(5,10).split('-').map(Number):null;
+}
 function nextBirthday(date,today){
-  const [,m,d]=date.split('-').map(Number),year=Number(today.slice(0,4));
+  const [m,d]=Array.isArray(date)?date:date.split('-').slice(1).map(Number),year=Number(today.slice(0,4));
   for(const y of [year,year+1]){
     // 29 februari valt in een gewoon jaar op 28 februari.
     const leap=new Date(Date.UTC(y,1,29)).getUTCMonth()===1;
@@ -16,9 +21,26 @@ function nextBirthday(date,today){
   }
   return null;
 }
+// Zeven dagen op een rij, om te lezen; er wordt niets ingepland of aangepast.
+function weekOverview({events,tasks,birthdays,meals},today,timeZone){
+  const clock=new Intl.DateTimeFormat('nl-NL',{timeZone,hour:'2-digit',minute:'2-digit'});
+  return Array.from({length:7},(_,i)=>{
+    const t=day(today)+i*DAY,date=new Date(t).toISOString().slice(0,10);
+    const starts=e=>Number.isFinite(e?.start_utc)?todayIn(e.start_utc,timeZone):String(e?.start_local||'').slice(0,10);
+    return {date,
+      events:events.filter(e=>starts(e)===date).sort((a,b)=>a.start_utc-b.start_utc).slice(0,20)
+        .map(e=>({title:clean(e.title,60),time:e.all_day?null:clock.format(e.start_utc)})),
+      tasks:tasks.filter(x=>!x.done&&x.due_date===date).slice(0,20).map(x=>clean(x.title,60)),
+      birthdays:birthdays.filter(b=>{const md=monthDay(b);return md&&nextBirthday(md,date)===t;}).map(b=>clean(b.title||'verjaardag',60)),
+      dinner:clean(meals.find(m=>m.date===date&&m.slot==='avondeten')?.title||'',60)||null};
+  });
+}
 function run(input,{memory,now}){
   if(input.dataClass!=='fictief')throw new Blocked('Alleen fictieve gegevens; voor echte gezinsgegevens is aparte toestemming nodig');
-  const {events=[],tasks=[],pantry=[],birthdays=[],timeZone='Europe/Amsterdam'}=input;
+  const {events=[],pantry=[],meals=[],timeZone='Europe/Amsterdam'}=input;
+  // GET /api/tasks nest deeltaken; momenten van een ander soort zijn geen verjaardag.
+  const tasks=(input.tasks||[]).flatMap(t=>[t,...(t?.subtasks||[])]);
+  const birthdays=(input.birthdays||input.occasions||[]).filter(b=>!b?.kind||b.kind==='birthday');
   const today=todayIn(now,timeZone),feedback=memory.feedback||{},signals=[],invalid=[];
   const add=(kind,refs,text)=>{const id=`${kind}:${[...refs].sort().join('+')}`;if(feedback[id]!=='rejected')signals.push({id,kind,refs,text});};
   // Veldnamen van GET /api/events: member_ids, en per herhaling een eigen 'occ' bij hetzelfde id.
@@ -42,15 +64,16 @@ function run(input,{memory,now}){
     if(!t.assignee_id&&!t.shared)add('taak_zonder_eigenaar',[t.id],'Taak heeft geen eigenaar');
   }
   for(const p of pantry){
-    if(Number.isFinite(p?.min_quantity)&&p.quantity<p.min_quantity)add('voorraad_laag',[p.id],`${clean(p.name,40)} onder het minimum`);
+    if(Number.isFinite(p?.min_quantity)&&p.quantity<=p.min_quantity)add('voorraad_laag',[p.id],`${clean(p.name,40)} op of onder het minimum`);
     const best=day(p?.best_before);
     if(Number.isFinite(best)&&p.quantity>0&&best-day(today)<=3*DAY)add('houdbaarheid',[p.id],`${clean(p.name,40)} verloopt of is verlopen`);
   }
   for(const b of birthdays){
-    if(!Number.isFinite(day(b?.date)))continue;
-    const next=nextBirthday(b.date,today),days=next===null?null:Math.round((next-day(today))/DAY);
+    const md=monthDay(b);
+    if(!md){invalid.push(String(b?.id??'?'));continue;}
+    const next=nextBirthday(md,today),days=next===null?null:Math.round((next-day(today))/DAY);
     if(days!==null&&days<=14)add('verjaardag',[b.id],`Verjaardag over ${days} dag(en)`);
   }
-  return {signals,invalid,checkedOn:today};
+  return {signals,invalid,checkedOn:today,week:weekOverview({events,tasks,birthdays,meals},today,timeZone)};
 }
-module.exports={id:'family',version:'0.1.0',run,nextBirthday};
+module.exports={id:'family',version:'0.3.0',run,nextBirthday};

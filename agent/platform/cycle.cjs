@@ -3,7 +3,7 @@
 // Geen planner en geen uitvoering. Een mislukte agent houdt de andere niet tegen.
 const {radarItems,pitmasterOutcomes,bottlenecks}=require('./feeds.cjs');
 const {clean}=require('../product/report.cjs');
-function runCycle({runtime,chain,registry,cycleId,now,inputs={}}){
+function runCycle({runtime,chain,registry,cycleId,now,inputs={},baseShaFor=null}){
   const results={},problems=[];
   const run=(agent,input)=>{
     let result;
@@ -31,9 +31,21 @@ function runCycle({runtime,chain,registry,cycleId,now,inputs={}}){
     if(!chain.has(item.id,'idee'))chain.handoff(item.id,'idee','innovation',{proposal,source:item.kind==='onderzoek'?'innovatie':'productrapport'});
     chain.handoff(item.id,'backlog','product',{item});
   }));
+  // Na een GO maakt de Engineering Agent de werkorder, zodra de begin-commit van het project bekend is.
+  const held=[];
+  for(const c of chain.overview().filter(c=>c.next==='werkorder'&&c.item)){
+    try{
+      const go=chain.load().chains[c.id].handoffs.find(h=>h.step==='go').payload;
+      const project=registry.projects.find(p=>p.id===c.item.project);
+      const baseSha=baseShaFor&&project?baseShaFor(project):null;
+      const work=runtime.run({schema:'aio-task/1',id:`${cycleId}-wo-${c.id}`,agent:'engineering',requestedBy:'cyclus',input:{action:'werkorder',item:c.item,go,baseSha,registry}});
+      if(work.status!=='done')throw Error(work.error);
+      chain.handoff(c.id,'werkorder','engineering',work.output);
+    }catch(e){held.push({id:c.id,title:c.item.title,reason:String(e.message).slice(0,200)});}
+  }
   const brief=i=>({id:i.id,project:i.project,title:i.title,priority:i.priority,why:i.why});
   const waiting=chain.overview().filter(c=>c.next==='go'&&c.item).map(c=>brief(c.item)).sort((a,b)=>b.priority-a.priority);
-  return {cycleId,at:new Date(now).toISOString(),problems,bottlenecks:needs,newForDecision:fresh.map(brief),waitingForGo:waiting,
+  return {cycleId,at:new Date(now).toISOString(),problems,bottlenecks:needs,newForDecision:fresh.map(brief),waitingForGo:waiting,waitingForWorkOrder:held,
     attention:pitmaster?.output?.attention||[],signals:results.family?.output?.signals.length??null,
     readyForBuilder:chain.outbox().map(o=>({chainId:o.chainId,id:o.id,repo:o.repo}))};
 }
@@ -41,7 +53,8 @@ function runCycle({runtime,chain,registry,cycleId,now,inputs={}}){
 function report(c){
   const list=(rows,fn)=>rows.length?rows.map(fn):['- geen'];
   return [`# Verbetercyclus ${c.at.slice(0,10)}`,'','## Wacht op jouw GO',...list(c.waitingForGo,i=>`- ${c.newForDecision.some(n=>n.id===i.id)?'nieuw · ':''}${clean(i.project,30)}: ${clean(i.title,100)} (${i.id})`),
-    '','## Klaar voor de bouwer',...list(c.readyForBuilder,o=>`- ${o.id} → ${o.repo}`),
+    '','## Klaar voor de bouwer',...list(c.readyForBuilder,o=>`- ${o.id} → ${o.repo} (opdracht in opdrachten/${o.id}.md)`),
+    ...(c.waitingForWorkOrder.length?['','## GO gegeven, nog geen werkorder',...list(c.waitingForWorkOrder,w=>`- ${clean(w.title,100)}: ${clean(w.reason,150)}`)]:[]),
     '','## Niet gelukt',...list(c.problems,p=>`- ${p.agent}: ${p.status}, ${clean(p.error,150)}`),
     '','## Knelpunten',...list(c.bottlenecks,b=>`- ${b.project}: ${b.why}`),
     '','## Let op',...list(c.attention,a=>`- ${clean(a.name,60)}: ${clean(a.text,200)}`),...(c.signals?[`- ${c.signals} signaal/signalen van de Family Agent`]:[]),''].join('\n');

@@ -13,7 +13,8 @@ function applyDecisions(backlog,decisions,trust){
     const item=backlog[d?.itemId];
     const ok=item&&CHOICES[d.choice]&&Number.isFinite(Date.parse(d.at))&&verifyStatement(d,{type:'besluit',role:'eigenaar'},trust).ok&&d.fingerprint===fingerprint(scope(item));
     // Een ouder besluit, opnieuw aangeboden, draait een nieuwer niet terug.
-    if(!ok||(item.decidedAt&&Date.parse(d.at)<=Date.parse(item.decidedAt))){refused++;continue;}
+    if(!ok){refused++;continue;}
+    if(item.decidedAt&&Date.parse(d.at)<=Date.parse(item.decidedAt))continue;
     item.status=CHOICES[d.choice];item.decidedAt=d.at;
   }
   return refused;
