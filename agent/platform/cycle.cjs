@@ -19,7 +19,7 @@ function runCycle({runtime,chain,registry,cycleId,now,inputs={},baseShaFor=null}
   if(inputs.family)run('family',inputs.family);
   const needs=bottlenecks({quality:quality?.output,qualityProject:inputs.qualityProject,energy:energy?.output,pitmaster:pitmaster?.output});
   const known=Object.values(runtime.load().memory.product?.backlog||{}).map(i=>i.key);
-  const ideas=inputs.radar?feed('innovation',()=>({items:radarItems(inputs.radar,{now}),projects:registry.projects.map(p=>({id:p.id,label:p.label,onHold:p.onHold})),bottlenecks:needs,known})):null;
+  const ideas=inputs.radar?feed('innovation',()=>({items:radarItems(inputs.radar,inputs.radarMeta,{now}),projects:registry.projects.map(p=>({id:p.id,label:p.label,onHold:p.onHold})),bottlenecks:needs,known})):null;
   const backlog=run('product',{proposals:ideas?.output?.proposals||[],entries:inputs.entries||[],decisions:inputs.decisions||[]});
   const attempt=(who,fn)=>{try{fn();return true;}catch(e){problems.push({agent:who,status:'blocked',error:String(e.message).slice(0,200)});return false;}};
   // Besluiten werken ook door in de keten, in de volgorde waarin ze zijn genomen.
@@ -33,7 +33,7 @@ function runCycle({runtime,chain,registry,cycleId,now,inputs={},baseShaFor=null}
   }));
   // Na een GO maakt de Engineering Agent de werkorder, zodra de begin-commit van het project bekend is.
   const held=[];
-  for(const c of chain.overview().filter(c=>c.next==='werkorder'&&c.item)){
+  for(const c of chain.overview().filter(c=>c.next==='werkorder'&&c.item&&!c.goExpired)){
     try{
       const go=chain.load().chains[c.id].handoffs.find(h=>h.step==='go').payload;
       const project=registry.projects.find(p=>p.id===c.item.project);
@@ -44,7 +44,7 @@ function runCycle({runtime,chain,registry,cycleId,now,inputs={},baseShaFor=null}
     }catch(e){held.push({id:c.id,title:c.item.title,reason:String(e.message).slice(0,200)});}
   }
   const brief=i=>({id:i.id,project:i.project,title:i.title,priority:i.priority,why:i.why});
-  const waiting=chain.overview().filter(c=>c.next==='go'&&c.item).map(c=>brief(c.item)).sort((a,b)=>b.priority-a.priority);
+  const waiting=chain.overview().filter(c=>(c.next==='go'||c.goExpired)&&c.item).map(c=>brief(c.item)).sort((a,b)=>b.priority-a.priority);
   return {cycleId,at:new Date(now).toISOString(),problems,bottlenecks:needs,newForDecision:fresh.map(brief),waitingForGo:waiting,waitingForWorkOrder:held,
     attention:pitmaster?.output?.attention||[],signals:results.family?.output?.signals.length??null,
     readyForBuilder:chain.outbox().map(o=>({chainId:o.chainId,id:o.id,repo:o.repo}))};

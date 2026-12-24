@@ -12,7 +12,7 @@ const {runCycle,report}=require('./cycle.cjs');
 const {loadRegistry}=require('./projects.cjs');
 const {open}=require('./owner.cjs');
 const {writeHandouts}=require('./handout.cjs');
-const {fileFromBranch,headOf}=require('./sources.cjs');
+const {fileFromBranch,headOf,remoteHead}=require('./sources.cjs');
 const {measure}=require('./maturity.cjs');
 const {snapshot}=require('./cockpit.cjs');
 const acceptance=()=>JSON.parse(fs.readFileSync(path.join(__dirname,'acceptance.json'),'utf8'));
@@ -53,12 +53,15 @@ function cycle(dir,config,base=process.cwd(),now=Date.now()){
   const pitmaster=read(config.pitmasterState);
   const own=path.join(dir,'besluiten.json'),decisions=config.decisions?read(config.decisions):fs.existsSync(own)?JSON.parse(fs.readFileSync(own,'utf8')):undefined;
   // Een bron die niet op te halen is, houdt de rest van de cyclus niet tegen.
-  let radar,radarError=null;
-  try{radar=config.radarRepo?JSON.parse(fileFromBranch(config.radarRepo)):read(config.radarState);}
+  let radar,radarMeta,radarError=null;
+  try{
+    if(config.radarRepo){radar=JSON.parse(fileFromBranch(config.radarRepo));radarMeta=JSON.parse(fileFromBranch({...config.radarRepo,file:'meta.json'}));}
+    else{radar=read(config.radarState);radarMeta=read(config.radarMeta);}
+  }
   catch(error){radarError=String(error.message).slice(0,200);}
   const result=runCycle({runtime,chain,registry,now,cycleId:'c'+new Date(now).toISOString().replace(/\D/g,''),
-    baseShaFor:project=>config.baseShas?.[project.id]||(config.repositories?.[project.id]?headOf(path.resolve(base,config.repositories[project.id]),project.base):null),inputs:{
-    radar,energy:config.energyStatus?{status:read(config.energyStatus)}:undefined,pitmaster:pitmaster&&{state:pitmaster,dishes:read(config.pitmasterDishes)},
+    baseShaFor:project=>config.baseShas?.[project.id]||(config.baseFromGithub===true?remoteHead(`https://github.com/${project.repo}.git`,project.base):config.repositories?.[project.id]?headOf(path.resolve(base,config.repositories[project.id]),project.base):null),inputs:{
+    radar,radarMeta,energy:config.energyStatus?{status:read(config.energyStatus)}:undefined,pitmaster:pitmaster&&{state:pitmaster,dishes:read(config.pitmasterDishes)},
     quality:config.qualityRun?{run:read(config.qualityRun),expectedSha:config.expectedSha}:undefined,qualityProject:config.qualityProject,
     family:read(config.familyInput),entries:read(config.productEntries),decisions}});
   if(radarError)result.problems.push({agent:'innovation',status:'blocked',error:radarError});

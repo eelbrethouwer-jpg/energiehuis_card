@@ -35,7 +35,7 @@ node agent/platform/run.cjs demo /tmp/aio-demo /tmp/radar-state.json
 ```
 
 ## Testbewijs (eigen uitvoering, Node 22.24.0)
-- Basis `main`: 931/931 (Europe/Amsterdam). Kandidaat: 988/988 (Europe/Amsterdam) en 986/988 met 2 overgeslagen (UTC), 0 mislukt.
+- Basis `main`: 931/931 (Europe/Amsterdam). Kandidaat: 1001/1001 (Europe/Amsterdam) en 999/1001 met 2 overgeslagen (UTC), 0 mislukt.
 - `scripts/build.cjs --check` en `scripts/build-agent-app.cjs --check`: geslaagd.
 - Beveiligingen afzonderlijk uitgeschakeld (GO, rol, handtekening, intrekken, codering, eigen sleutel per rol, keten- en SHA-binding, testresultaten, verplichte testcommando's, registratie, nacontrole, geldigheidsduur, exacte testnaam): elk maakte minstens één test rood.
 - Pitmaster-adapter gecontroleerd tegen `assessDish` van `bbq_planner_card` `main`; Construction Agent gaf op het Douglas-demoproject 8 planken en 28 zaagstukken, gelijk aan `boardPlan`.
@@ -57,16 +57,16 @@ Zelf gevonden en meehersteld:
 ## Voortgang per agent
 Percentages zijn geslaagde criteria gedeeld door alle criteria in `acceptance.json`. Die criteria heb ik opgesteld op basis van de voorbereidingsdocumenten; de eigenaar moet ze nog vaststellen.
 
-| Agent | Doel | Behaald in bedrijf | Criteria: main → 2e7112c → nu | Lokaal nu | Nog open |
+| Agent | Doel | Behaald in bedrijf | Criteria: main → vorige versie → nu | Lokaal nu | Nog open |
 |---|---:|---:|---:|---:|---|
 | Quality | 4 | 0 | 38% → 63% → 63% | 100% | Afscherming op een echte runtime bewezen (QUALITY-01); Onbeheerd gedraaid in een geaccepteerde installatie; Onafhankelijke review geslaagd |
 | Engineering | 3 | 0 | 0% → 50% → 50% | 75% | Werkorder automatisch bij de bouwer afgeleverd (starter); Eén echte opdracht van GO tot kandidaat; Onafhankelijke review geslaagd |
-| Innovation | 4 | 0 | 0% → 50% → 63% | 83% | Automatische aanvoer uit de datatak van de Ideeënradar; Een maand meegedraaid en nut beoordeeld; Onafhankelijke review geslaagd |
+| Innovation | 4 | 0 | 0% → 63% → 75% | 100% | Een maand meegedraaid en nut beoordeeld; Onafhankelijke review geslaagd |
 | Product | 4 | 0 | 43% → 57% → 57% | 80% | Besluiten uit de cockpit komen terug in de backlog; Wekelijks gedraaid en bruikbaar bevonden; Onafhankelijke review geslaagd |
 | Energy | 3 | 0 | 43% → 57% → 57% | 100% | Praktijkcontrole in Home Assistant; Advies een periode vergeleken met werkelijkheid; Onafhankelijke review geslaagd |
-| Pitmaster | 4 | 0 | 0% → 17% → 50% | 100% | Praktijktest met MEATER en echte bereiding; Draait tegen echte Home Assistant; Onafhankelijke review geslaagd |
-| Construction | 3 | 0 | 0% → 33% → 50% | 75% | Besluit: eigen Bouw Designer of onderdeel van Douglas; Eén echt project uitgevoerd en nagemeten; Onafhankelijke review geslaagd |
-| Family | 3 | 0 | 0% → 57% → 71% | 100% | Toestemming en alleen-lezen koppeling met echte gegevens; Onafhankelijke review geslaagd |
+| Pitmaster | 4 | 0 | 0% → 50% → 50% | 100% | Praktijktest met MEATER en echte bereiding; Draait tegen echte Home Assistant; Onafhankelijke review geslaagd |
+| Construction | 3 | 0 | 0% → 50% → 50% | 75% | Besluit: eigen Bouw Designer of onderdeel van Douglas; Eén echt project uitgevoerd en nagemeten; Onafhankelijke review geslaagd |
+| Family | 3 | 0 | 0% → 71% → 71% | 100% | Toestemming en alleen-lezen koppeling met echte gegevens; Onafhankelijke review geslaagd |
 | Orchestrator | 3 | 0 | 0% → 56% → 56% | 71% | Aantoonbare identiteit van eigenaar, Codex en Quality; Aangesloten op starter en cockpit; Eén echte opdracht door de hele keten; Onafhankelijke review geslaagd |
 
 "Behaald in bedrijf" is overal 0: niets draait in een geaccepteerde installatie.
@@ -97,8 +97,37 @@ Beide door de bouwer zelf, dus **geen onafhankelijke review**. Elk punt is eerst
 
 Vóór ronde 1 al hersteld: de Family Agent verwachtte `members`, de Familie Planner levert `member_ids`, en herhaalde afspraken deelden één signaal.
 
+## Bruikbaar gemaakt: jouw GO en de opdracht voor Claude Code
+```bash
+node agent/platform/owner.cjs keys <sleutelmap>
+```
+```bash
+node agent/platform/owner.cjs list <map> <config.json>
+```
+```bash
+node agent/platform/owner.cjs go <map> <config.json> <id> <sleutelmap>/eigenaar-prive.pem
+```
+```bash
+node agent/platform/owner.cjs decide <map> <config.json> <id> <afgewezen|uitgesteld|afgerond|open> <sleutelmap>/eigenaar-prive.pem
+```
+Na een GO maakt de volgende `cycle` de werkorder en `opdrachten/<id>.md`: een compleet document voor Claude Code. Een ingetrokken of verlopen opdracht verdwijnt weer; een verlopen GO is te vernieuwen. Wie de privésleutel kan lezen kan GO geven: bewaar hem niet waar agents of hun tests draaien.
+
+Nieuw in `cyclus.json`: `radarRepo` (`{"repo":"https://github.com/…/ai-ideeenradar.git"}`, leest `state.json` en `meta.json` uit de tak `data`), `radarMeta` bij een lokaal bestand, `baseFromGithub: true` of `repositories`/`baseShas` voor de begin-commit, `pitmasterDishes`. Een project levert pas een opdracht op als het in jouw `registry` op `active` staat; in deze kandidaat staat alles uit.
+
+| Agent | Nieuw |
+|---|---|
+| Family | Getoetst aan echte API-antwoorden (fictief gezin); weekoverzicht |
+| Pitmaster | Speling voor de planning, vanaf vijf eerdere bereidingen |
+| Innovation | Haalt de radar zelf op |
+| Construction | Restvoorraad eerst; bruikbare resten terug in de voorraad |
+| Engineering | Opdrachtdocument; onderzoek vraagt om advies in plaats van code |
+
+Proefdraai op echte gegevens (24 december): radar van GitHub, voorstellen, een GO met een tijdelijke sleutel, opdracht voor Douglas Designer met de actuele begin-commit. Niets uitgevoerd of verstuurd.
+
+Opnieuw twee zelfreviews; hersteld: de datum van de radar werd uit het verkeerde bestand gelezen (echte gegevens werden altijd geweigerd), verjaardagen werden stil overgeslagen, voorraad op het minimum werd niet gemeld, een verlopen GO liep vast, meerdaagse afspraken stonden op één dag. De eerste drie bleven eerder onopgemerkt doordat de testgegevens zelf bedacht waren; ze komen nu uit de echte apps.
+
 ## Niet gebouwd of niet getest
-- De Family Agent is getoetst aan uitvoer van de Familie Planner op de fictieve demodatabase; taken, voorraad en verjaardagen alleen met eigen testgegevens.
+- De Family Agent is alleen met een fictief gezin getoetst.
 - Geen koppeling met cockpit, starter, VM's, Claude Code of Codex. Aan de cockpit en de 23:40-planning werkt een andere sessie; die heb ik niet aangeraakt.
 - De bestaande kandidaat voor automatische Codex-review en Claude-herstel via de cockpit heb ik niet in de repositories gevonden. Niets dubbel gebouwd.
 - Geen echte Home Assistant, MEATER, iPhone of gezinsgegevens. Windows niet getest. Geen CI-run.

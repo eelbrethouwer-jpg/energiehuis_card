@@ -26,10 +26,12 @@ function weekOverview({events,tasks,birthdays,meals},today,timeZone){
   const clock=new Intl.DateTimeFormat('nl-NL',{timeZone,hour:'2-digit',minute:'2-digit'});
   return Array.from({length:7},(_,i)=>{
     const t=day(today)+i*DAY,date=new Date(t).toISOString().slice(0,10);
-    const starts=e=>Number.isFinite(e?.start_utc)?todayIn(e.start_utc,timeZone):String(e?.start_local||'').slice(0,10);
+    // Een afspraak over meer dagen staat op elke dag; een eindtijd om middernacht telt de volgende dag niet mee.
+    const starts=e=>Number.isFinite(e?.start_utc)?todayIn(e.start_utc,timeZone):'';
+    const on=e=>{const from=starts(e);return from!==''&&from<=date&&(from===date||(e.end_utc>e.start_utc&&todayIn(e.end_utc-1,timeZone)>=date));};
     return {date,
-      events:events.filter(e=>starts(e)===date).sort((a,b)=>a.start_utc-b.start_utc).slice(0,20)
-        .map(e=>({title:clean(e.title,60),time:e.all_day?null:clock.format(e.start_utc)})),
+      events:events.filter(on).sort((a,b)=>a.start_utc-b.start_utc).slice(0,20)
+        .map(e=>({title:clean(e.title,60),time:e.all_day||starts(e)!==date?null:clock.format(e.start_utc)})),
       tasks:tasks.filter(x=>!x.done&&x.due_date===date).slice(0,20).map(x=>clean(x.title,60)),
       birthdays:birthdays.filter(b=>{const md=monthDay(b);return md&&nextBirthday(md,date)===t;}).map(b=>clean(b.title||'verjaardag',60)),
       dinner:clean(meals.find(m=>m.date===date&&m.slot==='avondeten')?.title||'',60)||null};

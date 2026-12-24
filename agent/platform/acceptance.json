@@ -129,7 +129,7 @@
      "id": "aanvoer",
      "text": "Automatische aanvoer uit de datatak van de Ideeënradar",
      "kind": "lokaal",
-     "test": null
+     "test": "aanvoer: radargegevens komen uit de datatak en een onbereikbare bron houdt niets tegen"
     },
     {
      "id": "knelpunt",

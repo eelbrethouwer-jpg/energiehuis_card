@@ -35,4 +35,17 @@ function headOf(repoPath,branch){
     throw new Blocked('Basisbranch niet gevonden in de lokale kloon');
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 }
-module.exports={fileFromBranch,headOf};
+// Actuele commit op de server zelf; een lokale kloon kan achterlopen.
+function remoteHead(repo,branch){
+  if(!/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(branch||''))throw new Blocked('Ongeldige branch');
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'aio-bron-'));
+  try{
+    const sha=git(['ls-remote','--',address(repo),'refs/heads/'+branch],tmp,tmp).slice(0,40);
+    if(!/^[0-9a-f]{40}$/.test(sha))throw new Blocked('Basisbranch niet gevonden op de server');
+    return sha;
+  }catch(error){
+    if(error.name==='Blocked')throw error;
+    throw new Blocked('Begin-commit niet op te halen');
+  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+}
+module.exports={fileFromBranch,headOf,remoteHead};

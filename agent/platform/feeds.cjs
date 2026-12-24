@@ -1,10 +1,11 @@
 'use strict';
 // Invoer uit de bestaande apps, zonder overtikken. Alleen omzetten: geen netwerk en niets verzinnen.
 const {Blocked}=require('./runtime.cjs');
-// Datatak van de Ideeënradar (state.json). Verouderde gegevens worden niet als actueel gebruikt.
-function radarItems(state,{now,maxAgeHours=72}){
+// Datatak van de Ideeënradar: state.json bevat de items, meta.json wanneer er voor het laatst is verzameld.
+// Verouderde gegevens worden niet als actueel gebruikt.
+function radarItems(state,meta,{now,maxAgeHours=72}){
   if(state?.state_schema!==1||!state.items)throw new Blocked('Onbekend formaat van de Ideeënradar');
-  const at=Date.parse(state.last_success_at||state.last_collected_at||'');
+  const at=meta?.state_schema===1?Date.parse(meta.last_success_at||''):NaN;
   if(!Number.isFinite(at)||now-at>maxAgeHours*3600000||at-now>3600000)throw new Blocked('Gegevens van de Ideeënradar zijn verouderd of zonder datum');
   return Object.values(state.items);
 }

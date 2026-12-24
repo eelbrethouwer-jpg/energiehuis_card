@@ -25,20 +25,26 @@ function makeKeys(dir,{passphrase=null}={}){
   fs.writeFileSync(pub,publicKey.export({type:'spki',format:'pem'}),{mode:0o644,flag:'wx'});
   return {priv,pub};
 }
-const privateKey=(file,passphrase)=>crypto.createPrivateKey({key:fs.readFileSync(file,'utf8'),...(passphrase?{passphrase}:{})});
+function privateKey(file,passphrase){
+  const key=fs.readFileSync(file,'utf8');
+  try{return crypto.createPrivateKey({key,...(passphrase?{passphrase}:{})});}
+  catch{throw Error('Sleutel niet te openen: verkeerde wachtwoordzin of geen privésleutel');}
+}
 function open(dir,config,base,now){
   const registry=config.registry?loadRegistry(path.resolve(base,config.registry)):loadRegistry();
   const keys=Object.fromEntries(Object.entries(config.publicKeys||{}).map(([role,file])=>[role,fs.readFileSync(path.resolve(base,file),'utf8')]));
   return {registry,chain:new Chain({dir,clock:()=>now,registry,trust:createTrust({keys,revoked:config.revoked||[]})})};
 }
 // Alles wat ondertekend wordt, in leesbare vorm. Teksten komen uit externe bronnen en worden gezuiverd.
-function describe(item){
+function describe(item,registry=null){
   const lines=[`Id:        ${item.id}`,`Project:   ${clean(item.project,40)}`,`Titel:     ${clean(item.title,160)}`,`Soort:     ${clean(item.kind,30)}`,`Waarom:    ${clean(item.why,300)}`];
   for(const a of [].concat(item.acceptance||[]))lines.push(`Klaar als: ${clean(a,300)}`);
   for(const s of [].concat(item.sources||[]))lines.push(`Bron:      ${String(s?.url??s).replace(/[^\x21-\x7e]/g,'').slice(0,200)}`);
+  const project=registry?.projects.find(p=>p.id===item.project);
+  if(registry&&!project?.active)lines.push('Let op:    dit project staat nog niet aan; een GO levert nog geen opdracht op');
   return lines.join('\n');
 }
-const waiting=chain=>chain.overview().filter(c=>c.next==='go'&&c.item).map(c=>c.item).sort((a,b)=>b.priority-a.priority);
+const waiting=chain=>chain.overview().filter(c=>(c.next==='go'||c.goExpired)&&c.item).map(c=>c.item).sort((a,b)=>b.priority-a.priority);
 const itemOf=(chain,id)=>{
   const found=chain.overview().find(c=>c.id===id);
   if(!found?.item)throw Error('Onbekend voorstel: '+clean(id,60));
@@ -46,7 +52,7 @@ const itemOf=(chain,id)=>{
 };
 function approve({dir,config,base,id,key,now=Date.now()}){
   const {chain}=open(dir,config,base,now),found=itemOf(chain,id);
-  if(found.next!=='go')throw Error('Dit voorstel wacht niet op een GO');
+  if(found.next!=='go'&&!found.goExpired)throw Error('Dit voorstel wacht niet op een GO');
   const go=signGo(found.item,{privateKey:key,now});
   chain.handoff(id,'go','eigenaar',go);
   return go;
@@ -81,14 +87,14 @@ async function main([command,...args]){
   const [dirArg,configArg,...rest]=args;
   if(!['list','go','decide'].includes(command)||!configArg)throw Error('Gebruik: keys <sleutelmap> | list <map> <config> | go <map> <config> <id> <prive.pem> | decide <map> <config> <id> <keuze> <prive.pem>');
   const dir=path.resolve(dirArg),base=path.dirname(path.resolve(configArg)),config=JSON.parse(fs.readFileSync(configArg,'utf8'));
-  const {chain}=open(dir,config,base,Date.now());
+  const {chain,registry}=open(dir,config,base,Date.now());
   if(command==='list'){
     const items=waiting(chain);
-    console.log(items.length?items.map(describe).join('\n\n'):'Er wacht niets op jouw GO.');return;
+    console.log(items.length?items.map(i=>describe(i,registry)).join('\n\n'):'Er wacht niets op jouw GO.');return;
   }
   const id=rest[0],choice=command==='decide'?rest[1]:null,keyFile=rest[command==='decide'?2:1];
   if(!keyFile)throw Error('Pad naar je privésleutel ontbreekt');
-  console.log(describe(itemOf(chain,id).item));
+  console.log(describe(itemOf(chain,id).item,registry));
   const word=choice?choice.toUpperCase():'GO';
   if((await ask(`\nTyp ${word} om te bevestigen: `))!==word)throw Error('Niet bevestigd; er is niets gewijzigd');
   const encrypted=fs.readFileSync(keyFile,'utf8').includes('ENCRYPTED');

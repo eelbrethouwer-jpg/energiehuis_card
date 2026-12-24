@@ -69,6 +69,13 @@ class Chain{
       const chain=data.chains[chainId]||={id:chainId,handoffs:[]};
       if(!verify(chain,this.trust))throw new Blocked('Keten is aangepast; niet verder gebouwd');
       if(chain.closed)throw new Blocked('Keten is gesloten door de eigenaar');
+      // Een verlopen GO mag vernieuwd worden zolang er niets is gebouwd; het oude blijft ongeldig.
+      const old=step==='go'?payloadOf(chain,'go'):null;
+      if(old&&old.signature!==payload?.signature&&!payloadOf(chain,'gebouwd')&&!(Date.parse(old.expiresAt)>this.clock())){
+        chain.voided=[...(chain.voided||[]),old.signature];
+        chain.superseded=[...(chain.superseded||[]),...chain.handoffs.slice(2)];
+        chain.handoffs=chain.handoffs.slice(0,2);
+      }
       const same=chain.handoffs.find(h=>h.step===step);
       if(same&&fingerprint(same.payload)===fingerprint(payload))return same;
       // Een nieuwe bouw maakt oordelen en akkoord over de vorige commit ongeldig.
@@ -129,7 +136,8 @@ class Chain{
   overview(){
     return Object.values(this.load().chains).map(c=>{
       const next=c.closed?null:STEPS[c.handoffs.length];
-      return {id:c.id,closed:c.closed?.choice||null,item:payloadOf(c,'backlog')?.item||null,intact:verify(c,this.trust),done:c.handoffs.map(h=>h.step),next:next?.[0]||null,waitingFor:next?.[1]||null,needsOwner:next?.[1]==='eigenaar'};
+      const go=payloadOf(c,'go');
+      return {id:c.id,goExpired:Boolean(go&&!c.closed&&!payloadOf(c,'gebouwd')&&!(Date.parse(go.expiresAt)>this.clock())),closed:c.closed?.choice||null,item:payloadOf(c,'backlog')?.item||null,intact:verify(c,this.trust),done:c.handoffs.map(h=>h.step),next:next?.[0]||null,waitingFor:next?.[1]||null,needsOwner:next?.[1]==='eigenaar'};
     });
   }
 }

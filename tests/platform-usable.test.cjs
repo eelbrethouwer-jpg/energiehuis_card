@@ -28,11 +28,12 @@ test('family: weekoverzicht zet afspraken, taken, verjaardag en eten per dag',()
 
 const {makeKeys,privateKey,approve,decide,describe,waiting,open}=require('../agent/platform/owner.cjs');
 const {cycle}=require('../agent/platform/run.cjs');
-const {fileFromBranch,headOf}=require('../agent/platform/sources.cjs');
+const {fileFromBranch,headOf,remoteHead}=require('../agent/platform/sources.cjs');
 const {handout}=require('../agent/platform/handout.cjs');
 const {execFileSync}=require('node:child_process');
 const NOW=Date.parse('2027-03-01T10:00:00Z');
 const temp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'aio-use-'));
+const radarMeta=JSON.stringify({state_schema:1,last_success_at:new Date(NOW-3600000).toISOString()});
 const gitRepo=(branch,files)=>{
   const dir=temp(),git=(...a)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@invalid','-c','commit.gpgsign=false',...a],{cwd:dir,encoding:'utf8'});
   git('init','-q','-b',branch);
@@ -40,7 +41,7 @@ const gitRepo=(branch,files)=>{
   git('add','-A');git('commit','-qm','x');
   return {dir,sha:git('rev-parse','HEAD').trim()};
 };
-const radarState=JSON.stringify({state_schema:1,last_success_at:new Date(NOW-3600000).toISOString(),items:{a:{id:'a',title:'MEATER brug <script>\u001b[31m',summary:'thermometer',url:'https://example.invalid/a',kind:'project',published_at:'2027-02-01',updated_at:'2027-02-20',facts:{license:'MIT',stars:5},relevant_for:[{id:'bbq',evidence:'x: meater'}]}}});
+const radarState=JSON.stringify({state_schema:1,items:{a:{id:'a',title:'MEATER brug <script>\u001b[31m',summary:'thermometer',url:'https://example.invalid/a',kind:'project',published_at:'2027-02-01',updated_at:'2027-02-20',facts:{license:'MIT',stars:5},relevant_for:[{id:'bbq',evidence:'x: meater'}]}}});
 // Een volledige eigen opstelling: sleutels, registratie met een actief project, radar en projectkloon.
 function home(){
   const dir=temp(),out=path.join(dir,'uit');fs.mkdirSync(out);
@@ -48,7 +49,7 @@ function home(){
   const registry=JSON.parse(fs.readFileSync(path.join(__dirname,'..','agent','platform','projects.json'),'utf8'));
   registry.projects.find(p=>p.id==='bbq').active=true;
   fs.writeFileSync(path.join(dir,'projecten.json'),JSON.stringify(registry));
-  const radar=gitRepo('data',{'state.json':radarState}),project=gitRepo('main',{'README.md':'x'});
+  const radar=gitRepo('data',{'state.json':radarState,'meta.json':radarMeta}),project=gitRepo('main',{'README.md':'x'});
   const config={publicKeys:{eigenaar:keys.pub},registry:'projecten.json',radarRepo:{repo:radar.dir},repositories:{bbq:project.dir}};
   return {dir,out,keys,config,project,key:privateKey(keys.priv,'fictieve-testzin'),run:(at,extra={})=>cycle(out,{...config,...extra},dir,at)};
 }
@@ -72,7 +73,7 @@ test('sleutels: versleuteld, alleen van de eigenaar en nooit overschreven',()=>{
   const dir=temp(),made=makeKeys(dir,{passphrase:'fictieve-testzin'});
   assert.match(fs.readFileSync(made.priv,'utf8'),/ENCRYPTED PRIVATE KEY/);
   if(process.platform!=='win32')assert.equal(fs.statSync(made.priv).mode&0o777,0o600);
-  assert.throws(()=>privateKey(made.priv,'fout'));
+  assert.throws(()=>privateKey(made.priv,'fout'),/verkeerde wachtwoordzin/);
   assert.throws(()=>makeKeys(dir),/niets overschreven/);
 });
 test('GO: zonder de juiste sleutel of zonder begin-commit komt er geen opdracht',()=>{
@@ -90,6 +91,9 @@ test('aanvoer: radargegevens komen uit de datatak en een onbereikbare bron houdt
   assert.equal(JSON.parse(fileFromBranch({repo:radar.dir})).state_schema,1);
   for(const bad of [{repo:'--upload-pack=x'},{repo:'ssh://host/x'},{repo:radar.dir,file:'../x'},{repo:radar.dir,branch:'-b'}])assert.throws(()=>fileFromBranch(bad),{name:'Blocked'});
   assert.throws(()=>headOf('relatief','main'),{name:'Blocked'});
+  const project=gitRepo('main',{a:'1'});
+  assert.equal(remoteHead(project.dir,'main'),project.sha);assert.equal(headOf(project.dir,'main'),project.sha);
+  assert.throws(()=>remoteHead(project.dir,'weg'),/niet gevonden/);
   const h=home(),out=h.run(NOW,{radarRepo:{repo:path.join(h.dir,'bestaat-niet')}});
   assert.equal(out.problems[0].agent,'innovation');assert.match(out.problems[0].error,/niet op te halen/);
 });
@@ -121,4 +125,35 @@ test('pitmaster: speling voor de planning komt pas na vijf keer en volgt de ergs
   assert.deepEqual(pitmaster.run({outcomes:outcomes.slice(0,4)},{memory:{}}).planning,[]);
   const [advice]=pitmaster.run({outcomes},{memory:{}}).planning;
   assert.equal(advice.bufferMin,22);assert.match(advice.text,/25 min speling \(uit 5 eerdere keren\)/);
+});
+test('GO: een verlopen GO is te vernieuwen, het oude blijft ongeldig',()=>{
+  const h=home(),id=h.run(NOW).waitingForGo[0].id,at=n=>NOW+n*3600000;
+  const first=approve({dir:h.out,config:h.config,base:h.dir,id,key:h.key,now:NOW});
+  assert.equal(h.run(NOW+1).readyForBuilder.length,1);
+  const later=h.run(at(100));
+  assert.equal(later.readyForBuilder.length,0);assert.equal(later.waitingForGo.length,1);assert.deepEqual(later.waitingForWorkOrder,[]);
+  assert.equal(waiting(open(h.out,h.config,h.dir,at(100)).chain).length,1);
+  approve({dir:h.out,config:h.config,base:h.dir,id,key:h.key,now:at(100)});
+  assert.equal(h.run(at(101)).readyForBuilder.length,1);
+  assert.throws(()=>open(h.out,h.config,h.dir,NOW+2).chain.handoff(id,'go','eigenaar',first));
+});
+test('lijst en opdracht: een project dat uit staat wordt genoemd en onderzoek vraagt om advies',()=>{
+  const item={id:'bl-1',project:'douglas',title:'t',kind:'onderzoek',why:'w',acceptance:['a'],sources:[]};
+  assert.match(describe(item,{projects:[{id:'douglas',active:false}]}),/staat nog niet aan/);
+  assert.ok(!describe(item,{projects:[{id:'douglas',active:true}]}).includes('Let op'));
+  const order={id:'wo-1',repo:'o/r',baseSha:'a'.repeat(40),branch:'b',title:'t',acceptance:[],build:[],test:[],forbiddenPaths:[],stopRules:[]};
+  assert.match(handout(order,item),/onderzoeksopdracht/);assert.ok(!handout(order,{...item,kind:'actie'}).includes('onderzoeksopdracht'));
+});
+test('family: een meerdaagse afspraak staat op elke dag, zonder de dag na middernacht',()=>{
+  const now=Date.parse('2027-06-01T06:00:00Z'),d=s=>Date.parse(s+'T00:00:00+02:00');
+  const {week}=family.run({dataClass:'fictief',events:[{id:'v',title:'Vakantie',all_day:true,start_utc:d('2027-06-02'),end_utc:d('2027-06-05'),member_ids:[]}]},{memory:{},now});
+  assert.deepEqual(week.map(x=>x.events.length),[0,1,1,1,0,0,0]);
+});
+test('GO: een nog geldig GO is niet te vervangen en een vernieuwd GO trekt het oude in',()=>{
+  const h=home(),id=h.run(NOW).waitingForGo[0].id,{signGo}=require('../agent/platform/go.cjs');
+  const first=approve({dir:h.out,config:h.config,base:h.dir,id,key:h.key,now:NOW});
+  const {chain}=open(h.out,h.config,h.dir,NOW+1),item=chain.overview()[0].item;
+  assert.throws(()=>chain.handoff(id,'go','eigenaar',signGo(item,{privateKey:h.key,now:NOW+1})),/al vastgelegd/);
+  approve({dir:h.out,config:h.config,base:h.dir,id,key:h.key,now:NOW+100*3600000});
+  assert.deepEqual(chain.load().chains[id].voided,[first.signature]);
 });

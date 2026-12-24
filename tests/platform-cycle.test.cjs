@@ -19,20 +19,23 @@ const {signGo}=require('../agent/platform/go.cjs');
 const {signBacklogDecision}=require('../agent/platform/attest.cjs');
 const {owner,pair,trust}=require('./fixtures-agent/platform-keys.cjs');
 const fixture=name=>fs.readFileSync(path.join(__dirname,'fixtures-agent',name),'utf8');
+// meta.json zoals de radar die naast state.json publiceert.
+const meta=(at=NOW-3600000)=>({state_schema:1,last_success_at:at===null?null:new Date(at).toISOString(),runs:1});
 const temp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'cycle-'));
 const NOW=Date.parse('2027-03-01T10:00:00Z');
-const radar=(extra={})=>({state_schema:1,last_success_at:new Date(NOW-3600000).toISOString(),items:{a:{id:'a',title:'Lokale MEATER bluetooth brug',summary:'thermometer',url:'https://example.invalid/a',kind:'project',published_at:'2027-02-01',updated_at:'2027-02-20',facts:{license:'MIT',stars:100},relevant_for:[{id:'bbq',evidence:'x: meater'}]},
+const radar=(extra={})=>({state_schema:1,items:{a:{id:'a',title:'Lokale MEATER bluetooth brug',summary:'thermometer',url:'https://example.invalid/a',kind:'project',published_at:'2027-02-01',updated_at:'2027-02-20',facts:{license:'MIT',stars:100},relevant_for:[{id:'bbq',evidence:'x: meater'}]},
   b:{id:'b',title:'Ander kookproject',summary:'recepten',url:'https://example.invalid/b',kind:'project',published_at:'2027-02-01',updated_at:'2027-02-20',facts:{license:'MIT',stars:100},relevant_for:[{id:'bbq',evidence:'x: recipe'}]}},...extra});
 
 test('aanvoer: Ideeënradar-gegevens worden gelezen en verouderde geweigerd',()=>{
-  assert.equal(feeds.radarItems(radar(),{now:NOW}).length,2);
-  assert.throws(()=>feeds.radarItems(radar({last_success_at:'2027-01-01T00:00:00Z'}),{now:NOW}),/verouderd/);
-  assert.throws(()=>feeds.radarItems(radar({last_success_at:null}),{now:NOW}),/verouderd/);
-  assert.throws(()=>feeds.radarItems({},{now:NOW}),{name:'Blocked'});
+  assert.equal(feeds.radarItems(radar(),meta(),{now:NOW}).length,2);
+  assert.throws(()=>feeds.radarItems(radar(),meta(Date.parse('2027-01-01T00:00:00Z')),{now:NOW}),/verouderd/);
+  assert.throws(()=>feeds.radarItems(radar(),meta(null),{now:NOW}),/verouderd/);
+  assert.throws(()=>feeds.radarItems(radar(),undefined,{now:NOW}),/verouderd/);
+  assert.throws(()=>feeds.radarItems({},meta(),{now:NOW}),{name:'Blocked'});
 });
 test('knelpunten: een probleem bij een andere agent stuurt de Innovation Agent',()=>{
   const needs=feeds.bottlenecks({pitmaster:{attention:[{level:'no_data'}]}});
-  const projects=[{id:'bbq',label:'BBQ'}],items=feeds.radarItems(radar(),{now:NOW});
+  const projects=[{id:'bbq',label:'BBQ'}],items=feeds.radarItems(radar(),meta(),{now:NOW});
   const [first]=innovation.run({items,projects,bottlenecks:needs},{memory:{},now:NOW}).proposals;
   assert.equal(first.key,'a>bbq');assert.match(first.bottleneck,/thermometer/);
   assert.equal(innovation.run({items,projects},{memory:{},now:NOW}).proposals[0].bottleneck,null);
@@ -91,7 +94,7 @@ test('leren: Quality onthoudt terugkerende fouten en Energy herhaald verouderde 
 const setup=()=>{const dir=temp(),clock=()=>NOW,registry=loadRegistry(),chain=new Chain({dir,clock,trust,registry});
   return {dir,registry,chain,runtime:new AgentRuntime({dir,clock,agents:allAgents(chain,{trust})})};};
 test('cyclus: voorstellen wachten op het GO, niets wordt gebouwd en herhalen maakt niets dubbel',()=>{
-  const s=setup(),inputs={radar:radar()};
+  const s=setup(),inputs={radar:radar(),radarMeta:meta()};
   const first=runCycle({...s,cycleId:'c1',now:NOW,inputs});
   assert.equal(first.newForDecision.length,2);assert.deepEqual(first.readyForBuilder,[]);assert.deepEqual(first.problems,[]);
   assert.deepEqual(s.chain.overview().map(c=>c.next),['go','go']);
@@ -101,14 +104,14 @@ test('cyclus: voorstellen wachten op het GO, niets wordt gebouwd en herhalen maa
 });
 test('cyclus: een kapotte bron wordt gemeld en houdt de andere agents niet tegen',()=>{
   const s=setup();
-  const out=runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:{kapot:true},pitmaster:{state:null,dishes:[{id:'d',name:'x',level:'no_data'}]},family:{dataClass:'echt'},
+  const out=runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:{kapot:true},radarMeta:meta(),pitmaster:{state:null,dishes:[{id:'d',name:'x',level:'no_data'}]},family:{dataClass:'echt'},
     entries:[{name:'o/app',project:'bbq',error:'403',data:null}]}});
   assert.deepEqual(out.problems.map(p=>p.agent).sort(),['family','innovation']);
   assert.equal(out.newForDecision.length,1);assert.equal(out.attention.length,1);
 });
 test('uitgifte: alleen werk met een nog geldig GO staat klaar, en een GO geldt voor één keten',()=>{
   const s=setup(),p=s.registry.projects.find(x=>x.id==='bbq');p.active=true;
-  runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar()}});
+  runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar(),radarMeta:meta()}});
   const [a,b]=s.chain.overview().map(c=>c.id),item=s.chain.load().chains[a].handoffs[1].payload.item;
   const go=signGo(item,{privateKey:owner.privateKey,now:NOW});
   s.chain.handoff(a,'go','eigenaar',go);
@@ -127,24 +130,24 @@ const item0=s=>{const id=s.chain.overview()[0].id;return [id,s.chain.load().chai
 test('herstel: een onderbroken cyclus of mislukte Product Agent verliest niets',()=>{
   const s=setup(),real=s.chain.handoff.bind(s.chain);
   s.chain.handoff=(id,step,...rest)=>{if(step==='backlog')throw Error('onderbroken');return real(id,step,...rest);};
-  assert.equal(runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar()}}).problems.length,2);
+  assert.equal(runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar(),radarMeta:meta()}}).problems.length,2);
   s.chain.handoff=real;
-  runCycle({...s,cycleId:'c2',now:NOW,inputs:{radar:radar()}});
+  runCycle({...s,cycleId:'c2',now:NOW,inputs:{radar:radar(),radarMeta:meta()}});
   assert.deepEqual(s.chain.overview().map(c=>c.next),['go','go']);
   const t=setup(),product=t.runtime.agents.get('product'),run=product.run;
   product.run=()=>{throw Error('stuk');};
-  runCycle({...t,cycleId:'c1',now:NOW,inputs:{radar:radar()}});product.run=run;
-  assert.equal(runCycle({...t,cycleId:'c2',now:NOW,inputs:{radar:radar()}}).newForDecision.length,2);
+  runCycle({...t,cycleId:'c1',now:NOW,inputs:{radar:radar(),radarMeta:meta()}});product.run=run;
+  assert.equal(runCycle({...t,cycleId:'c2',now:NOW,inputs:{radar:radar(),radarMeta:meta()}}).newForDecision.length,2);
 });
 test('rapport: wat nog op het GO wacht blijft zichtbaar in latere cycli',()=>{
-  const s=setup();runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar()}});
-  const second=runCycle({...s,cycleId:'c2',now:NOW,inputs:{radar:radar()}});
+  const s=setup();runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar(),radarMeta:meta()}});
+  const second=runCycle({...s,cycleId:'c2',now:NOW,inputs:{radar:radar(),radarMeta:meta()}});
   assert.equal(second.newForDecision.length,0);assert.equal(second.waitingForGo.length,2);
   assert.match(report(second),/Wacht op jouw GO\n- bbq/);
 });
 test('afwijzen: een ondertekend besluit sluit de keten en haalt het werk bij de bouwer weg',()=>{
   const s=setup();s.registry.projects.find(x=>x.id==='bbq').active=true;
-  runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar()}});
+  runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar(),radarMeta:meta()}});
   const [id,item]=item0(s),go=signGo(item,{privateKey:owner.privateKey,now:NOW});
   s.chain.handoff(id,'go','eigenaar',go);
   const work=s.runtime.run({schema:'aio-task/1',id:'w',agent:'engineering',requestedBy:'test',input:{action:'werkorder',item,go,baseSha:'a'.repeat(40),registry:s.registry}});
@@ -169,9 +172,10 @@ test('startscript: de cyclus werkt vanuit een configuratiebestand met publieke s
   const {cycle}=require('../agent/platform/run.cjs');
   const dir=temp(),out=path.join(dir,'uit');fs.mkdirSync(out);
   fs.writeFileSync(path.join(dir,'radar.json'),JSON.stringify(radar()));
+  fs.writeFileSync(path.join(dir,'meta.json'),JSON.stringify(meta()));
   fs.writeFileSync(path.join(dir,'eigenaar.pem'),owner.publicKey.export({type:'spki',format:'pem'}));
   fs.writeFileSync(path.join(dir,'pitmaster-state.json'),JSON.stringify({history:[20,25,30].map((errorMin,i)=>({dish:'Brisket',at:NOW+i,leadMin:120,errorMin}))}));
-  const config={radarState:'radar.json',pitmasterState:'pitmaster-state.json',publicKeys:{eigenaar:'eigenaar.pem'}};
+  const config={radarState:'radar.json',radarMeta:'meta.json',pitmasterState:'pitmaster-state.json',publicKeys:{eigenaar:'eigenaar.pem'}};
   const first=cycle(out,config,dir,NOW);
   assert.equal(first.newForDecision.length,2);
   assert.equal(new AgentRuntime({dir:out,agents:[]}).load().memory.pitmaster.learned.Brisket.length,3);
@@ -184,7 +188,7 @@ test('startscript: de cyclus werkt vanuit een configuratiebestand met publieke s
 const decision=(item,choice,ms)=>signBacklogDecision(item,choice,{privateKey:owner.privateKey,now:NOW+ms});
 const readyForBuild=()=>{
   const s=setup();s.registry.projects.find(x=>x.id==='bbq').active=true;
-  runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar()}});
+  runCycle({...s,cycleId:'c1',now:NOW,inputs:{radar:radar(),radarMeta:meta()}});
   const [id,item]=item0(s),go=signGo(item,{privateKey:owner.privateKey,now:NOW});
   s.chain.handoff(id,'go','eigenaar',go);
   const work=s.runtime.run({schema:'aio-task/1',id:'w',agent:'engineering',requestedBy:'test',input:{action:'werkorder',item,go,baseSha:'a'.repeat(40),registry:s.registry}});
@@ -223,5 +227,5 @@ test('stabiel: een gewijzigde actietekst verandert niet wat de eigenaar zag',()=
   assert.equal(s.runtime.load().tasks['c3-product'].output.refusedDecisions,0);
 });
 test('aanvoer: een datum in de toekomst wordt niet als actueel gebruikt',()=>{
-  assert.throws(()=>feeds.radarItems(radar({last_success_at:'2030-01-01T00:00:00Z'}),{now:NOW}),/verouderd/);
+  assert.throws(()=>feeds.radarItems(radar(),meta(Date.parse('2030-01-01T00:00:00Z')),{now:NOW}),/verouderd/);
 });

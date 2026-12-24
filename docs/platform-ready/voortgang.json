@@ -47,12 +47,11 @@
   "agent": "innovation",
   "targetLevel": 4,
   "achievedLevelInOperation": 0,
-  "percent": 63,
-  "localPercent": 83,
-  "met": 5,
+  "percent": 75,
+  "localPercent": 100,
+  "met": 6,
   "total": 8,
   "open": [
-   "Automatische aanvoer uit de datatak van de Ideeënradar",
    "Een maand meegedraaid en nut beoordeeld",
    "Onafhankelijke review geslaagd"
   ],
@@ -61,6 +60,7 @@
    "Geen voorstel zonder licentie, datum en https-bron",
    "Instructies in bronnen veranderen niets",
    "Hoogstens vijf, niet herhalen, afgewezen blijft weg",
+   "Automatische aanvoer uit de datatak van de Ideeënradar",
    "Gekoppeld aan knelpunten uit andere agents"
   ],
   "percentBefore": 0,
