@@ -148,7 +148,7 @@ test('pitmaster-adapter: leert afwijkingen pas vanaf drie metingen en telt niets
   const memory={},o=(id,diffMin)=>({id,name:'Brisket',diffMin});
   assert.equal(pitmaster.run({outcomes:[o('1',10),o('2',20)]},{memory}).history.Brisket.medianDiffMin,null);
   const out=pitmaster.run({outcomes:[o('2',20),o('3',90)],dishes:[{id:'d',name:'Brisket',level:'late',advice:'Later'}]},{memory});
-  assert.deepEqual(out.history.Brisket,{samples:3,medianDiffMin:20});assert.equal(out.attention.length,1);
+  assert.deepEqual(out.history.Brisket,{samples:3,medianDiffMin:20,bufferMin:null});assert.equal(out.attention.length,1);
 });
 test('projects: registratie is geldig en geen route staat aan',()=>{
   const reg=loadRegistry();

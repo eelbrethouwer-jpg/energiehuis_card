@@ -38,7 +38,10 @@ function pitmaster({dishes=[],outcomes=[]},{memory}){
   const history=Object.fromEntries(Object.entries(learned).map(([name,list])=>{
     const sorted=list.map(x=>x.diff).sort((a,b)=>a-b),mid=sorted.length>>1;
     // Pas vanaf drie metingen.
-    return [name,list.length<3?{samples:list.length,medianDiffMin:null}:{samples:list.length,medianDiffMin:sorted.length%2?sorted[mid]:Math.round((sorted[mid-1]+sorted[mid])/2)}];
+    const median=list.length<3?null:sorted.length%2?sorted[mid]:Math.round((sorted[mid-1]+sorted[mid])/2);
+    // Speling voor de planning, vanaf vijf metingen: bij vier van de vijf keer viel het niet later uit. Vuistregel, geen garantie.
+    const buffer=list.length<5?null:Math.max(0,sorted[Math.ceil(sorted.length*0.8)-1]);
+    return [name,{samples:list.length,medianDiffMin:median,bufferMin:buffer}];
   }));
   // Het geleerde wordt een geheugensteun; de verwachte tijd zelf blijft die van de Pitmaster Agent.
   const remark=d=>{
@@ -48,6 +51,8 @@ function pitmaster({dishes=[],outcomes=[]},{memory}){
   };
   const attention=dishes.filter(d=>['late','early','uncertain','no_data'].includes(d.level)||remark(d))
     .map(d=>({id:d.id,name:clean(d.name,60),level:d.level,text:[clean(d.advice||d.note,160),remark(d)].filter(Boolean).join(' ')}));
-  return {attention,history};
+  const planning=Object.entries(history).filter(([,h])=>h.bufferMin>=10).map(([name,h])=>({name,bufferMin:h.bufferMin,
+    text:`Plan voor ${name} ongeveer ${Math.ceil(h.bufferMin/5)*5} min speling (uit ${h.samples} eerdere keren).`}));
+  return {attention,history,planning};
 }
 module.exports={energy:{id:'energy',version:'adapter-0.1',run:energy},quality:{id:'quality',version:'adapter-0.1',run:quality},pitmaster:{id:'pitmaster',version:'adapter-0.1',run:pitmaster}};
