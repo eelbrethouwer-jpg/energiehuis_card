@@ -1,8 +1,10 @@
 'use strict';
 // B4 · Forecast Evaluation Engine. Zuivere functies; de aanroeper bewaart de records (geen eigen opslag, geen netwerk, geen servicecalls).
 // De evaluatie MAG verbeteringen voorstellen, maar wijzigt nooit zelf code, parameters, bevoegdheden of beleid. Zonder voldoende historie komt er geen leerresultaat.
-const {forecast,hourly,buildProfile,HOUR,CONFIG}=require('./price-forecast.cjs');
+// Enige uitzondering (cockpitopdracht 13): de begrensde niveaucorrectie uit learnFromHistory, die alleen de prijsverwachting verschuift en alleen bij aangetoonde verbetering.
+const {forecast,hourly,buildProfile,median,HOUR,CONFIG}=require('./price-forecast.cjs');
 const {cheapest}=require('./charging-advisor.cjs');
+const {localParts,dateKey,zonedToUtc}=require('../energy/time.cjs');
 const DAY=24*HOUR;
 const fin=v=>typeof v==='number'&&Number.isFinite(v);
 
@@ -66,4 +68,28 @@ function backtest({history,startAt,endAt,horizonHours=24,minFolds=10,minSkill=0.
   return {status:'ok',folds:folds.length,maeModel:m,maeBaseline:b,skill,winShare:wins,notWorseShare:notWorse,verdict:better?'model_better_than_baseline':'no_proven_improvement',noLookAhead:true,
     proposal:better?'Voorstel (niet automatisch toegepast): het model verdient beoordeling door de eigenaar.':'Geen voorstel: het model is niet aantoonbaar beter dan de baseline.'};
 }
-module.exports={snapshotDecision,evaluateDecision,backtest};
+// Meet per lokale kalenderdag de fout van de verwachting zoals die om middernacht zou zijn gemaakt (alleen uren van vóór die dag) en leert daaruit een niveaucorrectie:
+// de mediaan van de dagbias over de laatste `window` gemeten dagen. Elke testdag gebruikt uitsluitend eerdere dagen. De correctie geldt alleen als ze in die
+// chronologische toets de fout aantoonbaar verlaagt. Gemeten wordt steeds het ongecorrigeerde model, zodat de correctie niet op zichzelf voortbouwt.
+function learnFromHistory({history,now,days=60,window=14,minTrain=7,minTest=10,minSkill=0.05,minNotWorse=0.6,maxCorrection=0.05,maxAgeDays=7,config={}}){
+  const h=(history||[]).filter(r=>fin(r.t)&&fin(r.p)&&r.t+HOUR<=now).sort((a,b)=>a.t-b.t),by=new Map(h.map(r=>[r.t,r.p]));
+  const mean=a=>a.reduce((s,x)=>s+x,0)/a.length,p=localParts(now),daily=[];
+  const learned=()=>{const last=daily.slice(-window);if(last.length<minTrain)return null;return Math.max(-maxCorrection,Math.min(maxCorrection,median(last.map(d=>d.biasEurKwh))));};
+  for(let back=days;back>=1;back--){
+    const start=zonedToUtc(p.year,p.month,p.day-back,0,0),end=zonedToUtc(p.year,p.month,p.day-back+1,0,0);
+    const fc=forecast({known:[],history:h.filter(r=>r.t+HOUR<=start),now:start,config});
+    if(fc.status!=='ok')continue;
+    const rows=fc.hours.filter(x=>x.kind==='forecast'&&x.start>=start&&x.start<end&&by.has(x.start));
+    if(rows.length<0.8*(end-start)/HOUR)continue;              // onvolledige dag: niet meten, niet invullen
+    const err=rows.map(x=>by.get(x.start)-x.price),c=learned();
+    daily.push({day:dateKey(start),start,hours:rows.length,maeEurKwh:mean(err.map(Math.abs)),biasEurKwh:mean(err),correctionEurKwh:c,correctedMaeEurKwh:c===null?null:mean(err.map(e=>Math.abs(e-c)))});
+  }
+  const tested=daily.filter(d=>d.correctionEurKwh!==null),base={daily,testDays:tested.length,applied:false,correctionEurKwh:0};
+  if(tested.length<minTest)return {...base,status:'insufficient_data',reason:`nog te weinig gemeten dagen om een correctie te toetsen (${tested.length} van ${minTest})`};
+  if(now-daily.at(-1).start>maxAgeDays*DAY)return {...base,status:'stale',reason:'de laatst gemeten dag is te oud; geen correctie'};
+  const raw=mean(tested.map(d=>d.maeEurKwh)),corrected=mean(tested.map(d=>d.correctedMaeEurKwh)),skill=raw>0?1-corrected/raw:0;
+  const notWorse=tested.filter(d=>d.correctedMaeEurKwh<=d.maeEurKwh*(1+1e-9)).length/tested.length,applied=skill>=minSkill&&notWorse>=minNotWorse;
+  return {...base,status:'ok',applied,correctionEurKwh:applied?learned():0,maeEurKwh:raw,correctedMaeEurKwh:corrected,skill,notWorseShare:notWorse,
+    reason:applied?'correctie toegepast: in eerdere dagen verlaagde ze de fout aantoonbaar':'geen correctie: in eerdere dagen verlaagde ze de fout niet aantoonbaar'};
+}
+module.exports={snapshotDecision,evaluateDecision,backtest,learnFromHistory};

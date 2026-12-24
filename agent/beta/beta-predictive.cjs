@@ -16,7 +16,7 @@ const {readYearComparison}=require('./year-statistics.cjs');
 const {readUsageStatistics}=require('./usage-statistics.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
 const VERSION='0.5.0-beta.10';
-const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,imports:null});
+const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,priceLearning:null,imports:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;
 // Entiteiten van het voertuig (opties). Een sensor-id mag ontbreken; ontbrekend blijft ontbrekend (nooit nul).
@@ -66,6 +66,7 @@ class BetaPredictive{
     // Eigen historie uit de statistieken energiehuis:* (alleen lezen). Een fout hier blokkeert de rest van de import niet; bij geen resultaat blijft de vaste optie de terugval.
     try{const u=await readUsageStatistics({socket,now:this.clock()});this.state.usageStats={at:u.at,usage:u.usage,inventory:u.inventory,errors:u.errors};}
     catch(error){this.state.usageStats={at:new Date(this.clock()).toISOString(),usage:null,inventory:[],errors:[String(error.message||error)]};}
+    this.state.priceLearning=null;                                             // nieuwe historie: dagfouten opnieuw meten
     const prev=this.state.imports?.months||{};
     this.state.imports={at:res.at,inventory:res.inventory,price:res.price,skipped:res.months.skipped,errors:res.errors,months:{...prev,...res.months.imported}};   // zelfde maand: vervangen, nooit optellen
     try{writeJsonAtomic(this.file,this.state);}catch(error){this.saveError=String(error.message||error);}
@@ -92,7 +93,8 @@ class BetaPredictive{
     const now=this.clock(),c=this.config,ch=c.charging||{},p=c.predictive||{};
     let departAt=null;try{departAt=ch.departureTime?nextLocalTime(now,ch.departureTime):null;}catch{}
     const departKey=departAt?dateKey(departAt):null;
-    const snap=buildSnapshot({now,vehicle:this.vehicleInput(states),priceEntity:states[c.entities.price]||null,history:this.priceHistory(now),
+    this.learnPrices(now);
+    const snap=buildSnapshot({now,correction:this.state.priceLearning.correctionEurKwh,vehicle:this.vehicleInput(states),priceEntity:states[c.entities.price]||null,history:this.priceHistory(now),
       settings:{departureTime:ch.departureTime,maxChargeKw:ch.maxChargeKw,efficiency:ch.efficiency,targetPct:p.targetPct,definitionsProven:p.definitionsProven===true,fieldsFromVehicleReport:p.fieldsFromVehicleReport===true,manualNeededKwh:p.manualNeededKwh,priceMaxAgeMinutes:p.priceMaxAgeMinutes,advisor:{sessionKwh:ch.sessionKwh}},
       waitCount:departKey?this.waitCount(departKey):0});
     this.budget=this.computeBudget(now,latest);
@@ -127,6 +129,17 @@ class BetaPredictive{
     this.state.backtest=h.length?E.backtest({history:h,startAt:h[0].t+14*DAY,endAt:now}):{status:'insufficient_data',folds:0,verdict:'geen leerresultaat: geen prijshistorie'};
     this.state.backtestAt=now;
   }
+  // Dagfouten en geleerde correctie; opnieuw bij een nieuwe dag, na een import of na zes uur.
+  learnPrices(now){
+    const l=this.state.priceLearning;
+    if(l&&l.forDay===dateKey(now)&&now-l.at<BACKTEST_EVERY_MS)return;
+    this.state.priceLearning={...E.learnFromHistory({history:this.priceHistory(now,90),now}),at:now,forDay:dateKey(now)};
+  }
+  priceLearningView(){
+    const l=this.state.priceLearning;if(!l)return null;
+    const {daily,at,forDay,...rest}=l;
+    return {...rest,daily:daily.slice(-14).reverse().map(({start,...d})=>d)};
+  }
   management(){
     const s=this.last?.snap,eff=this.effective||{mapping:{},source:{},problems:[]},d=this.discovery||{roles:{},unmapped:[],notes:[],candidates:[]},hist=this.history?.data?.hours||{},imp=this.state.imports;
     const keys=Object.keys(hist).sort(),priceHours=keys.filter(k=>hist[k].price&&hist[k].price.some(v=>v!==null)).length;
@@ -146,7 +159,7 @@ class BetaPredictive{
     const mean=f=>ev.length?ev.reduce((x,o)=>x+o[f],0)/ev.length:null;
     return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,snapshot:s?JSON.parse(JSON.stringify(s)):null,
       budget:this.budget||{status:'not_configured',reason:'nog niet berekend'},vehicleStatus:this.statusNow||{},management:this.management(),decisions:st.decisions.slice(-8).reverse().map(d=>({at:iso(d.decidedAt),outcome:d.outcome,reason:d.reason,latestSafeStart:d.latestSafeStart,recheckAt:d.recheckAt,expectedSavingEur:d.expectedSavingEur,pessimisticSavingEur:d.pessimisticSavingEur,bestKnownCostEur:d.bestKnownCostEur,evaluated:d.evaluated})),
-      learning:{evaluatedDecisions:ev.length,meanAbsErrorEurKwh:mean('maeEurKwh'),meanBiasEurKwh:mean('biasEurKwh'),meanWithinBand:mean('withinBandShare'),backtest:st.backtest,
+      learning:{evaluatedDecisions:ev.length,meanAbsErrorEurKwh:mean('maeEurKwh'),meanBiasEurKwh:mean('biasEurKwh'),meanWithinBand:mean('withinBandShare'),backtest:st.backtest,prices:this.priceLearningView(),
         note:ev.length?'Gebaseerd op echte, achteraf beoordeelde adviezen.':'Nog geen beoordeelde adviezen: er worden geen leerresultaten verzonnen.'},
       errors:[this.saveError,this.recordError].filter(Boolean)};
   }
