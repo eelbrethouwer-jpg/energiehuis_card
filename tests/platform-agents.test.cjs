@@ -110,7 +110,7 @@ test('construction: te lange stukken en ontbrekende maten worden gemeld, niet ve
   assert.throws(()=>construction.run({stockLength:1000,parts:[{profile:'50x50'}]}),/niet verzonnen/);
 });
 const at=s=>Date.parse(s);
-const event=(id,start,end,members,travel=0)=>({id,members,start_utc:at(start),end_utc:at(end),travel_minutes:travel});
+const event=(id,start,end,member_ids,travel=0)=>({id,member_ids,start_utc:at(start),end_utc:at(end),travel_minutes:travel});
 const familyInput={dataClass:'fictief',
   events:[event('e1','2027-03-02T10:00Z','2027-03-02T11:00Z',['m1']),event('e2','2027-03-02T10:30Z','2027-03-02T12:00Z',['m1']),
     event('e3','2027-03-02T12:10Z','2027-03-02T13:00Z',['m1'],30),event('e4','2027-03-02T10:00Z','2027-03-02T11:00Z',['m2'])],
@@ -141,11 +141,11 @@ test('energy-adapter: gebruikt de echte statuspayload en meldt verouderde gegeve
 });
 test('quality-adapter: ander commit-ID of niet-geslaagd is nooit GO',()=>{
   const run={sha:'a'.repeat(40),results:[{id:'t',verdict:'not_run',reason:'x'}]};
-  assert.equal(quality.run({run,expectedSha:run.sha}).verdict,'INCOMPLETE');
-  assert.throws(()=>quality.run({run,expectedSha:'b'.repeat(40)}),{name:'Blocked'});
+  assert.equal(quality.run({run,expectedSha:run.sha},ctx()).verdict,'INCOMPLETE');
+  assert.throws(()=>quality.run({run,expectedSha:'b'.repeat(40)},ctx()),{name:'Blocked'});
 });
 test('pitmaster-adapter: leert afwijkingen pas vanaf drie metingen en telt niets dubbel',()=>{
-  const memory={},o=(id,diff)=>({id,name:'Brisket',predictedAt:NOW,readyAt:NOW+diff*60000});
+  const memory={},o=(id,diffMin)=>({id,name:'Brisket',diffMin});
   assert.equal(pitmaster.run({outcomes:[o('1',10),o('2',20)]},{memory}).history.Brisket.medianDiffMin,null);
   const out=pitmaster.run({outcomes:[o('2',20),o('3',90)],dishes:[{id:'d',name:'Brisket',level:'late',advice:'Later'}]},{memory});
   assert.deepEqual(out.history.Brisket,{samples:3,medianDiffMin:20});assert.equal(out.attention.length,1);

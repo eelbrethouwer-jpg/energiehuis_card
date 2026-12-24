@@ -6,7 +6,7 @@ const path=require('node:path');
 const {writeJsonAtomic,loadState,map}=require('../core/store.cjs');
 const {withLock}=require('../core/lock.cjs');
 const {fingerprint,canonical}=require('./contract.cjs');
-const {checkGo,checkGoContent}=require('./go.cjs');
+const {checkGo,checkGoContent,scope}=require('./go.cjs');
 const {verifyStatement,NO_TRUST}=require('./trust.cjs');
 const {overall}=require('../quality/verdict.cjs');
 const {loadRegistry,findProject}=require('./projects.cjs');
@@ -68,6 +68,7 @@ class Chain{
     return this.#transaction(data=>{
       const chain=data.chains[chainId]||={id:chainId,handoffs:[]};
       if(!verify(chain,this.trust))throw new Blocked('Keten is aangepast; niet verder gebouwd');
+      if(chain.closed)throw new Blocked('Keten is gesloten door de eigenaar');
       const same=chain.handoffs.find(h=>h.step===step);
       if(same&&fingerprint(same.payload)===fingerprint(payload))return same;
       // Een nieuwe bouw maakt oordelen en akkoord over de vorige commit ongeldig.
@@ -79,16 +80,56 @@ class Chain{
       }else if(same)throw new Blocked(`Stap ${step} is al vastgelegd`);
       if(chain.handoffs.length!==index)throw new Blocked(`Stap ${step} komt na ${STEPS[index-1]?.[0]}`);
       checkPayload(step,payload,chain,{now:this.clock(),trust:this.trust,registry:this.registry});
+      // Eén GO is goed voor één keten.
+      if(step==='go'&&Object.values(data.chains).some(c=>c.voided?.includes(payload.signature)||(c.id!==chainId&&c.handoffs.some(h=>h.step==='go'&&h.payload.signature===payload.signature))))throw new Blocked('Dit GO is al gebruikt');
       const body={step,actor,at:new Date(this.clock()).toISOString(),payload,prev:chain.handoffs.at(-1)?.hash||''};
       const record={...body,hash:hash(body)};
       chain.handoffs.push(record);
       return record;
     });
   }
+  has(chainId,step){
+    const chain=this.load().chains[chainId];
+    return Object.prototype.hasOwnProperty.call(this.load().chains,chainId)&&(!step||chain.handoffs.some(h=>h.step===step));
+  }
+  // Besluit van de eigenaar over een lopende opdracht: afwijzen, afronden of uitstellen sluit de keten,
+  // 'open' heropent haar. Geeft false bij een besluit dat al verwerkt of achterhaald is.
+  decide(chainId,decision){
+    return this.#transaction(data=>{
+      const chain=data.chains[chainId],item=chain&&payloadOf(chain,'backlog')?.item;
+      if(!item)throw new Blocked('Onbekende keten');
+      if(!['afgewezen','afgerond','uitgesteld','open'].includes(decision?.choice))throw new Blocked('Onbekend besluit');
+      const signed=verifyStatement(decision,{type:'besluit',role:'eigenaar'},this.trust);
+      if(!signed.ok||decision.itemId!==item.id||decision.fingerprint!==fingerprint(scope(item)))throw new Blocked('Besluit niet geldig voor dit item');
+      const at=Date.parse(decision.at);
+      if(!Number.isFinite(at)||(chain.decidedAt&&at<=Date.parse(chain.decidedAt)))return false;
+      chain.decidedAt=decision.at;
+      if(decision.choice!=='open'){chain.closed=decision;return true;}
+      if(!chain.closed)return true;
+      delete chain.closed;
+      // Na heropenen is een nieuw GO nodig; het eerdere blijft ongeldig.
+      const go=payloadOf(chain,'go');
+      if(go)chain.voided=[...(chain.voided||[]),go.signature];
+      chain.superseded=[...(chain.superseded||[]),...chain.handoffs.slice(2)];
+      chain.handoffs=chain.handoffs.slice(0,2);
+      return true;
+    });
+  }
+  // Werk dat klaarstaat voor de bouwer: alleen intacte ketens waarvan het GO nu nog geldt.
+  // De bestaande starter haalt dit op; hier wordt niets gestart.
+  outbox(){
+    const stillAllowed=c=>{
+      // Ook nu moet het project nog actief zijn met dezelfde repository en tests.
+      try{return !checkWorkOrder(payloadOf(c,'werkorder').workOrder,c,this.registry).onHold;}catch(e){if(e.name==='Blocked')return false;throw e;}
+    };
+    return Object.values(this.load().chains).filter(c=>!c.closed&&STEPS[c.handoffs.length]?.[0]==='gebouwd'&&verify(c,this.trust)
+      &&checkGo(payloadOf(c,'go'),payloadOf(c,'backlog').item,this.clock(),this.trust).ok&&stillAllowed(c))
+      .map(c=>({chainId:c.id,...payloadOf(c,'werkorder').workOrder}));
+  }
   overview(){
     return Object.values(this.load().chains).map(c=>{
-      const next=STEPS[c.handoffs.length];
-      return {id:c.id,intact:verify(c,this.trust),done:c.handoffs.map(h=>h.step),next:next?.[0]||null,waitingFor:next?.[1]||null,needsOwner:next?.[1]==='eigenaar'};
+      const next=c.closed?null:STEPS[c.handoffs.length];
+      return {id:c.id,closed:c.closed?.choice||null,item:payloadOf(c,'backlog')?.item||null,intact:verify(c,this.trust),done:c.handoffs.map(h=>h.step),next:next?.[0]||null,waitingFor:next?.[1]||null,needsOwner:next?.[1]==='eigenaar'};
     });
   }
 }

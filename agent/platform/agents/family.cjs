@@ -21,18 +21,20 @@ function run(input,{memory,now}){
   const {events=[],tasks=[],pantry=[],birthdays=[],timeZone='Europe/Amsterdam'}=input;
   const today=todayIn(now,timeZone),feedback=memory.feedback||{},signals=[],invalid=[];
   const add=(kind,refs,text)=>{const id=`${kind}:${[...refs].sort().join('+')}`;if(feedback[id]!=='rejected')signals.push({id,kind,refs,text});};
+  // Veldnamen van GET /api/events: member_ids, en per herhaling een eigen 'occ' bij hetzelfde id.
   const timed=events.filter(e=>{
     if(e?.all_day)return false;
-    const ok=Number.isFinite(e?.start_utc)&&Number.isFinite(e?.end_utc)&&e.end_utc>=e.start_utc&&Array.isArray(e.members);
+    const ok=Number.isFinite(e?.start_utc)&&Number.isFinite(e?.end_utc)&&e.end_utc>=e.start_utc&&Array.isArray(e.member_ids);
     if(!ok)invalid.push(String(e?.id??'?'));
     return ok;
   }).filter(e=>e.end_utc>now).sort((a,b)=>a.start_utc-b.start_utc).slice(0,500);
+  const ref=e=>e.recurring?`${e.id}@${e.occ}`:e.id;
   for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++){
     const a=timed[i],b=timed[j];
     if(b.start_utc-((b.travel_minutes||0)*60000)>=a.end_utc&&b.start_utc-a.end_utc>12*3600000)break;
-    if(!a.members.some(m=>b.members.includes(m)))continue;
-    if(b.start_utc<a.end_utc)add('overlap',[a.id,b.id],'Twee afspraken vallen samen');
-    else if(b.travel_minutes>0&&b.start_utc-b.travel_minutes*60000<a.end_utc)add('reistijd',[a.id,b.id],'Te weinig reistijd tussen twee afspraken');
+    if(!a.member_ids.some(m=>b.member_ids.includes(m)))continue;
+    if(b.start_utc<a.end_utc)add('overlap',[ref(a),ref(b)],'Twee afspraken vallen samen');
+    else if(b.travel_minutes>0&&b.start_utc-b.travel_minutes*60000<a.end_utc)add('reistijd',[ref(a),ref(b)],'Te weinig reistijd tussen twee afspraken');
   }
   for(const t of tasks){
     if(!t||t.done)continue;

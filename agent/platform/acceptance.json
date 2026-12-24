@@ -135,7 +135,7 @@
      "id": "knelpunt",
      "text": "Gekoppeld aan knelpunten uit andere agents",
      "kind": "lokaal",
-     "test": null
+     "test": "knelpunten: een probleem bij een andere agent stuurt de Innovation Agent"
     },
     {
      "id": "nut",
@@ -261,13 +261,13 @@
      "id": "levert",
      "text": "Uitkomsten (voorspeld en werkelijk) automatisch aangeleverd",
      "kind": "lokaal",
-     "test": null
+     "test": "startscript: de cyclus werkt vanuit een configuratiebestand met publieke sleutels"
     },
     {
      "id": "bijsturen",
      "text": "Bijsturingsadvies gebruikt het geleerde",
      "kind": "lokaal",
-     "test": null
+     "test": "pitmaster: geleerde afwijking komt uit de eigen historie en geeft een geheugensteun"
     },
     {
      "id": "meater",
@@ -315,7 +315,7 @@
      "id": "invoer",
      "text": "Invoer vanuit een app zonder overtikken",
      "kind": "lokaal",
-     "test": null
+     "test": "construction: leest de echte onderdelenlijst van Douglas zonder overtikken"
     },
     {
      "id": "echt",
@@ -363,7 +363,7 @@
      "id": "herhaal",
      "text": "Herhalende afspraken uit de Familie Planner",
      "kind": "lokaal",
-     "test": null
+     "test": "family: herhaalde afspraken uit de Familie Planner geven elk een eigen signaal"
     },
     {
      "id": "toestemming",

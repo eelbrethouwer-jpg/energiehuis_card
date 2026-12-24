@@ -1,0 +1,83 @@
+{
+ "bron": "listOccurrences van Familie Planner main 0081fdb op de fictieve demodatabase",
+ "events": [
+  {
+   "id": "ev1",
+   "occ": "2026-12-25T19:00",
+   "recurring": true,
+   "member_ids": [
+    "lid2"
+   ],
+   "all_day": false,
+   "travel_minutes": 0,
+   "start_utc": 1798221600000,
+   "end_utc": 1798225200000,
+   "title": "Wekelijks A"
+  },
+  {
+   "id": "ev3",
+   "occ": "2026-12-25T19:30",
+   "recurring": true,
+   "member_ids": [
+    "lid2"
+   ],
+   "all_day": false,
+   "travel_minutes": 0,
+   "start_utc": 1798223400000,
+   "end_utc": 1798227000000,
+   "title": "Wekelijks B"
+  },
+  {
+   "id": "ev1",
+   "occ": "2027-01-01T19:00",
+   "recurring": true,
+   "member_ids": [
+    "lid2"
+   ],
+   "all_day": false,
+   "travel_minutes": 0,
+   "start_utc": 1798826400000,
+   "end_utc": 1798830000000,
+   "title": "Wekelijks A"
+  },
+  {
+   "id": "ev3",
+   "occ": "2027-01-01T19:30",
+   "recurring": true,
+   "member_ids": [
+    "lid2"
+   ],
+   "all_day": false,
+   "travel_minutes": 0,
+   "start_utc": 1798828200000,
+   "end_utc": 1798831800000,
+   "title": "Wekelijks B"
+  },
+  {
+   "id": "ev1",
+   "occ": "2027-01-08T19:00",
+   "recurring": true,
+   "member_ids": [
+    "lid2"
+   ],
+   "all_day": false,
+   "travel_minutes": 0,
+   "start_utc": 1799431200000,
+   "end_utc": 1799434800000,
+   "title": "Wekelijks A"
+  },
+  {
+   "id": "ev3",
+   "occ": "2027-01-08T19:30",
+   "recurring": true,
+   "member_ids": [
+    "lid2"
+   ],
+   "all_day": false,
+   "travel_minutes": 0,
+   "start_utc": 1799433000000,
+   "end_utc": 1799436600000,
+   "title": "Wekelijks B"
+  }
+ ]
+}

@@ -26,7 +26,7 @@ function assess(item,match,project,now){
   return {total,scores,license:license||'niet van toepassing (alleen lezen)'};
 }
 function run(input,{memory,now}){
-  const {items,projects,maxProposals=5}=input;
+  const {items,projects,maxProposals=5,bottlenecks=[],known=null}=input;
   if(!Array.isArray(items)||!Array.isArray(projects))throw Error('items en projects zijn verplicht');
   const byId=new Map(projects.map(p=>[p.id,p]));
   const proposed=memory.proposed||={},feedback=memory.feedback||{};
@@ -39,12 +39,16 @@ function run(input,{memory,now}){
       if(!project||project.onHold){count(project?'on_hold':'onbekend_project');continue;}
       const key=item.id+'>'+project.id;
       if(feedback[key]==='rejected'){count('afgewezen');continue;}
-      if(proposed[key]){count('al_voorgesteld');continue;}
+      // Met 'known' telt alleen wat echt in de backlog is aangekomen; zo gaat er bij een fout niets verloren.
+      if(Array.isArray(known)?known.includes(key):proposed[key]){count('al_voorgesteld');continue;}
       const a=assess(item,match,project,now);
       if(a.skip){count(a.skip);continue;}
       // Eerder nuttig bevonden onderwerpen voor dit project wegen iets zwaarder.
       const boost=Object.entries(feedback).some(([k,v])=>v==='useful'&&k.endsWith('>'+project.id))?1:0;
-      candidates.push({key,item,project,match,...a,total:a.total+boost});
+      // Een knelpunt uit een andere agent weegt zwaarder en wordt in het voorstel genoemd.
+      const text=` ${item.title} ${item.summary} `.toLowerCase();
+      const need=bottlenecks.find(b=>b.project===project.id&&b.terms.some(t=>new RegExp(`[^a-z]${t.replace(/[^a-z ]/g,'')}[^a-z]`).test(text)));
+      candidates.push({key,item,project,match,...a,need,total:a.total+boost+(need?3:0)});
     }
   }
   candidates.sort((a,b)=>b.total-a.total||a.key.localeCompare(b.key));
@@ -60,7 +64,7 @@ function run(input,{memory,now}){
       source:{url:c.item.url,date:c.item.published_at||c.item.updated_at,license:c.license,summary:clean(c.item.summary,240),fetchedAt:c.item.sources?.[0]?.fetched_at||null},
       assumption:{text:`Mogelijk bruikbaar voor ${c.project.label}: ${clean(c.match.evidence,120)}`,certainty:'laag'},
       application:{firstStep:`Lees de bron en beoordeel of ${c.project.label} hier een knelpunt mee oplost; neem niets over zonder akkoord`,notDoing:'geen installatie, geen nieuwe afhankelijkheid',approval:'eigenaar'},
-      scores:c.scores,total:c.total};
+      scores:c.scores,total:c.total,bottleneck:c.need?clean(c.need.why,100):null};
   });
   return {proposals,considered:items.length,skipped};
 }

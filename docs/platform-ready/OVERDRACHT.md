@@ -1,6 +1,6 @@
 # AI-agentplatform — operationele voorbereiding, kandidaat 24-12-2026
 
-Basis: `energiehuis_card` `main` `b514bd325a108805e77b1ad8bfed54e6de971535`. Branch: `candidate/agent-platform-ready-20261224`.
+Laatste stand: zie de HEAD van de branch. Basis: `energiehuis_card` `main` `b514bd325a108805e77b1ad8bfed54e6de971535`. Branch: `candidate/agent-platform-ready-20261224`.
 Alleen nieuwe bestanden: `agent/platform/`, `tests/platform-*.test.cjs`, `docs/platform-ready/`. Niets geactiveerd, geïnstalleerd, gemerged of gereleased.
 
 ## Wat het is
@@ -35,7 +35,7 @@ node agent/platform/run.cjs demo /tmp/aio-demo /tmp/radar-state.json
 ```
 
 ## Testbewijs (eigen uitvoering, Node 22.24.0)
-- Basis `main`: 931/931 (Europe/Amsterdam). Kandidaat: 968/968 (Europe/Amsterdam) en 966/968 met 2 overgeslagen (UTC), 0 mislukt.
+- Basis `main`: 931/931 (Europe/Amsterdam). Kandidaat: 988/988 (Europe/Amsterdam) en 986/988 met 2 overgeslagen (UTC), 0 mislukt.
 - `scripts/build.cjs --check` en `scripts/build-agent-app.cjs --check`: geslaagd.
 - Beveiligingen afzonderlijk uitgeschakeld (GO, rol, handtekening, intrekken, codering, eigen sleutel per rol, keten- en SHA-binding, testresultaten, verplichte testcommando's, registratie, nacontrole, geldigheidsduur, exacte testnaam): elk maakte minstens één test rood.
 - Pitmaster-adapter gecontroleerd tegen `assessDish` van `bbq_planner_card` `main`; Construction Agent gaf op het Douglas-demoproject 8 planken en 28 zaagstukken, gelijk aan `boardPlan`.
@@ -55,23 +55,50 @@ Zelf gevonden en meehersteld:
 - Een ingetrokken GO was opnieuw bruikbaar door de handtekening anders te coderen; alleen de standaardschrijfwijze telt nu.
 
 ## Voortgang per agent
-Percentages zijn geslaagde criteria gedeeld door alle criteria in `acceptance.json`. Die criteria heb ik opgesteld op basis van de voorbereidingsdocumenten; de eigenaar moet ze nog vaststellen. "Voor" is dezelfde lijst gemeten op `main`.
+Percentages zijn geslaagde criteria gedeeld door alle criteria in `acceptance.json`. Die criteria heb ik opgesteld op basis van de voorbereidingsdocumenten; de eigenaar moet ze nog vaststellen.
 
-| Agent | Doel | Behaald in bedrijf | Criteria voor → na | Lokaal voor → na | Nog open |
+| Agent | Doel | Behaald in bedrijf | Criteria: main → 2e7112c → nu | Lokaal nu | Nog open |
 |---|---:|---:|---:|---:|---|
-| Quality | 4 | 0 | 38% → 63% (5/8) | 60% → 100% | Afscherming op een echte runtime bewezen (QUALITY-01); Onbeheerd gedraaid in een geaccepteerde installatie; Onafhankelijke review geslaagd |
-| Engineering | 3 | 0 | 0% → 50% (3/6) | 0% → 75% | Werkorder automatisch bij de bouwer afgeleverd (starter); Eén echte opdracht van GO tot kandidaat; Onafhankelijke review geslaagd |
-| Innovation | 4 | 0 | 0% → 50% (4/8) | 0% → 67% | Automatische aanvoer uit de datatak van de Ideeënradar; Gekoppeld aan knelpunten uit andere agents; Een maand meegedraaid en nut beoordeeld; Onafhankelijke review geslaagd |
-| Product | 4 | 0 | 43% → 57% (4/7) | 60% → 80% | Besluiten uit de cockpit komen terug in de backlog; Wekelijks gedraaid en bruikbaar bevonden; Onafhankelijke review geslaagd |
-| Energy | 3 | 0 | 43% → 57% (4/7) | 75% → 100% | Praktijkcontrole in Home Assistant; Advies een periode vergeleken met werkelijkheid; Onafhankelijke review geslaagd |
-| Pitmaster | 4 | 0 | 0% → 17% (1/6) | 0% → 33% | Uitkomsten (voorspeld en werkelijk) automatisch aangeleverd; Bijsturingsadvies gebruikt het geleerde; Praktijktest met MEATER en echte bereiding; Draait tegen echte Home Assistant; Onafhankelijke review geslaagd |
-| Construction | 3 | 0 | 0% → 33% (2/6) | 0% → 50% | Besluit: eigen Bouw Designer of onderdeel van Douglas; Invoer vanuit een app zonder overtikken; Eén echt project uitgevoerd en nagemeten; Onafhankelijke review geslaagd |
-| Family | 3 | 0 | 0% → 57% (4/7) | 0% → 80% | Herhalende afspraken uit de Familie Planner; Toestemming en alleen-lezen koppeling met echte gegevens; Onafhankelijke review geslaagd |
-| Orchestrator | 3 | 0 | 0% → 56% (5/9) | 0% → 71% | Aantoonbare identiteit van eigenaar, Codex en Quality; Aangesloten op starter en cockpit; Eén echte opdracht door de hele keten; Onafhankelijke review geslaagd |
+| Quality | 4 | 0 | 38% → 63% → 63% | 100% | Afscherming op een echte runtime bewezen (QUALITY-01); Onbeheerd gedraaid in een geaccepteerde installatie; Onafhankelijke review geslaagd |
+| Engineering | 3 | 0 | 0% → 50% → 50% | 75% | Werkorder automatisch bij de bouwer afgeleverd (starter); Eén echte opdracht van GO tot kandidaat; Onafhankelijke review geslaagd |
+| Innovation | 4 | 0 | 0% → 50% → 63% | 83% | Automatische aanvoer uit de datatak van de Ideeënradar; Een maand meegedraaid en nut beoordeeld; Onafhankelijke review geslaagd |
+| Product | 4 | 0 | 43% → 57% → 57% | 80% | Besluiten uit de cockpit komen terug in de backlog; Wekelijks gedraaid en bruikbaar bevonden; Onafhankelijke review geslaagd |
+| Energy | 3 | 0 | 43% → 57% → 57% | 100% | Praktijkcontrole in Home Assistant; Advies een periode vergeleken met werkelijkheid; Onafhankelijke review geslaagd |
+| Pitmaster | 4 | 0 | 0% → 17% → 50% | 100% | Praktijktest met MEATER en echte bereiding; Draait tegen echte Home Assistant; Onafhankelijke review geslaagd |
+| Construction | 3 | 0 | 0% → 33% → 50% | 75% | Besluit: eigen Bouw Designer of onderdeel van Douglas; Eén echt project uitgevoerd en nagemeten; Onafhankelijke review geslaagd |
+| Family | 3 | 0 | 0% → 57% → 71% | 100% | Toestemming en alleen-lezen koppeling met echte gegevens; Onafhankelijke review geslaagd |
+| Orchestrator | 3 | 0 | 0% → 56% → 56% | 71% | Aantoonbare identiteit van eigenaar, Codex en Quality; Aangesloten op starter en cockpit; Eén echte opdracht door de hele keten; Onafhankelijke review geslaagd |
 
 "Behaald in bedrijf" is overal 0: niets draait in een geaccepteerde installatie.
 
+## Uitbreiding na de eerste review: aanvoer, leren en samenwerken
+| Onderdeel | Wat het doet |
+|---|---|
+| `feeds.cjs` | Leest `state.json` van de Ideeënradar (verouderd of uit de toekomst wordt geweigerd), `pitmaster-state.json` en de onderdelenlijst-CSV van Douglas |
+| `cycle.cjs` | Eén verbetercyclus: agents verwerken de aanvoer, knelpunten sturen de Innovation Agent, voorstellen wachten op het GO; rapport `cyclus.md` |
+| Leren | Pitmaster-afwijking per gerecht, terugkerende Quality-fouten, herhaald verouderde Energy-gegevens, besluiten over de backlog |
+| Uitgifte | `Chain.outbox()`: werkorders met geldig GO voor een actief project, om door de bestaande starter te laten ophalen |
+
+```bash
+node agent/platform/run.cjs cycle /tmp/aio-cyclus cyclus.json
+```
+`cyclus.json` is een eigen configuratiebestand; alle velden zijn optioneel, paden gelden vanaf de map van dat bestand:
+`radarState`, `pitmasterState`, `energyStatus`, `familyInput`, `productEntries`, `decisions`, `qualityRun` + `expectedSha` + `qualityProject`, `registry`, `publicKeys` (`eigenaar`, `quality`, `codex`: PEM-bestanden), `revoked`.
+
+Het startscript haalt zelf niets op en plant niets.
+
+## Twee zelfreviews
+Beide door de bouwer zelf, dus **geen onafhankelijke review**. Elk punt is eerst met een proef aangetoond.
+
+| Ronde | Gevonden en hersteld |
+|---|---|
+| 1 | Keten bleef hangen na onderbreking; voorstellen verloren als de Product Agent faalde; rapport verzweeg openstaande GO's; afgewezen werk bleef klaarstaan voor de bouwer; gereserveerde namen lieten een adapter crashen; startscript laadde geen sleutels |
+| 2 | Uitgesteld werk en werk van een uitgezet project bleven klaarstaan; heropenen kwam niet terug bij de eigenaar; een oud besluit opnieuw aanbieden draaide een nieuwer terug; de Product Agent wijzigde de tekst onder een lopende keten; radargegevens uit de toekomst werden aanvaard |
+
+Vóór ronde 1 al hersteld: de Family Agent verwachtte `members`, de Familie Planner levert `member_ids`, en herhaalde afspraken deelden één signaal.
+
 ## Niet gebouwd of niet getest
+- De Family Agent is getoetst aan uitvoer van de Familie Planner op de fictieve demodatabase; taken, voorraad en verjaardagen alleen met eigen testgegevens.
 - Geen koppeling met cockpit, starter, VM's, Claude Code of Codex. Aan de cockpit en de 23:40-planning werkt een andere sessie; die heb ik niet aangeraakt.
 - De bestaande kandidaat voor automatische Codex-review en Claude-herstel via de cockpit heb ik niet in de repositories gevonden. Niets dubbel gebouwd.
 - Geen echte Home Assistant, MEATER, iPhone of gezinsgegevens. Windows niet getest. Geen CI-run.
@@ -96,7 +123,7 @@ Percentages zijn geslaagde criteria gedeeld door alle criteria in `acceptance.js
 6. Pas daarna Quality onbeheerd, na opgelost QUALITY-01.
 
 ## Reviewopdracht (klein, om verbruik te sparen)
-Alleen nodig wanneer er weer Codex-ruimte is. Beoordeel uitsluitend het verschil `2e7112c..HEAD` in `agent/platform/{trust,attest,go,orchestrator,maturity}.cjs` en `agents/engineering.cjs`: zijn de drie bevindingen dicht en is er een nieuwe omweg? Eindig met GO, GO met opmerkingen of NO-GO.
+Alleen nodig wanneer er weer Codex-ruimte is. Beoordeel uitsluitend `agent/platform/{trust,go,orchestrator}.cjs`: zijn de drie bevindingen op `2e7112c` dicht, en kan werk zonder geldig GO, na afwijzen of na uitstellen toch bij de bouwer komen? Eindig met GO, GO met opmerkingen of NO-GO.
 
 ## Concept releasenotes
 Voorbereidende platformlaag voor de agents: gedeeld taakcontract, vier nieuwe agents in lokale vorm, herleidbare overdrachten met GO, projectregistratie en een cockpitcontract. Geen wijziging aan kaart of app.

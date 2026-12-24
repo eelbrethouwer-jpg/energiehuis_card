@@ -3,6 +3,7 @@
 // Geen constructieve of vergunningstechnische garantie.
 const {Blocked}=require('../runtime.cjs');
 const {clean}=require('../../product/report.cjs');
+const {douglasParts}=require('../feeds.cjs');
 const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 function cutPlan(pieces,stockLength,kerf){
   const boards=[],impossible=[];
@@ -15,7 +16,9 @@ function cutPlan(pieces,stockLength,kerf){
   return {boards,impossible};
 }
 function run(input){
-  const {parts,stockLength,kerf=4,pricePerBoard={}}=input;
+  const {stockLength,kerf=4,pricePerBoard={}}=input;
+  // Rechtstreeks uit de onderdelenlijst van Douglas, of als losse lijst.
+  const parts=input.douglasCsv===undefined?input.parts:douglasParts(input.douglasCsv);
   if(!Array.isArray(parts)||!parts.length||parts.length>500)throw new Blocked('Onderdelenlijst ontbreekt of is te groot');
   if(!int(stockLength,500,8000)||!int(kerf,0,10))throw new Blocked('Handelslengte of zaagsnede ontbreekt');
   const groups=new Map();
