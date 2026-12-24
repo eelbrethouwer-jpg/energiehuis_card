@@ -1,0 +1,235 @@
+{
+  "schema": "aio-projects/1",
+  "projects": [
+    {
+      "id": "energiehuis",
+      "label": "Energiehuis",
+      "repo": "eelbrethouwer-jpg/energiehuis_card",
+      "base": "main",
+      "build": [
+        "node scripts/build.cjs --check",
+        "node scripts/build-agent-app.cjs --check"
+      ],
+      "test": [
+        "node --test tests/*.test.cjs"
+      ],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld"
+      ],
+      "release": [
+        "Releasenotes",
+        "Akkoord van de eigenaar; publiceren start via een workflow op main"
+      ],
+      "forbiddenPaths": [
+        ".github/",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "active": false,
+      "onHold": false,
+      "note": ""
+    },
+    {
+      "id": "bbq",
+      "label": "BBQ Planner",
+      "repo": "eelbrethouwer-jpg/bbq_planner_card",
+      "base": "main",
+      "build": [],
+      "test": [
+        "node tests/version-consistency.mjs",
+        "node tests/run-browser-suite.mjs",
+        "node tests/pitmaster-agent.mjs",
+        "node tests/pitmaster-app-integratie.mjs"
+      ],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld",
+        "WebKit gecontroleerd in CI"
+      ],
+      "release": [
+        "RELEASE_vX.md met akkoordregel van de eigenaar"
+      ],
+      "forbiddenPaths": [
+        ".github/",
+        "AGENTS.md",
+        "CLAUDE.md",
+        ".github/publication-guard.json"
+      ],
+      "active": false,
+      "onHold": false,
+      "note": ""
+    },
+    {
+      "id": "douglas",
+      "label": "Douglas Designer",
+      "repo": "eelbrethouwer-jpg/Douglas-designer",
+      "base": "main",
+      "build": [],
+      "test": [
+        "node --test --test-concurrency=1 tests/*.test.js"
+      ],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld",
+        "Zichtbare wijzigingen met schermafdruk"
+      ],
+      "release": [
+        "Merge naar main publiceert Pages: alleen na akkoord"
+      ],
+      "forbiddenPaths": [
+        ".github/",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "active": false,
+      "onHold": false,
+      "note": ""
+    },
+    {
+      "id": "bouw",
+      "label": "Bouw Designer",
+      "repo": "",
+      "base": "main",
+      "build": [],
+      "test": [],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld"
+      ],
+      "release": [
+        "Nog niet bepaald"
+      ],
+      "forbiddenPaths": [],
+      "active": false,
+      "onHold": false,
+      "note": "Er is geen repository. Besluit van de eigenaar: eigen app of onderdeel van Douglas."
+    },
+    {
+      "id": "platform",
+      "label": "AI-agentplatform",
+      "repo": "eelbrethouwer-jpg/energiehuis_card",
+      "base": "main",
+      "build": [
+        "node scripts/build.cjs --check"
+      ],
+      "test": [
+        "node --test tests/platform-*.test.cjs",
+        "node --test tests/*.test.cjs"
+      ],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld"
+      ],
+      "release": [
+        "Geen release; activeren op een server is een apart besluit"
+      ],
+      "forbiddenPaths": [
+        ".github/",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "active": false,
+      "onHold": false,
+      "note": ""
+    },
+    {
+      "id": "familie",
+      "label": "Family Organizer",
+      "repo": "eelbrethouwer-jpg/Familie-Planner",
+      "base": "main",
+      "build": [],
+      "test": [
+        "npm test"
+      ],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld",
+        "Alleen fictieve testgegevens"
+      ],
+      "release": [
+        "Akkoord van de eigenaar"
+      ],
+      "forbiddenPaths": [
+        ".github/",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "data/"
+      ],
+      "active": false,
+      "onHold": false,
+      "note": ""
+    },
+    {
+      "id": "radar",
+      "label": "AI Ideeënradar",
+      "repo": "eelbrethouwer-jpg/ai-ideeenradar",
+      "base": "main",
+      "build": [],
+      "test": [],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld"
+      ],
+      "release": [
+        "Merge naar main publiceert Pages: alleen na akkoord"
+      ],
+      "forbiddenPaths": [
+        ".github/",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "active": false,
+      "onHold": false,
+      "note": "Testcommando nog niet vastgesteld."
+    },
+    {
+      "id": "control",
+      "label": "AI-platformbeheer",
+      "repo": "eelbrethouwer-jpg/ai-platform-control",
+      "base": "main",
+      "build": [],
+      "test": [],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld"
+      ],
+      "release": [
+        "Installatie op VM's alleen door de eigenaar"
+      ],
+      "forbiddenPaths": [
+        ".github/",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "active": false,
+      "onHold": false,
+      "note": "Testcommando per gatewayversie; main bevat alleen een README."
+    },
+    {
+      "id": "homehub",
+      "label": "HomeHub",
+      "repo": "eelbrethouwer-jpg/HomeHub",
+      "base": "main",
+      "build": [],
+      "test": [
+        "npm test"
+      ],
+      "review": [
+        "Onafhankelijke review op de exacte commit-SHA",
+        "Tests op die SHA zijn uitgevoerd en vermeld"
+      ],
+      "release": [
+        "On hold"
+      ],
+      "forbiddenPaths": [
+        ".github/",
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "active": false,
+      "onHold": true,
+      "note": "On hold op verzoek van de eigenaar."
+    }
+  ]
+}

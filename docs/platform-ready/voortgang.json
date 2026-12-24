@@ -1,0 +1,201 @@
+[
+ {
+  "agent": "quality",
+  "targetLevel": 4,
+  "achievedLevelInOperation": 0,
+  "percent": 63,
+  "localPercent": 100,
+  "met": 5,
+  "total": 8,
+  "open": [
+   "Afscherming op een echte runtime bewezen (QUALITY-01)",
+   "Onbeheerd gedraaid in een geaccepteerde installatie",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "Exacte commit testen, falen is nooit GO",
+   "Wisselvallig telt niet als geslaagd",
+   "Geteste code ziet geen tokens",
+   "Uitvoer op het gedeelde contract",
+   "Werkt in de keten"
+  ],
+  "percentBefore": 38,
+  "localPercentBefore": 60
+ },
+ {
+  "agent": "engineering",
+  "targetLevel": 3,
+  "achievedLevelInOperation": 0,
+  "percent": 50,
+  "localPercent": 75,
+  "met": 3,
+  "total": 6,
+  "open": [
+   "Werkorder automatisch bij de bouwer afgeleverd (starter)",
+   "Eén echte opdracht van GO tot kandidaat",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "Werkorder alleen met geldig GO",
+   "Niet geaccepteerde route en on hold geblokkeerd",
+   "Ontwerpcontrole vindt bekende fouten"
+  ],
+  "percentBefore": 0,
+  "localPercentBefore": 0
+ },
+ {
+  "agent": "innovation",
+  "targetLevel": 4,
+  "achievedLevelInOperation": 0,
+  "percent": 50,
+  "localPercent": 67,
+  "met": 4,
+  "total": 8,
+  "open": [
+   "Automatische aanvoer uit de datatak van de Ideeënradar",
+   "Gekoppeld aan knelpunten uit andere agents",
+   "Een maand meegedraaid en nut beoordeeld",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "Bron, aanname en toepassing gescheiden",
+   "Geen voorstel zonder licentie, datum en https-bron",
+   "Instructies in bronnen veranderen niets",
+   "Hoogstens vijf, niet herhalen, afgewezen blijft weg"
+  ],
+  "percentBefore": 0,
+  "localPercentBefore": 0
+ },
+ {
+  "agent": "product",
+  "targetLevel": 4,
+  "achievedLevelInOperation": 0,
+  "percent": 57,
+  "localPercent": 80,
+  "met": 4,
+  "total": 7,
+  "open": [
+   "Besluiten uit de cockpit komen terug in de backlog",
+   "Wekelijks gedraaid en bruikbaar bevonden",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "GitHub alleen lezen",
+   "Productrapport met acties",
+   "Uitval bewaart vorige rapport",
+   "Voorstellen en acties in een geordende backlog"
+  ],
+  "percentBefore": 43,
+  "localPercentBefore": 60
+ },
+ {
+  "agent": "energy",
+  "targetLevel": 3,
+  "achievedLevelInOperation": 0,
+  "percent": 57,
+  "localPercent": 100,
+  "met": 4,
+  "total": 7,
+  "open": [
+   "Praktijkcontrole in Home Assistant",
+   "Advies een periode vergeleken met werkelijkheid",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "Onbekende of verouderde waarden worden nooit nul",
+   "Alleen lezen uit Home Assistant",
+   "Geheugen overleeft herstart en uitval",
+   "Status op het gedeelde contract"
+  ],
+  "percentBefore": 43,
+  "localPercentBefore": 75
+ },
+ {
+  "agent": "pitmaster",
+  "targetLevel": 4,
+  "achievedLevelInOperation": 0,
+  "percent": 17,
+  "localPercent": 33,
+  "met": 1,
+  "total": 6,
+  "open": [
+   "Uitkomsten (voorspeld en werkelijk) automatisch aangeleverd",
+   "Bijsturingsadvies gebruikt het geleerde",
+   "Praktijktest met MEATER en echte bereiding",
+   "Draait tegen echte Home Assistant",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "Afwijkingen per gerecht onthouden"
+  ],
+  "percentBefore": 0,
+  "localPercentBefore": 0
+ },
+ {
+  "agent": "construction",
+  "targetLevel": 3,
+  "achievedLevelInOperation": 0,
+  "percent": 33,
+  "localPercent": 50,
+  "met": 2,
+  "total": 6,
+  "open": [
+   "Besluit: eigen Bouw Designer of onderdeel van Douglas",
+   "Invoer vanuit een app zonder overtikken",
+   "Eén echt project uitgevoerd en nagemeten",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "Zaagplan binnen handelslengte met zaagsnede",
+   "Geen verzonnen maten"
+  ],
+  "percentBefore": 0,
+  "localPercentBefore": 0
+ },
+ {
+  "agent": "family",
+  "targetLevel": 3,
+  "achievedLevelInOperation": 0,
+  "percent": 57,
+  "localPercent": 80,
+  "met": 4,
+  "total": 7,
+  "open": [
+   "Herhalende afspraken uit de Familie Planner",
+   "Toestemming en alleen-lezen koppeling met echte gegevens",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "Signalen herleidbaar",
+   "Echte gegevens geweigerd, afgewezen blijft weg",
+   "Schrikkeldag, zomertijd, lege velden",
+   "Geen inhoud in het auditlog"
+  ],
+  "percentBefore": 0,
+  "localPercentBefore": 0
+ },
+ {
+  "agent": "orchestrator",
+  "targetLevel": 3,
+  "achievedLevelInOperation": 0,
+  "percent": 56,
+  "localPercent": 71,
+  "met": 5,
+  "total": 9,
+  "open": [
+   "Aantoonbare identiteit van eigenaar, Codex en Quality",
+   "Aangesloten op starter en cockpit",
+   "Eén echte opdracht door de hele keten",
+   "Onafhankelijke review geslaagd"
+  ],
+  "proven": [
+   "Gestructureerde, herleidbare overdracht",
+   "Wijzigen achteraf wordt gezien",
+   "Nieuwe bouw maakt oordelen ongeldig",
+   "Nachtwerk alleen met GO en zonder regulier werk",
+   "Momentopname voor de cockpit"
+  ],
+  "percentBefore": 0,
+  "localPercentBefore": 0
+ }
+]

@@ -1,0 +1,443 @@
+{
+ "schema": "aio-acceptance/1",
+ "agents": [
+  {
+   "id": "quality",
+   "targetLevel": 4,
+   "criteria": [
+    {
+     "id": "verdict",
+     "text": "Exacte commit testen, falen is nooit GO",
+     "kind": "lokaal",
+     "test": "failing tests give NO_GO"
+    },
+    {
+     "id": "flaky",
+     "text": "Wisselvallig telt niet als geslaagd",
+     "kind": "lokaal",
+     "test": "flaky is reported"
+    },
+    {
+     "id": "secrets",
+     "text": "Geteste code ziet geen tokens",
+     "kind": "lokaal",
+     "test": "tested code sees no tokens"
+    },
+    {
+     "id": "contract",
+     "text": "Uitvoer op het gedeelde contract",
+     "kind": "lokaal",
+     "test": "quality-adapter:"
+    },
+    {
+     "id": "chain",
+     "text": "Werkt in de keten",
+     "kind": "lokaal",
+     "test": "keten: van bron tot releasebesluit"
+    },
+    {
+     "id": "isolatie",
+     "text": "Afscherming op een echte runtime bewezen (QUALITY-01)",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "onbeheerd",
+     "text": "Onbeheerd gedraaid in een geaccepteerde installatie",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  },
+  {
+   "id": "engineering",
+   "targetLevel": 3,
+   "criteria": [
+    {
+     "id": "go",
+     "text": "Werkorder alleen met geldig GO",
+     "kind": "lokaal",
+     "test": "engineering: werkorder alleen"
+    },
+    {
+     "id": "gates",
+     "text": "Niet geaccepteerde route en on hold geblokkeerd",
+     "kind": "lokaal",
+     "test": "engineering: niet geaccepteerde route"
+    },
+    {
+     "id": "check",
+     "text": "Ontwerpcontrole vindt bekende fouten",
+     "kind": "lokaal",
+     "test": "engineering: ontwerpcontrole"
+    },
+    {
+     "id": "bouwer",
+     "text": "Werkorder automatisch bij de bouwer afgeleverd (starter)",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "echt",
+     "text": "Eén echte opdracht van GO tot kandidaat",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  },
+  {
+   "id": "innovation",
+   "targetLevel": 4,
+   "criteria": [
+    {
+     "id": "scheiding",
+     "text": "Bron, aanname en toepassing gescheiden",
+     "kind": "lokaal",
+     "test": "innovation: bron, aanname"
+    },
+    {
+     "id": "filter",
+     "text": "Geen voorstel zonder licentie, datum en https-bron",
+     "kind": "lokaal",
+     "test": "innovation: zonder licentie"
+    },
+    {
+     "id": "injectie",
+     "text": "Instructies in bronnen veranderen niets",
+     "kind": "lokaal",
+     "test": "innovation: instructies in brontekst"
+    },
+    {
+     "id": "geheugen",
+     "text": "Hoogstens vijf, niet herhalen, afgewezen blijft weg",
+     "kind": "lokaal",
+     "test": "innovation: hoogstens vijf"
+    },
+    {
+     "id": "aanvoer",
+     "text": "Automatische aanvoer uit de datatak van de Ideeënradar",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "knelpunt",
+     "text": "Gekoppeld aan knelpunten uit andere agents",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "nut",
+     "text": "Een maand meegedraaid en nut beoordeeld",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  },
+  {
+   "id": "product",
+   "targetLevel": 4,
+   "criteria": [
+    {
+     "id": "readonly",
+     "text": "GitHub alleen lezen",
+     "kind": "lokaal",
+     "test": "only GET requests"
+    },
+    {
+     "id": "rapport",
+     "text": "Productrapport met acties",
+     "kind": "lokaal",
+     "test": "report lists head"
+    },
+    {
+     "id": "uitval",
+     "text": "Uitval bewaart vorige rapport",
+     "kind": "lokaal",
+     "test": "outage keeps the previous report"
+    },
+    {
+     "id": "backlog",
+     "text": "Voorstellen en acties in een geordende backlog",
+     "kind": "lokaal",
+     "test": "product: voorstellen en repositoryacties"
+    },
+    {
+     "id": "besluit",
+     "text": "Besluiten uit de cockpit komen terug in de backlog",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "praktijk",
+     "text": "Wekelijks gedraaid en bruikbaar bevonden",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  },
+  {
+   "id": "energy",
+   "targetLevel": 3,
+   "criteria": [
+    {
+     "id": "data",
+     "text": "Onbekende of verouderde waarden worden nooit nul",
+     "kind": "lokaal",
+     "test": "unknown, unavailable, stale"
+    },
+    {
+     "id": "get",
+     "text": "Alleen lezen uit Home Assistant",
+     "kind": "lokaal",
+     "test": "read-only HTTP adapter"
+    },
+    {
+     "id": "geheugen",
+     "text": "Geheugen overleeft herstart en uitval",
+     "kind": "lokaal",
+     "test": "duplicate run is coalesced"
+    },
+    {
+     "id": "contract",
+     "text": "Status op het gedeelde contract",
+     "kind": "lokaal",
+     "test": "energy-adapter:"
+    },
+    {
+     "id": "ha",
+     "text": "Praktijkcontrole in Home Assistant",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "advies",
+     "text": "Advies een periode vergeleken met werkelijkheid",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  },
+  {
+   "id": "pitmaster",
+   "targetLevel": 4,
+   "criteria": [
+    {
+     "id": "leren",
+     "text": "Afwijkingen per gerecht onthouden",
+     "kind": "lokaal",
+     "test": "pitmaster-adapter:"
+    },
+    {
+     "id": "levert",
+     "text": "Uitkomsten (voorspeld en werkelijk) automatisch aangeleverd",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "bijsturen",
+     "text": "Bijsturingsadvies gebruikt het geleerde",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "meater",
+     "text": "Praktijktest met MEATER en echte bereiding",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "ha",
+     "text": "Draait tegen echte Home Assistant",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  },
+  {
+   "id": "construction",
+   "targetLevel": 3,
+   "criteria": [
+    {
+     "id": "zaag",
+     "text": "Zaagplan binnen handelslengte met zaagsnede",
+     "kind": "lokaal",
+     "test": "construction: zaagplan"
+    },
+    {
+     "id": "eerlijk",
+     "text": "Geen verzonnen maten",
+     "kind": "lokaal",
+     "test": "construction: te lange stukken"
+    },
+    {
+     "id": "besluit",
+     "text": "Besluit: eigen Bouw Designer of onderdeel van Douglas",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "invoer",
+     "text": "Invoer vanuit een app zonder overtikken",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "echt",
+     "text": "Eén echt project uitgevoerd en nagemeten",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  },
+  {
+   "id": "family",
+   "targetLevel": 3,
+   "criteria": [
+    {
+     "id": "signalen",
+     "text": "Signalen herleidbaar",
+     "kind": "lokaal",
+     "test": "family: overlap"
+    },
+    {
+     "id": "privacy",
+     "text": "Echte gegevens geweigerd, afgewezen blijft weg",
+     "kind": "lokaal",
+     "test": "family: afgewezen signaal"
+    },
+    {
+     "id": "datum",
+     "text": "Schrikkeldag, zomertijd, lege velden",
+     "kind": "lokaal",
+     "test": "family: 29 februari"
+    },
+    {
+     "id": "audit",
+     "text": "Geen inhoud in het auditlog",
+     "kind": "lokaal",
+     "test": "runtime: auditlog bevat geen"
+    },
+    {
+     "id": "herhaal",
+     "text": "Herhalende afspraken uit de Familie Planner",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "toestemming",
+     "text": "Toestemming en alleen-lezen koppeling met echte gegevens",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  },
+  {
+   "id": "orchestrator",
+   "targetLevel": 3,
+   "criteria": [
+    {
+     "id": "keten",
+     "text": "Gestructureerde, herleidbare overdracht",
+     "kind": "lokaal",
+     "test": "keten: van bron tot releasebesluit"
+    },
+    {
+     "id": "integriteit",
+     "text": "Wijzigen achteraf wordt gezien",
+     "kind": "lokaal",
+     "test": "keten: achteraf aanpassen"
+    },
+    {
+     "id": "sha",
+     "text": "Nieuwe bouw maakt oordelen ongeldig",
+     "kind": "lokaal",
+     "test": "keten: een nieuwe bouw"
+    },
+    {
+     "id": "nacht",
+     "text": "Nachtwerk alleen met GO en zonder regulier werk",
+     "kind": "lokaal",
+     "test": "nachtwerk:"
+    },
+    {
+     "id": "cockpit",
+     "text": "Momentopname voor de cockpit",
+     "kind": "lokaal",
+     "test": "cockpit:"
+    },
+    {
+     "id": "identiteit",
+     "text": "Aantoonbare identiteit van eigenaar, Codex en Quality",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "aansluiten",
+     "text": "Aangesloten op starter en cockpit",
+     "kind": "lokaal",
+     "test": null
+    },
+    {
+     "id": "echt",
+     "text": "Eén echte opdracht door de hele keten",
+     "kind": "praktijk",
+     "test": null
+    },
+    {
+     "id": "review",
+     "text": "Onafhankelijke review geslaagd",
+     "kind": "praktijk",
+     "test": null
+    }
+   ]
+  }
+ ]
+}
