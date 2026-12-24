@@ -12,7 +12,7 @@ const {nextLocalTime}=require('../energy/time.cjs');
 const label=f=>f.status===STATUS.CURRENT?'measurement':(f.value===null||f.value===undefined?'missing':'unverified');
 // input: {now, vehicle:{fields,times}, priceEntity, history:[{t,p}], drivers, driverHistory, settings:{departureTime:'HH:MM',maxChargeKw,efficiency,targetPct,definitionsProven,...}, waitCount}
 function buildSnapshot(input){
-  const {now,vehicle={},priceEntity=null,history=[],drivers=null,driverHistory=null,settings={},waitCount=0,nextKnownPriceAt=null}=input||{};
+  const {now,vehicle={},priceEntity=null,history=[],drivers=null,driverHistory=null,correction=null,settings={},waitCount=0,nextKnownPriceAt=null}=input||{};
   const validation=validateVehicle({fields:vehicle.fields||{},times:vehicle.times||{},now,config:{definitionsProven:!!settings.definitionsProven,fieldsFromVehicleReport:!!settings.fieldsFromVehicleReport}});
   let need=ev.neededEnergy({validation,targetPct:settings.targetPct,efficiency:settings.efficiency,definitionsProven:!!settings.definitionsProven});
   // Praktijkacceptatie: de eigenaar kan de te laden netenergie handmatig opgeven (bv. 30 of 40 kWh). Dat is NIET uit voertuigdata afgeleid en wordt zo gelabeld; alleen een positief, aannemelijk getal telt.
@@ -22,7 +22,7 @@ function buildSnapshot(input){
   // Prijzen worden gelezen zoals de kaart dat doet (1e-7 euro, Zonneplan-attributen); een niet-actuele sensor levert geen bekende prijzen, een actuele sensor zonder leesbare lijst levert een UITLEG.
   const parsed=parseTariffs(priceEntity,now),priceProblems=health.ok?parsed.problems:[{code:'sensor_not_current',uitleg:health.reason},...parsed.problems];
   const known=health.ok?parsed.slots:[];
-  const fc=forecast({known,history,now,drivers,driverHistory});
+  const fc=forecast({known,history,now,drivers,driverHistory,correction});
   let departAt=null;try{departAt=settings.departureTime?nextLocalTime(now,settings.departureTime):null;}catch(_){departAt=null;}
   const advice=advise({now,departAt,vehicle:{usable:need.value!==null,neededGridKwh:need.value,reason:need.reason},maxChargeKw:settings.maxChargeKw,known,forecast:fc,nextKnownPriceAt,priceProblems,settings:{...(settings.advisor||{}),waitCount}});
   // Indicatieve laadbehoefte uit de voertuigdata, UITSLUITEND ter vergelijking: ze wordt niet voor het advies gebruikt zolang de meetdefinities onbewezen zijn.
