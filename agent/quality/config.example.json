@@ -6,6 +6,7 @@
       "name": "energiehuis_card",
       "github": "eelbrethouwer-jpg/energiehuis_card",
       "ref": "main",
+      "candidates": { "prefixes": ["claude/", "candidate/"], "maxAgeDays": 14, "max": 5 },
       "commands": [
         { "id": "bundle", "argv": ["node", "scripts/build.cjs", "--check"] },
         { "id": "app-runtime", "argv": ["node", "scripts/build-agent-app.cjs", "--check"] },

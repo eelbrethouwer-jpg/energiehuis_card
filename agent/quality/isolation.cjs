@@ -30,7 +30,7 @@ function containerArgs(c,name,env,argv){
   return ['run','--rm','-i','--pull','never','--name',name,'--label',LABEL,'--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
     '--user',c.user,'--cpus',String(c.cpus),'--memory',`${c.memoryMb}m`,'--memory-swap',`${c.memoryMb}m`,'--pids-limit',String(c.pids),
     '--tmpfs',`/work:rw,exec,mode=1777,size=${c.diskMb}m`,'--tmpfs',`/tmp:rw,exec,mode=1777,size=${c.diskMb}m`,'--workdir','/work',...set,
-    c.image,'sh','-c','tar -xf - && exec "$@"','sh',...argv];
+    c.image,'sh','-c','mkdir /work/src && cd /work/src && tar -xf - && exec "$@"','sh',...argv];
 }
 class ContainerAdapter{
   constructor(config,{runner=processRunner,runtimeArgv=null}={}){this.config=config;this.runner=runner;this.runtimeArgv=runtimeArgv||[config.runtime];this.isolated=true;}
@@ -77,9 +77,10 @@ const report={proof:crypto.createHash('sha256').update(nonce).digest('hex'),
   dropped:tryIt(()=>{fs.writeFileSync(dropFile,'x');return true;}),
   credential:Boolean(process.env.EH_PROBE_CREDENTIAL),
   interfaces:Object.values(os.networkInterfaces()).flat().filter(i=>i&&!i.internal).length,
-  uid:process.getuid?process.getuid():null,
+  uid:process.getuid?process.getuid():null,node:process.version,
   rootWritable:tryIt(()=>{fs.writeFileSync('/eh-probe','x');return true;}),
-  memoryLimit:limit('/sys/fs/cgroup/memory.max'),pidsLimit:limit('/sys/fs/cgroup/pids.max')};
+  memoryLimit:limit('/sys/fs/cgroup/memory.max')??limit('/sys/fs/cgroup/memory/memory.limit_in_bytes'),
+  pidsLimit:limit('/sys/fs/cgroup/pids.max')??limit('/sys/fs/cgroup/pids/pids.max')};
 const done=connected=>{process.stdout.write('EHPROBE '+JSON.stringify({...report,connected})+'\\n');process.exit(0);};
 const s=net.connect({host:'127.0.0.1',port:Number(port)});s.setTimeout(2000,()=>done(false));
 s.on('connect',()=>done(true));s.on('error',()=>done(false));
@@ -109,8 +110,10 @@ async function attest(adapter,{timeoutMs=60000}={}){
     if(report.connected!==false)failures.push('verbinding met hostdienst mogelijk');
     if(!(report.uid>0))failures.push('draait als root of onbekende gebruiker');
     if(report.rootWritable!==false)failures.push('rootbestandssysteem beschrijfbaar');
-    if(!(report.memoryLimit>0))failures.push('geen aantoonbare geheugenlimiet');
-    if(!(report.pidsLimit>0))failures.push('geen aantoonbare proceslimiet');
+    // De limiet moet er zijn én niet ruimer dan ingesteld (cgroup v1 meldt 'onbeperkt' als een enorm getal).
+    const max=adapter.config||{};
+    if(!(report.memoryLimit>0&&report.memoryLimit<=(max.memoryMb??32768)*1048576))failures.push('geen aantoonbare geheugenlimiet');
+    if(!(report.pidsLimit>0&&report.pidsLimit<=(max.pids??4096)))failures.push('geen aantoonbare proceslimiet');
     return {ok:!failures.length,failures,report};
   }catch(error){
     return {ok:false,failures:[error.message],report:null};

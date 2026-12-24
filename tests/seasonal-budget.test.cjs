@@ -71,3 +71,12 @@ test('lopende maand telt als schatting mee; boekjaar volgt de startmaand; ongeld
 test('allocateCents: grootste-restmethode geeft altijd exact de totaalsom', () => {
   for(const [t,w] of [[240000,[1,1,1]],[100,[3,3,3]],[1,[1,1,1,1]],[240000,B.PROVISIONAL_PROFILE]])assert.equal(B.allocateCents(t,w).reduce((a,b)=>a+b,0),t);
 });
+test('#128: het seizoensprofiel volgt de kalendermaand, ook als het budgetjaar niet in januari begint', () => {
+  const byMonth=r=>Object.fromEntries(r.rows.map(x=>[Number(x.month.slice(5)),x.budgetEur]));
+  const profile=[12,11,9,6,4,3,3,3,4,7,10,12],plain={userProfile:profile,fixedMonthlyEur:0};
+  const january=byMonth(B.seasonalBudget(base({...plain,startMonth:1})));
+  for(const startMonth of [4,11]){
+    const got=byMonth(B.seasonalBudget(base({...plain,startMonth})));
+    for(let m=1;m<=12;m++)assert.ok(Math.abs(got[m]-january[m])<=0.011,`start ${startMonth}, maand ${m}: ${got[m]} in plaats van ${january[m]}`);
+  }
+});

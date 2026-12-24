@@ -77,7 +77,7 @@ function seasonalBudget(input){
   const prof=seasonalShares({actuals,userProfile,historyProfile});
   const fixedAnnual=!fixedIncluded&&fixedKnown?fixedMonthlyEur*12:0;
   // Maandbudgetten in hele centen: vast deel gelijk, variabel deel naar seizoensaandeel; de som is exact het jaarbudget.
-  const annualCents=Math.round(annual*100),fixedCents=Math.min(annualCents,Math.round(fixedAnnual*100)),fixedPer=allocateCents(fixedCents,Array(12).fill(1)),varPer=allocateCents(annualCents-fixedCents,prof.shares);
+  const annualCents=Math.round(annual*100),fixedCents=Math.min(annualCents,Math.round(fixedAnnual*100)),fixedPer=allocateCents(fixedCents,Array(12).fill(1)),varPer=allocateCents(annualCents-fixedCents,keys.map(k=>prof.shares[Number(k.slice(5))-1]));
   const budgets=keys.map((_,i)=>(fixedPer[i]+varPer[i])/100);
   const warnings=[];
   if(prof.invalidUserProfile)warnings.push('Het opgegeven seizoensprofiel is ongeldig (12 positieve getallen nodig): het voorlopige profiel is gebruikt.');

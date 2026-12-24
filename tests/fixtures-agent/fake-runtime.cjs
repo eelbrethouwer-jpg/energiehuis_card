@@ -7,7 +7,7 @@ const {spawnSync}=require('node:child_process');
 const [mode,log,command,...args]=process.argv.slice(2);
 fs.appendFileSync(log,JSON.stringify([command,...args])+'\n');
 if(command!=='run')process.exit(0);
-const inner=args.slice(args.indexOf('tar -xf - && exec "$@"')+2);
+const inner=args.slice(args.indexOf('mkdir /work/src && cd /work/src && tar -xf - && exec "$@"')+2);
 let bytes=0;
 process.stdin.on('data',d=>bytes+=d.length);
 process.stdin.on('end',()=>{
