@@ -3,11 +3,14 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const innovation=require('../agent/platform/agents/innovation.cjs');
 const product=require('../agent/platform/agents/product.cjs');
-const engineering=require('../agent/platform/agents/engineering.cjs');
+const {owner,pair,trust}=require('./fixtures-agent/platform-keys.cjs');
+const engineeringModule=require('../agent/platform/agents/engineering.cjs');
+const engineering=engineeringModule.create(trust);
 const construction=require('../agent/platform/agents/construction.cjs');
 const family=require('../agent/platform/agents/family.cjs');
 const {energy,quality,pitmaster}=require('../agent/platform/agents/adapters.cjs');
-const {goFor}=require('../agent/platform/go.cjs');
+const {signGo}=require('../agent/platform/go.cjs');
+const {createTrust,sign}=require('../agent/platform/trust.cjs');
 const {loadRegistry,validateRegistry}=require('../agent/platform/projects.cjs');
 const {statusPayload}=require('../agent/status-server.cjs');
 const NOW=Date.parse('2027-03-01T10:00:00Z');
@@ -58,18 +61,36 @@ test('product: voorstellen en repositoryacties worden een geordende backlog met 
 });
 const registry=()=>{const r=loadRegistry();r.projects.find(p=>p.id==='douglas').active=true;return r;};
 const backlogItem={id:'bl-0123456789abcdef',project:'douglas',title:'Maatveld',acceptance:['test groen']};
-const order=(over={})=>({action:'werkorder',item:backlogItem,go:goFor(backlogItem,{by:'eigenaar',now:NOW}),baseSha:'a'.repeat(40),registry:registry(),...over});
+const signed=(it=backlogItem,now=NOW,privateKey=owner.privateKey,extra={})=>signGo(it,{privateKey,now,...extra});
+const order=(over={})=>({action:'werkorder',item:backlogItem,go:signed(),baseSha:'a'.repeat(40),registry:registry(),...over});
 test('engineering: werkorder alleen met geldig GO op exact deze inhoud',()=>{
   assert.equal(engineering.run(order(),ctx()).workOrder.repo,'eelbrethouwer-jpg/Douglas-designer');
-  for(const go of [null,goFor(backlogItem,{by:'codex',now:NOW}),goFor(backlogItem,{by:'eigenaar',now:NOW-100*3600000}),{...goFor(backlogItem,{by:'eigenaar',now:NOW}),revoked:true}])
+  for(const go of [null,signed(backlogItem,NOW-100*3600000),signed(backlogItem,NOW,owner.privateKey,{ttlHours:10000})])
     assert.throws(()=>engineering.run(order({go}),ctx()),{name:'Blocked'});
   assert.throws(()=>engineering.run(order({item:{...backlogItem,title:'Iets anders'}}),ctx()),/gewijzigd/);
+});
+test('engineering: zelfgemaakt, aangepast of ingetrokken GO wordt geweigerd',()=>{
+  const go=signed(),forged={type:'go',by:'eigenaar',itemId:go.itemId,fingerprint:go.fingerprint,at:go.at,expiresAt:go.expiresAt};
+  assert.throws(()=>engineering.run(order({go:forged}),ctx()),/handtekening/);
+  assert.throws(()=>engineering.run(order({go:sign(forged,pair().privateKey)}),ctx()),/handtekening/);
+  assert.throws(()=>engineering.run(order({go:{...go,expiresAt:new Date(NOW+80*3600000).toISOString()}}),ctx()),/handtekening/);
+  const revoking=engineeringModule.create(createTrust({keys:{eigenaar:owner.publicKey},revoked:[go.signature]}));
+  assert.throws(()=>revoking.run(order({go}),ctx()),/ingetrokken/);
+  // Dezelfde bytes anders opgeschreven mag het intrekken niet omzeilen.
+  for(const signature of [go.signature+'\n',' '+go.signature,go.signature.replace(/=+$/,'')])
+    assert.throws(()=>revoking.run(order({go:{...go,signature}}),ctx()),{name:'Blocked'},JSON.stringify(signature));
+});
+test('engineering: zonder ingestelde sleutel blijft alles dicht, ook als de invoer er een meestuurt',()=>{
+  const attacker=pair();
+  const input=order({go:signed(backlogItem,NOW,attacker.privateKey),trust:createTrust({keys:{eigenaar:attacker.publicKey}})});
+  assert.throws(()=>engineeringModule.run(input,ctx()),/geen sleutel/);
+  assert.throws(()=>engineering.run(input,ctx()),/handtekening/);
 });
 test('engineering: niet geaccepteerde route, on hold en korte SHA worden geblokkeerd',()=>{
   assert.throws(()=>engineering.run(order({registry:loadRegistry()}),ctx()),/nog niet geaccepteerd/);
   assert.throws(()=>engineering.run(order({baseSha:'abc123'}),ctx()),/SHA/);
   const held={...backlogItem,project:'homehub'};
-  assert.throws(()=>engineering.run(order({item:held,go:goFor(held,{by:'eigenaar',now:NOW})}),ctx()),/on hold/);
+  assert.throws(()=>engineering.run(order({item:held,go:signed(held)}),ctx()),/on hold/);
 });
 test('engineering: ontwerpcontrole vindt bekende fouten en zegt wat niet getoetst is',()=>{
   const design={width:900,depth:600,height:900,section:50,stockLength:800,modules:[{id:'a',width:1000},{id:'a',width:200},{id:'b'}]};

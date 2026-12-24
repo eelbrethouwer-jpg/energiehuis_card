@@ -6,10 +6,11 @@ const {Blocked}=require('../runtime.cjs');
 const {clean}=require('../../product/report.cjs');
 const {checkGo}=require('../go.cjs');
 const {findProject}=require('../projects.cjs');
+const {NO_TRUST}=require('../trust.cjs');
 const SHA=/^[0-9a-f]{40}$/;
-function workOrder({item,go,baseSha,registry},{now}){
+function workOrder({item,go,baseSha,registry},{now},trust){
   if(!item?.id)throw Error('Backlog-item ontbreekt');
-  const valid=checkGo(go,item,now);
+  const valid=checkGo(go,item,now,trust);
   if(!valid.ok)throw new Blocked('Geen geldig GO: '+valid.reason);
   const project=findProject(registry,item.project);
   if(!project)throw new Blocked('Project niet geregistreerd: '+clean(item.project,40));
@@ -41,9 +42,10 @@ function designCheck({design}){
   return {findings,assumptions:[`Vakken tot ${SPAN} mm zonder extra ondersteuning (vuistregel, niet berekend)`],
     notChecked:['Sterkte, doorbuiging en belasting','Verbindingen en bevestigingsmiddelen','Hitteafstand rond kamado','Handmatig verplaatste balken (frameEdits)']};
 }
-function run(input,context){
-  if(input.action==='werkorder')return workOrder(input,context);
+// De publieke sleutels horen bij de registratie van de agent; wat in de taakinvoer staat telt niet.
+const create=(trust=NO_TRUST)=>({id:'engineering',version:'0.2.0',run(input,context){
+  if(input.action==='werkorder')return workOrder(input,context,trust);
   if(input.action==='ontwerpcontrole')return designCheck(input);
   throw Error('Onbekende actie');
-}
-module.exports={id:'engineering',version:'0.1.0',run};
+}});
+module.exports={...create(),create};

@@ -7,7 +7,6 @@ const path=require('node:path');
 const {AgentRuntime}=require('./runtime.cjs');
 const {Chain}=require('./orchestrator.cjs');
 const {allAgents}=require('./agents/index.cjs');
-const {goFor}=require('./go.cjs');
 const {loadRegistry}=require('./projects.cjs');
 const {measure}=require('./maturity.cjs');
 const {snapshot}=require('./cockpit.cjs');
@@ -43,4 +42,4 @@ if(require.main===module){
   else if(command==='maturity'&&a)console.log(JSON.stringify(measure(acceptance(),fs.readFileSync(a,'utf8')),null,2));
   else{console.error('Gebruik: demo <map> <radar-state.json> | maturity <tap-bestand>');process.exitCode=1;}
 }
-module.exports={demo,goFor};
+module.exports={demo};

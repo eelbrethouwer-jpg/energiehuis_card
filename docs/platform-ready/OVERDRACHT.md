@@ -18,7 +18,8 @@ Claude Code en Codex zijn niet aangesloten: hun stap is een vastgelegde overdrac
 | Taakverwerking, status, geheugen, terugkoppeling, herstel na crash | `runtime.cjs` |
 | Nieuwe agents: Innovation, Engineering, Construction, Family | `agents/` |
 | Bestaande agents aangesloten: Product (rapportregels), Energy, Quality, Pitmaster (adapters) | `agents/` |
-| GO gebonden aan de inhoud, met vervaltijd | `go.cjs` |
+| GO ondertekend door de eigenaar, gebonden aan de inhoud, met vervaltijd | `go.cjs` |
+| Ed25519-handtekeningen per rol (eigenaar, Quality, Codex) | `trust.cjs`, `attest.cjs` |
 | Keten en filter voor nachtwerk | `orchestrator.cjs` |
 | Projectregistratie, alle routes uit | `projects.json` |
 | Cockpitcontract `aio-cockpit/1` | `cockpit.cjs` |
@@ -33,14 +34,25 @@ git -C ../ai-ideeenradar show origin/data:state.json > /tmp/radar-state.json
 node agent/platform/run.cjs demo /tmp/aio-demo /tmp/radar-state.json
 ```
 
-## Testbewijs (eigen uitvoering, Node 22.24.0, TZ=Europe/Amsterdam)
-- Basis: 931/931. Kandidaat: 961/961 (30 nieuw). Geen overgeslagen.
+## Testbewijs (eigen uitvoering, Node 22.24.0)
+- Basis `main`: 931/931 (Europe/Amsterdam). Kandidaat: 968/968 (Europe/Amsterdam) en 966/968 met 2 overgeslagen (UTC), 0 mislukt.
 - `scripts/build.cjs --check` en `scripts/build-agent-app.cjs --check`: geslaagd.
-- Tien beveiligingen afzonderlijk uitgeschakeld (GO, SHA, oordeel, rol, ketenintegriteit, voorrang regulier werk, privacyslot, licentiefilter, vervaltijd, taakinhoud): elk maakte minstens één test rood.
-- Pitmaster-adapter gecontroleerd tegen `assessDish` van `bbq_planner_card` `main`.
-- Construction Agent op het Douglas-demoproject: 8 planken en 28 zaagstukken, gelijk aan `boardPlan` van Douglas.
+- Beveiligingen afzonderlijk uitgeschakeld (GO, rol, handtekening, intrekken, codering, eigen sleutel per rol, keten- en SHA-binding, testresultaten, verplichte testcommando's, registratie, nacontrole, geldigheidsduur, exacte testnaam): elk maakte minstens één test rood.
+- Pitmaster-adapter gecontroleerd tegen `assessDish` van `bbq_planner_card` `main`; Construction Agent gaf op het Douglas-demoproject 8 planken en 28 zaagstukken, gelijk aan `boardPlan`.
 - Demo op de 2011 bronitems van de datatak: 5 voorstellen, 5 backlogitems, Engineering geblokkeerd zonder GO.
-- In de ketentest zijn GO, Codex-review en akkoord **fictief**; alleen Quality draait echt, op een tijdelijke repository en zonder afscherming.
+- In de ketentest zijn de sleutels wegwerpsleutels en zijn GO, Codex-review en akkoord **fictief**; alleen Quality draait echt, op een tijdelijke repository en zonder afscherming.
+
+## Herstel na de review van `2e7112c` (NO-GO)
+| Bevinding | Herstel | Test |
+|---|---|---|
+| Hoog: GO vervalsbaar | GO vereist een Ed25519-handtekening van de eigenaar. Sleutels komen uit de configuratie van het platform, niet uit taakinvoer. Zonder sleutel wordt elke werkorder geweigerd. | `engineering: zelfgemaakt, aangepast of ingetrokken GO…`, `engineering: zonder ingestelde sleutel…` |
+| Hoog: oordeel zonder bewijs | Quality- en Codex-oordeel ondertekend en gebonden aan keten en SHA. De keten herberekent het Quality-oordeel uit de resultaten en eist elk testcommando uit de registratie. | `keten: oordeel zonder ondertekend testbewijs…` |
+| Hoog: testnaam-prefix | Criteria verwijzen naar de exacte testnaam, alleen op het hoogste niveau. | `meting: een andere test met hetzelfde begin…` |
+
+Zelf gevonden en meehersteld:
+- Akkoord en releasebesluit geloofden ook alleen een naam; die vragen nu een handtekening van de eigenaar.
+- Een werkorder kon zelf een testcommando of repository opgeven; die moeten nu gelijk zijn aan de registratie.
+- Een ingetrokken GO was opnieuw bruikbaar door de handtekening anders te coderen; alleen de standaardschrijfwijze telt nu.
 
 ## Voortgang per agent
 Percentages zijn geslaagde criteria gedeeld door alle criteria in `acceptance.json`. Die criteria heb ik opgesteld op basis van de voorbereidingsdocumenten; de eigenaar moet ze nog vaststellen. "Voor" is dezelfde lijst gemeten op `main`.
@@ -66,8 +78,12 @@ Percentages zijn geslaagde criteria gedeeld door alle criteria in `acceptance.js
 - Voorstellen van de Innovation Agent rusten op trefwoorden; de relevantie is niet inhoudelijk beoordeeld.
 
 ## Bekende risico's
-- `actor` in de keten is een naam, geen identiteit. Tot de cockpit inloggen afdwingt kan elk lokaal proces zich als eigenaar voordoen. **Geen echte uitvoering hierop baseren.**
-- De hashketen maakt wijzigen zichtbaar, maar beschermt niet tegen iemand die alles herberekent.
+- De handtekeningen bewijzen wie de privésleutel heeft, niet wie dat is. Zolang niets de sleutels beheert, is er geen geldig GO mogelijk. Waar ze staan en hoe inloggen de sleutel van de eigenaar vrijgeeft, moet bij de cockpit worden ontworpen. **Draaien cockpit, Quality en agents onder hetzelfde account, dan is de scheiding schijn.**
+- Wie de platformconfiguratie, `projects.json` of de code kan wijzigen, kan alle controles omzeilen.
+- De stappen idee, backlog, werkorder en gebouwd zijn niet ondertekend. De werkorder wordt wel aan GO en registratie getoetst, de bouw pas door het Quality-oordeel.
+- Een GO is niet eenmalig: binnen de geldigheid kan het voor meer dan één keten worden gebruikt. De wachtrij die uitvoert moet het éénmaal claimen.
+- Een nieuwe keten, of een verwijderd ketenbestand, wordt niet door de handtekeningen gezien.
+- Taakuitvoer staat leesbaar in `platform-state.json`; dat moet opnieuw worden beoordeeld voordat echte persoonsgegevens worden toegestaan.
 - `platform/orchestrator` (branch `claude/agent-runtime-orchestrator`, 94 commits achter op `main`, niet gereviewd) blijft de wachtrij voor uitvoering. Deze keten is geen vervanging; de aansluiting moet nog worden ontworpen.
 - Herstellingen van de bestaande agents op `fix/agents-herstel-2` (PR 117) zijn niet gemerged en zitten niet in deze kandidaat.
 
@@ -75,12 +91,12 @@ Percentages zijn geslaagde criteria gedeeld door alle criteria in `acceptance.js
 1. Codex beoordeelt deze kandidaat op de exacte SHA.
 2. Eigenaar stelt `acceptance.json` vast en beslist over Bouw Designer.
 3. Cockpit toont `aio-cockpit/1` alleen-lezen, met fictieve gegevens.
-4. Cockpit levert GO met aantoonbare identiteit; de starter gebruikt `eligibleOrders` en haalt `regularQueued` uit zijn eigen wachtrij.
+4. Cockpit beheert de privésleutel van de eigenaar achter een echte aanmelding en levert ondertekende GO's; de starter gebruikt `eligibleOrders` en haalt `regularQueued` uit zijn eigen wachtrij.
 5. Eén project op `active: true`, één documentatieopdracht van GO tot draft-PR.
 6. Pas daarna Quality onbeheerd, na opgelost QUALITY-01.
 
-## Reviewopdracht voor ChatGPT/Codex
-Beoordeel op de exacte HEAD-SHA. Probeer vooral: een werkorder zonder geldig GO; een oordeel op een andere commit; geheugen- of statusverlies bij gelijktijdige processen; injectie via brontitels; persoonsgegevens in audit of uitvoer; criteria die door een te zwakke test als behaald tellen. Meld per bevinding ernst, bestand en regel, reproductie en kleinste correctie, en eindig met GO, GO met opmerkingen of NO-GO.
+## Reviewopdracht (klein, om verbruik te sparen)
+Alleen nodig wanneer er weer Codex-ruimte is. Beoordeel uitsluitend het verschil `2e7112c..HEAD` in `agent/platform/{trust,attest,go,orchestrator,maturity}.cjs` en `agents/engineering.cjs`: zijn de drie bevindingen dicht en is er een nieuwe omweg? Eindig met GO, GO met opmerkingen of NO-GO.
 
 ## Concept releasenotes
 Voorbereidende platformlaag voor de agents: gedeeld taakcontract, vier nieuwe agents in lokale vorm, herleidbare overdrachten met GO, projectregistratie en een cockpitcontract. Geen wijziging aan kaart of app.

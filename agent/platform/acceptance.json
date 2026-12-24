@@ -9,31 +9,31 @@
      "id": "verdict",
      "text": "Exacte commit testen, falen is nooit GO",
      "kind": "lokaal",
-     "test": "failing tests give NO_GO"
+     "test": "failing tests give NO_GO; only committed content is tested"
     },
     {
      "id": "flaky",
      "text": "Wisselvallig telt niet als geslaagd",
      "kind": "lokaal",
-     "test": "flaky is reported"
+     "test": "flaky is reported and never counted as passed"
     },
     {
      "id": "secrets",
      "text": "Geteste code ziet geen tokens",
      "kind": "lokaal",
-     "test": "tested code sees no tokens"
+     "test": "tested code sees no tokens or user profile"
     },
     {
      "id": "contract",
      "text": "Uitvoer op het gedeelde contract",
      "kind": "lokaal",
-     "test": "quality-adapter:"
+     "test": "quality-adapter: ander commit-ID of niet-geslaagd is nooit GO"
     },
     {
      "id": "chain",
      "text": "Werkt in de keten",
      "kind": "lokaal",
-     "test": "keten: van bron tot releasebesluit"
+     "test": "keten: van bron tot releasebesluit met de echte Quality Agent"
     },
     {
      "id": "isolatie",
@@ -63,19 +63,19 @@
      "id": "go",
      "text": "Werkorder alleen met geldig GO",
      "kind": "lokaal",
-     "test": "engineering: werkorder alleen"
+     "test": "engineering: werkorder alleen met geldig GO op exact deze inhoud"
     },
     {
      "id": "gates",
      "text": "Niet geaccepteerde route en on hold geblokkeerd",
      "kind": "lokaal",
-     "test": "engineering: niet geaccepteerde route"
+     "test": "engineering: niet geaccepteerde route, on hold en korte SHA worden geblokkeerd"
     },
     {
      "id": "check",
      "text": "Ontwerpcontrole vindt bekende fouten",
      "kind": "lokaal",
-     "test": "engineering: ontwerpcontrole"
+     "test": "engineering: ontwerpcontrole vindt bekende fouten en zegt wat niet getoetst is"
     },
     {
      "id": "bouwer",
@@ -105,25 +105,25 @@
      "id": "scheiding",
      "text": "Bron, aanname en toepassing gescheiden",
      "kind": "lokaal",
-     "test": "innovation: bron, aanname"
+     "test": "innovation: bron, aanname en toepassing zijn gescheiden en elk voorstel heeft licentie en project"
     },
     {
      "id": "filter",
      "text": "Geen voorstel zonder licentie, datum en https-bron",
      "kind": "lokaal",
-     "test": "innovation: zonder licentie"
+     "test": "innovation: zonder licentie, datum of https-bron en voor on hold geen voorstel"
     },
     {
      "id": "injectie",
      "text": "Instructies in bronnen veranderen niets",
      "kind": "lokaal",
-     "test": "innovation: instructies in brontekst"
+     "test": "innovation: instructies in brontekst veranderen niets en opmaak wordt onschadelijk"
     },
     {
      "id": "geheugen",
      "text": "Hoogstens vijf, niet herhalen, afgewezen blijft weg",
      "kind": "lokaal",
-     "test": "innovation: hoogstens vijf"
+     "test": "innovation: hoogstens vijf, niet herhalen en afgewezen komt niet terug"
     },
     {
      "id": "aanvoer",
@@ -159,25 +159,25 @@
      "id": "readonly",
      "text": "GitHub alleen lezen",
      "kind": "lokaal",
-     "test": "only GET requests"
+     "test": "only GET requests, token only in the header and never on disk"
     },
     {
      "id": "rapport",
      "text": "Productrapport met acties",
      "kind": "lokaal",
-     "test": "report lists head"
+     "test": "report lists head, pulls, release, status and actions"
     },
     {
      "id": "uitval",
      "text": "Uitval bewaart vorige rapport",
      "kind": "lokaal",
-     "test": "outage keeps the previous report"
+     "test": "outage keeps the previous report; a rate limit stops further requests"
     },
     {
      "id": "backlog",
      "text": "Voorstellen en acties in een geordende backlog",
      "kind": "lokaal",
-     "test": "product: voorstellen en repositoryacties"
+     "test": "product: voorstellen en repositoryacties worden een geordende backlog met acceptatiecriteria"
     },
     {
      "id": "besluit",
@@ -207,25 +207,25 @@
      "id": "data",
      "text": "Onbekende of verouderde waarden worden nooit nul",
      "kind": "lokaal",
-     "test": "unknown, unavailable, stale"
+     "test": "unknown, unavailable, stale and invalid sensor values never become zero"
     },
     {
      "id": "get",
      "text": "Alleen lezen uit Home Assistant",
      "kind": "lokaal",
-     "test": "read-only HTTP adapter"
+     "test": "read-only HTTP adapter issues only GET and rejects failure"
     },
     {
      "id": "geheugen",
      "text": "Geheugen overleeft herstart en uitval",
      "kind": "lokaal",
-     "test": "duplicate run is coalesced"
+     "test": "duplicate run is coalesced, restart retains memory, HA outage recovers"
     },
     {
      "id": "contract",
      "text": "Status op het gedeelde contract",
      "kind": "lokaal",
-     "test": "energy-adapter:"
+     "test": "energy-adapter: gebruikt de echte statuspayload en meldt verouderde gegevens"
     },
     {
      "id": "ha",
@@ -255,7 +255,7 @@
      "id": "leren",
      "text": "Afwijkingen per gerecht onthouden",
      "kind": "lokaal",
-     "test": "pitmaster-adapter:"
+     "test": "pitmaster-adapter: leert afwijkingen pas vanaf drie metingen en telt niets dubbel"
     },
     {
      "id": "levert",
@@ -297,13 +297,13 @@
      "id": "zaag",
      "text": "Zaagplan binnen handelslengte met zaagsnede",
      "kind": "lokaal",
-     "test": "construction: zaagplan"
+     "test": "construction: zaagplan respecteert handelslengte en zaagsnede"
     },
     {
      "id": "eerlijk",
      "text": "Geen verzonnen maten",
      "kind": "lokaal",
-     "test": "construction: te lange stukken"
+     "test": "construction: te lange stukken en ontbrekende maten worden gemeld, niet verzonnen"
     },
     {
      "id": "besluit",
@@ -339,25 +339,25 @@
      "id": "signalen",
      "text": "Signalen herleidbaar",
      "kind": "lokaal",
-     "test": "family: overlap"
+     "test": "family: overlap, reistijd, taken, voorraad en verjaardag met herleidbare verwijzingen"
     },
     {
      "id": "privacy",
      "text": "Echte gegevens geweigerd, afgewezen blijft weg",
      "kind": "lokaal",
-     "test": "family: afgewezen signaal"
+     "test": "family: afgewezen signaal blijft weg en echte gegevens worden geweigerd"
     },
     {
      "id": "datum",
      "text": "Schrikkeldag, zomertijd, lege velden",
      "kind": "lokaal",
-     "test": "family: 29 februari"
+     "test": "family: 29 februari, zomertijd en lege velden"
     },
     {
      "id": "audit",
      "text": "Geen inhoud in het auditlog",
      "kind": "lokaal",
-     "test": "runtime: auditlog bevat geen"
+     "test": "runtime: auditlog bevat geen invoer of uitvoer en de keten klopt"
     },
     {
      "id": "herhaal",
@@ -387,31 +387,31 @@
      "id": "keten",
      "text": "Gestructureerde, herleidbare overdracht",
      "kind": "lokaal",
-     "test": "keten: van bron tot releasebesluit"
+     "test": "keten: van bron tot releasebesluit met de echte Quality Agent"
     },
     {
      "id": "integriteit",
      "text": "Wijzigen achteraf wordt gezien",
      "kind": "lokaal",
-     "test": "keten: achteraf aanpassen"
+     "test": "keten: achteraf aanpassen wordt gezien, ook als alle hashes opnieuw zijn berekend"
     },
     {
      "id": "sha",
      "text": "Nieuwe bouw maakt oordelen ongeldig",
      "kind": "lokaal",
-     "test": "keten: een nieuwe bouw"
+     "test": "keten: een nieuwe bouw maakt eerdere oordelen ongeldig"
     },
     {
      "id": "nacht",
      "text": "Nachtwerk alleen met GO en zonder regulier werk",
      "kind": "lokaal",
-     "test": "nachtwerk:"
+     "test": "nachtwerk: alleen platformopdrachten met geldig GO en alleen zonder regulier werk"
     },
     {
      "id": "cockpit",
      "text": "Momentopname voor de cockpit",
      "kind": "lokaal",
-     "test": "cockpit:"
+     "test": "cockpit: momentopname toont alle agents, blokkades en benodigde besluiten"
     },
     {
      "id": "identiteit",
