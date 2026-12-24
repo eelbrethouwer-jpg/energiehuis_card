@@ -33,6 +33,18 @@ function client(){
     if(!old.length)return null;
     const n=el('small','Geldig, laatste wijziging: '+old.map(([k,r])=>(sources[k]||k)+' '+when(r.lastChanged)).join(' · '));n.style.gridColumn='1/-1';return n;
   };
+  // Eén regel per laadplan: kosten, wanneer klaar ten opzichte van vertrek, en de zonnestroom.
+  function plans(s){
+    const ul=el('ul');
+    for(const p of s.comparison||[]){
+      const li=el('li');
+      if(!p.available){li.append(el('span',p.label),el('small',p.reason));ul.append(li);continue;}
+      const h=Math.floor(p.marginMinutes/60);
+      li.append(el('span',p.label+' · '+euro(p.costEur)+(p.chosen?' · laagste kosten':''),p.chosen?'good':''),el('small','Klaar '+when(p.readyAt)+', '+h+' u '+(p.marginMinutes-h*60)+' min vóór vertrek · zon '+num(p.solarKwh,'kWh',1)),el('small',p.blocks.map(b=>when(b.start)+' – '+when(b.end)).join(', ')));
+      ul.append(li);
+    }
+    return ul;
+  }
   const reviews={open:'Wacht op beoordeling',approved:'Goedgekeurd (alleen vastgelegd)',rejected:'Afgewezen',later:'Later bekijken',expired:'Verlopen',superseded:'Vervangen'};
 
   function bars(id,values,label){
@@ -86,7 +98,7 @@ function client(){
     if(plan.status==='ready'){
       const rows=plan.sessions.map(s=>{const li=el('li');
         if(!s.feasible){li.append(el('b',s.kwh+' kWh'),el('span','Niet haalbaar binnen de bekende prijzen: '+num(s.shortfallKwh,'kWh tekort',1),'warn'));return li;}
-        li.append(el('b',s.kwh+' kWh · '+euro(s.costEur)),el('span',s.blocks.map(b=>when(b.start)+' – '+when(b.end)).join(', ')),el('div','Direct laden: '+euro(s.directCostEur)+' · verschil '+euro(s.savingEur)+' (simulatie)','muted'));return li;});
+        li.append(el('b',s.kwh+' kWh · '+euro(s.costEur)),el('span',s.blocks.map(b=>when(b.start)+' – '+when(b.end)).join(', ')),el('div','Direct laden: '+euro(s.directCostEur)+' · verschil '+euro(s.savingEur)+' (simulatie)','muted'),el('small','Plannen vergeleken (simulatie):'),plans(s));return li;});
       const ul=el('ul');ul.append(...rows);
       fill('plan',el('p','Vertrek '+when(plan.departAt)+(plan.completeHorizon?'':' · prijzen bekend tot '+when(plan.pricesKnownUntil)),plan.completeHorizon?'muted':'warn'),ul,el('small',plan.assumptions.join(' ')));
     }else fill('plan',el('p',plan.reason||'Laadplanning staat uit. Zet hem aan in de app-opties.','muted'));

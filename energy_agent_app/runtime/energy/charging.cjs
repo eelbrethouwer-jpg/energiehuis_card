@@ -19,6 +19,16 @@ function blocks(schedule){
   });
   return out;
 }
+// Vergelijking van de plannen die compareCharging doorrekent, zodat zichtbaar is wat de keuze oplevert.
+// Zonder terugleverwaarde of zonverwachting wordt het zonplan niet als vergelijking gepresenteerd.
+const PLAN_LABELS={direct:'Direct laden',cheapest:'Goedkoopste uren',solar:'Zonneoverschot eerst',combined:'Prijs en zon samen'};
+function comparePlans(result,departAt,solarReason){
+  return Object.entries(PLAN_LABELS).filter(([key])=>!(solarReason&&key==='combined')).map(([key,label])=>{
+    if(solarReason&&key==='solar')return {key,label,available:false,reason:solarReason};
+    const plan=result.strategies[key],parts=blocks(plan.schedule),readyAt=parts.at(-1).end;
+    return {key,label,available:true,chosen:key===result.chosen,costEur:plan.costEur,savingEur:result.strategies.direct.costEur-plan.costEur,gridKwh:plan.gridKwh,solarKwh:plan.solarKwh,readyAt,marginMinutes:Math.floor((departAt-Date.parse(readyAt))/60000),blocks:parts};
+  });
+}
 function planSessions({priceEntity,settings,solar,now}){
   if(!settings?.enabled)return {status:'disabled'};
   if(!Number.isFinite(settings.maxChargeKw))return {status:'not_configured',reason:'Stel het maximale laadvermogen (kW) in; dat wordt niet geraden.'};
@@ -41,11 +51,12 @@ function planSessions({priceEntity,settings,solar,now}){
     return Number.isFinite(usual)?usual/1000:0;
   };
   const slots=window.map(s=>({start:new Date(s.start).toISOString(),durationMinutes:s.durationMinutes,priceEurKwh:s.priceEurKwh,solarKw:solarAt(s.start),availableKw:settings.maxChargeKw}));
+  const solarReason=exportValue===null?'Niet te vergelijken: er is geen terugleverwaarde ingesteld (app-optie export_value_eur_kwh).':slots.some(s=>s.solarKw>0)?null:'Niet te vergelijken: in je eigen historie is vóór de vertrektijd geen zonneoverschot bekend.';
   const sessions=settings.sessionKwh.map(kwh=>{
     const result=compareCharging({now:new Date(now).toISOString(),departAt:new Date(departAt).toISOString(),neededKwh:kwh,maxChargeKw:settings.maxChargeKw,efficiency:settings.efficiency,exportOpportunityEurKwh:exportValue??0,slots});
     if(!result.chosen)return {kwh,feasible:false,shortfallKwh:result.strategies.direct.shortfallKwh};
     const chosen=result.strategies[result.chosen];
-    return {kwh,feasible:true,strategy:result.chosen,costEur:chosen.costEur,directCostEur:result.strategies.direct.costEur,savingEur:result.expectedSavingEur,gridKwh:chosen.gridKwh,solarKwh:chosen.solarKwh,chargeHours:chosen.schedule.reduce((sum,x)=>sum+x.chargeMinutes,0)/60,blocks:blocks(chosen.schedule)};
+    return {kwh,feasible:true,strategy:result.chosen,costEur:chosen.costEur,directCostEur:result.strategies.direct.costEur,savingEur:result.expectedSavingEur,gridKwh:chosen.gridKwh,solarKwh:chosen.solarKwh,chargeHours:chosen.schedule.reduce((sum,x)=>sum+x.chargeMinutes,0)/60,blocks:blocks(chosen.schedule),comparison:comparePlans(result,departAt,solarReason)};
   });
   return {status:'ready',priceSource:{lastSeen:health.lastSeen,kind:'forecast_attributes'},departAt:new Date(departAt).toISOString(),departDate:dateKey(departAt),pricesKnownUntil:new Date(covered).toISOString(),completeHorizon:covered>=departAt&&!gaps.length,gaps,sessions,
     assumptions:[`Maximaal ${settings.maxChargeKw} kW, rendement ${Math.round(settings.efficiency*100)}%.`,exportValue===null?'Zonnestroom niet meegerekend: geen terugleverwaarde ingesteld.':'Zonverwachting = gebruikelijk overschot per uur uit de eigen historie, geen weersverwachting.','Alleen bekende prijzen; load balancing blijft leidend.']};
