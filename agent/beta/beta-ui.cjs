@@ -153,13 +153,17 @@ function client(){
     // ---- Leren
     const L=d.learning,lr=el('section');lr.append(el('h2','Voorspelkwaliteit'),row('Beoordeelde adviezen',String(L.evaluatedDecisions)),row('Gemiddelde afwijking',ok(L.meanAbsErrorEurKwh)?eur3(L.meanAbsErrorEurKwh)+' €/kWh':'—'),row('Gemiddelde bias',ok(L.meanBiasEurKwh)?eur3(L.meanBiasEurKwh)+' €/kWh':'—'),row('Binnen bandbreedte',ok(L.meanWithinBand)?Math.round(L.meanWithinBand*100)+'%':'—'),
       row('Backtest tegen eenvoudige baseline',L.backtest?(L.backtest.status==='ok'?L.backtest.verdict+' · '+L.backtest.folds+' dagen':nice(L.backtest.verdict||L.backtest.status)):'—'),el('small',L.note));
+    const DL=st?.latest?.monthForecast?.learning||{},dl=el('section');dl.append(el('h2','Dagkosten stroom: voorspelfout'),...(DL.evaluatedDays?[row('Gemiddelde fout per dag',euro(DL.meanAbsErrorEur)+' · '+DL.evaluatedDays+' dagen'),
+      row('Weekdagpatroon',DL.method==='weekday'?'gebruikt ('+euro(DL.weekdayMaeEur)+' tegenover '+euro(DL.baseMaeEur)+')':DL.comparedDays<DL.minCompareDays?'nog niet beoordeeld ('+DL.comparedDays+' van '+DL.minCompareDays+' dagen)':'niet aantoonbaar beter'),
+      ...DL.days.slice().reverse().map(x=>row(x.date,'verwacht '+euro(x.predictedEur)+' · werkelijk '+euro(x.actualEur)+' · fout '+(x.errorEur>0?'+':'')+euro(x.errorEur))),
+      el('small','Achteraf nagerekend met alleen de dagen ervoor. Gas telt niet mee.')]:[el('p','Nog te weinig volledige dagen om fouten te meten.','muted')]));
     const sv=st?.savings||{},cmp=sv.comparison||null,bsv=el('section');bsv.append(el('h2','Besparingen'),row('Voorspeld tegenover gemeten',cmp?cmp.conclusion:'niet vast te stellen',cmp?.status==='supported'?'':'grey'),
       ...(cmp?.sessions?[row('Voorspelde besparing',euro(cmp.predictedSavingEur)+' over '+cmp.sessions+' sessie(s)'),row('Gemeten besparing',euro(cmp.measuredSavingEur)),row('Werkelijke kosten',euro(cmp.actualCostEur)),row('Referentie: direct laden',euro(cmp.referenceCostEur))]:[]),row('Geschat achteraf',euro(sv.estimatedRealisedEur)+(sv.estimatedCount?' over '+sv.estimatedCount+' sessie(s)':'')),row('Kans volgens laatste plan',euro(sv.latestSimulatedOpportunityEur)+' (simulatie)'),
       ...Object.entries(cmp?.excluded||{}).map(([reason,count])=>el('small','Niet meegeteld in de vergelijking: '+count+'× '+reason+'. '+(cmp.explanations?.[reason]||''))),...(cmp?[el('small',cmp.note)]:[]),
       el('small','Een schatting op kwartiermetingen is geen bewezen besparing. In de vergelijking tellen alleen gevolgde, achteraf beoordeelde sessies.'));
     const ad=el('section',null,'wide');ad.append(el('h2','Eerdere adviezen'),el('ul',null));
     const ul=ad.lastChild;(d.decisions.length?d.decisions:[null]).forEach(x=>{const li=el('li');if(!x)li.append(el('span','Nog geen vastgelegde adviezen.','muted'));else li.append(el('b',when(x.at)+' · '+((OUT[x.outcome]||[x.outcome])[0])),el('small',nice(x.reason)),el('small',x.evaluated?'achteraf beoordeeld':'nog niet beoordeeld'));ul.append(li);});
-    fill('t-leren',lr,bsv,ad);
+    fill('t-leren',lr,dl,bsv,ad);
     // ---- Beheer
     const src=el('section');src.append(el('h2','Gegevensbronnen'),...m.sources.map(x=>row(x.label,x.configured?x.entity:'niet ingesteld',x.configured?'ent':'warn')));
     const ses2=el('section');ses2.append(el('h2','Sensorconfiguratie'),el('small','Automatisch herkend of handmatig gekoppeld. Een handmatige koppeling (vehicle_entities_json) gaat voor.'));
