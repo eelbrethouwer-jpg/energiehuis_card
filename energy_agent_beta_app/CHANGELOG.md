@@ -1,4 +1,6 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.11
+- Voorspelling van dagkosten stroom: onder Leren staat nu per dag hoe ver de nagerekende voorspelling van de werkelijke kosten af lag. Is het weekdagpatroon (bijvoorbeeld werkdag tegenover weekend) over minstens 14 vergelijkbare dagen minstens 5% nauwkeuriger, dan gebruikt de maandprognose dat. Gas telt niet mee en de prijsverwachting is niet veranderd. Alleen lezen (#150).
 ## 0.5.0-beta.10
 - Uitleg waarom een laadsessie niet meetelt: onder Leren staat elke reden nu op een eigen regel met toelichting, bijvoorbeeld "plan niet of deels gevolgd. Minder dan 80% van de geladen energie viel in de geadviseerde laadblokken." Berekeningen en grenzen zijn niet veranderd. Alleen lezen (#145).
 ## 0.5.0-beta.9

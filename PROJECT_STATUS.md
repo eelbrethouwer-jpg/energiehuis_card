@@ -1,5 +1,13 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent Beta 0.5.0-beta.11 · releasevoorstel · cockpitopdracht 34
+
+- **Basis:** `main` `3523645`; branch `claude/release-34`. Releaseakkoord van de eigenaar in de cockpit (Merge en release) op 2026-12-25.
+- **Gebouwd:** de maandprognose meet per dag de fout in de voorspelde stroomkosten en gebruikt het weekdagpatroon als dat aantoonbaar beter is (cockpitopdracht 33, #150, gemerged als `3523645`). Geen nieuwe opslag of schrijfacties; HACS-kaart ongewijzigd. De code voor de gewone app ("Voorspelling leren" op de Agent-pagina) staat op `main`, maar die app is niet uitgebracht en blijft 0.4.0.
+- **Automatisch getest:** aantallen en commit staan in de release-PR. Voor #150 faalde de browsertest `agent-savings` op "overloop beta 320" (statuslabel steekt op 320 px 5 px uit), ook op `main` zonder #150; de controles daarna zijn niet gedraaid.
+- **Praktisch getest:** niet op een echte Home Assistant. Een betere voorspelling is op echte data niet bewezen.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+
 ## Energy Agent Beta 0.5.0-beta.10 · releasevoorstel · cockpitopdracht 12
 
 - **Basis:** `main` `fdd741a`; branch `claude/release-12`. Releaseakkoord van de eigenaar in de cockpit (Merge en release) op 2026-12-23.
