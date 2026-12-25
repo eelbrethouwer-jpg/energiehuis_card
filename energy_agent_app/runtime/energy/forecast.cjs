@@ -6,6 +6,47 @@ const {localParts,dateKey,zonedToUtc}=require('./time.cjs');
 const DAY=86400000;
 // Onder deze verstreken tijd zegt een maandstand gas niets over de hele maand.
 const MIN_GAS_DAYS=3;
+// Leren van dagfouten: elke dag wordt nagerekend met alleen de dagen ervoor. Het weekdagpatroon telt pas
+// mee na genoeg vergelijkbare dagen en alleen als de gemiddelde fout daarmee aantoonbaar kleiner was.
+const BASE_DAYS=14,MIN_BASE_DAYS=7,WEEKDAY_SAMPLES=4,MIN_WEEKDAY_SAMPLES=3;
+const COMPARE_DAYS=28,MIN_COMPARE_DAYS=14,MIN_GAIN=0.05,SHOWN_DAYS=7;
+
+const weekday=date=>new Date(date+'T00:00:00Z').getUTCDay();
+const mean=values=>values.length?values.reduce((s,x)=>s+x,0)/values.length:null;
+function weekdayMedian(rows,day){
+  const same=rows.filter(r=>weekday(r.date)===day).slice(-WEEKDAY_SAMPLES).map(r=>r.value);
+  return same.length>=MIN_WEEKDAY_SAMPLES?median(same):null;
+}
+// rows: volledige dagen, oudste eerst. Geen eigen opslag: de dagfouten volgen uit de historie.
+function learnDaily(rows){
+  const scored=[];
+  rows.forEach((row,i)=>{
+    const before=rows.slice(0,i);
+    if(before.length<MIN_BASE_DAYS)return;
+    scored.push({date:row.date,actual:row.value,base:median(before.slice(-BASE_DAYS).map(x=>x.value)),weekday:weekdayMedian(before,weekday(row.date))});
+  });
+  // Beide methoden over precies dezelfde dagen vergelijken.
+  const compared=scored.filter(x=>x.weekday!==null).slice(-COMPARE_DAYS);
+  const mae=(list,key)=>mean(list.map(x=>Math.abs(x.actual-x[key])));
+  const baseMae=mae(compared,'base'),weekdayMae=mae(compared,'weekday');
+  const learned=compared.length>=MIN_COMPARE_DAYS&&baseMae>0&&weekdayMae<=baseMae*(1-MIN_GAIN);
+  const method=learned?'weekday':'base';
+  const used=scored.slice(-COMPARE_DAYS).map(x=>({date:x.date,predictedEur:x[method]??x.base,actualEur:x.actual}));
+  return {method,comparedDays:compared.length,minCompareDays:MIN_COMPARE_DAYS,baseMaeEur:baseMae,weekdayMaeEur:weekdayMae,
+    evaluatedDays:used.length,meanAbsErrorEur:mean(used.map(x=>Math.abs(x.actualEur-x.predictedEur))),meanErrorEur:mean(used.map(x=>x.actualEur-x.predictedEur)),
+    days:used.slice(-SHOWN_DAYS).map(x=>({...x,errorEur:x.actualEur-x.predictedEur}))};
+}
+// Verwachte stroomkosten voor de rest van de maand volgens het weekdagpatroon; een weekdag met te weinig metingen krijgt de gewone dagmediaan.
+function weekdayRemainder(rows,now,fallback){
+  const p=localParts(now),today=dateKey(now),{days,remaining}=monthInfo(now);
+  const todayLeft=remaining-(days-p.day);
+  let total=0;
+  for(let day=p.day;day<=days;day++){
+    const date=today.slice(0,8)+String(day).padStart(2,'0');
+    total+=(weekdayMedian(rows,weekday(date))??fallback)*(day===p.day?todayLeft:1);
+  }
+  return total;
+}
 
 function monthInfo(now){
   const p=localParts(now),days=new Date(Date.UTC(p.year,p.month,0)).getUTCDate();
@@ -19,10 +60,11 @@ function goalStatus(low,high,target,complete){
   return high<=target?'on_track':'at_risk';
 }
 function historyForecast({history,costs,now,target,fixedMonthly=0,fixedIncluded=false}){
+  const rows=history.completeDays('electricityCostToday',now,Infinity),learning=learnDaily(rows);
   const measured=costs?.electricityMonth;
-  if(!Number.isFinite(measured))return {quality:'insufficient_data',status:'unknown',targetEur:target};
-  const daily=history.completeDays('electricityCostToday',now,14).map(x=>x.value);
-  if(daily.length<7)return {quality:'insufficient_history',status:'unknown',targetEur:target,daysAvailable:daily.length};
+  if(!Number.isFinite(measured))return {quality:'insufficient_data',status:'unknown',targetEur:target,learning};
+  const daily=rows.slice(-BASE_DAYS).map(x=>x.value);
+  if(daily.length<MIN_BASE_DAYS)return {quality:'insufficient_history',status:'unknown',targetEur:target,daysAvailable:daily.length,learning};
   const {days,elapsed,remaining}=monthInfo(now);
   const gas=Number.isFinite(costs.gasMonth)?costs.gasMonth:null;
   const gasUsable=gas!==null&&elapsed>=MIN_GAS_DAYS;
@@ -31,12 +73,18 @@ function historyForecast({history,costs,now,target,fixedMonthly=0,fixedIncluded=
   // Staan de vaste kosten al in de sensoren, dan niet nog eens optellen.
   const fixed=fixedIncluded?0:fixedMonthly;
   const total=q=>measured+q*remaining+gasTotal+fixed;
-  const low=total(quantile(daily,0.25)),mid=total(median(daily)),high=total(quantile(daily,0.75));
+  let low=total(quantile(daily,0.25)),mid=total(median(daily)),high=total(quantile(daily,0.75));
+  const learned=learning.method==='weekday';
+  if(learned){
+    // De bandbreedte schuift mee met de verbeterde verwachting; de spreiding blijft gelijk.
+    const shift=weekdayRemainder(rows,now,median(daily))-median(daily)*remaining;
+    low+=shift;mid+=shift;high+=shift;
+  }
   const complete=gasUsable;
   const components=['electricity',...(gas===null?[]:['gas']),...(fixed>0||fixedIncluded?['fixed']:[])];
-  return {quality:complete?'indicative':'lower_bound',basis:'measured_month_plus_daily_median',period:'month',daysAvailable:daily.length,monthlyForecast:mid,rangeEur:[low,high],targetEur:target,headroomEur:target-mid,status:goalStatus(low,high,target,complete),
-    components,missing:complete?[]:['gas'],fixedEur:fixed,
-    limitations:['Maandkosten; geen jaarverwachting en geen termijnbedrag.','Geen correctie voor seizoen of weer: gebaseerd op de laatste 14 volledige dagen.']};
+  return {quality:complete?'indicative':'lower_bound',basis:learned?'measured_month_plus_weekday_median':'measured_month_plus_daily_median',period:'month',daysAvailable:daily.length,monthlyForecast:mid,rangeEur:[low,high],targetEur:target,headroomEur:target-mid,status:goalStatus(low,high,target,complete),
+    components,missing:complete?[]:['gas'],fixedEur:fixed,learning,
+    limitations:['Maandkosten; geen jaarverwachting en geen termijnbedrag.','Geen correctie voor seizoen of weer.',learned?'Stroom volgt het weekdagpatroon van de laatste weken.':'Gebaseerd op de laatste 14 volledige dagen.']};
 }
 // Eerste prognose per maand bewaren en na afloop vergelijken met dezelfde kostendelen uit een volledige maandstand.
 function trackAccuracy(memory,forecast,history,now,monthKey){
@@ -60,4 +108,4 @@ function endOfMonth(stamp,key){
   const t=Date.parse(stamp||'');
   return Number.isFinite(t)&&dateKey(t).startsWith(key)&&!dateKey(t+3600000).startsWith(key);
 }
-module.exports={historyForecast,trackAccuracy,goalStatus,monthInfo};
+module.exports={historyForecast,learnDaily,trackAccuracy,goalStatus,monthInfo};

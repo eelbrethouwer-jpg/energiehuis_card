@@ -81,6 +81,11 @@ function client(){
     if(forecast.rangeEur)goal.push(el('small','Bandbreedte '+euro(forecast.rangeEur[0])+' – '+euro(forecast.rangeEur[1])));
     if(forecast.quality==='lower_bound')goal.push(el('small','Ondergrens: gaskosten ontbreken.','warn'));
     fill('goal',...goal);
+    const learning=forecast.learning||{};
+    fill('learning',...(learning.evaluatedDays?[el('div',euro(learning.meanAbsErrorEur),'big'),el('div','Gemiddelde fout per dag (stroomkosten), laatste '+learning.evaluatedDays+' nagerekende dag(en)','muted'),
+      el('p',learning.method==='weekday'?'Weekdagpatroon wordt gebruikt: gemiddelde fout '+euro(learning.weekdayMaeEur)+' tegenover '+euro(learning.baseMaeEur)+' zonder.':learning.comparedDays<learning.minCompareDays?'Weekdagpatroon nog niet beoordeeld: '+learning.comparedDays+' van '+learning.minCompareDays+' vergelijkbare dagen.':'Weekdagpatroon niet gebruikt: niet aantoonbaar beter dan de dagmediaan.'),
+      ...learning.days.slice().reverse().map(x=>el('div',x.date+' · verwacht '+euro(x.predictedEur)+' · werkelijk '+euro(x.actualEur)+' · fout '+(x.errorEur>0?'+':'')+euro(x.errorEur),'muted')),
+      el('small','Achteraf nagerekend met alleen de dagen ervoor. Gas telt niet mee.')]:[el('p','Nog te weinig volledige dagen om fouten te meten.','muted')]));
     fill('now',stat('Net',num(power.net,'W')),stat('Zon',num(power.solar,'W')),stat('Laadpaal',num(power.charger,'W')),stat('Praktijk',num(power.practice,'W')),unchanged(latest.readings));
 
     if(plan.status==='ready'){
@@ -119,7 +124,7 @@ function client(){
 const card=(title,id,tag='div',cls='')=>`<section${cls?` class="${cls}"`:''}><h2>${title}</h2><${tag} id="${id}"${id==='now'?' class="grid"':''}></${tag}></section>`;
 const page='<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Energiehuis Energy Agent</title><style>'+style+'</style></head><body><main>'+
   '<header class="wide"><div><h1>Energy Agent</h1><small>Analyseert en adviseert. Bedient niets.</small></div><span id="state" class="pill">Laden…</span></header><p id="notice" class="wide bad" role="status"></p>'+
-  card('Maanddoel','goal')+card('Nu','now')+card('Cupra laadplanning','plan','div','wide')+card('Voorstellen','advice','ul','wide')+
+  card('Maanddoel','goal')+card('Nu','now')+card('Voorspelling leren','learning')+card('Cupra laadplanning','plan','div','wide')+card('Voorstellen','advice','ul','wide')+
   card('Gebruikelijk huisverbruik','profile')+card('Gebruikelijk zonneoverschot','solar')+card('Praktijkruimte','practice')+card('Besparing','evaluation')+
   card('Eerdere laadplannen','outcomes','ul')+card('Activiteiten','activities','ul')+card('Bevoegdheden','permissions','ul','wide')+
   '<small id="foot" class="wide"></small></main><script>('+client.toString()+')()</script></body></html>';
