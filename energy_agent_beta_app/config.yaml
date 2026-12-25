@@ -1,5 +1,5 @@
 name: Energiehuis Energy Agent Beta
-version: 0.5.0-beta.10
+version: 0.5.0-beta.11
 slug: energy_agent_beta
 description: "BETA (alleen lezen): bekende en verwachte stroomprijzen, laadadvies, jaarbudget, kostenprognose en leren"
 stage: experimental
