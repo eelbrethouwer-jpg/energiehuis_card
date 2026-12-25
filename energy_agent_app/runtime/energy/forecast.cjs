@@ -89,7 +89,7 @@ function historyForecast({history,costs,now,target,fixedMonthly=0,fixedIncluded=
 // Eerste prognose per maand bewaren en na afloop vergelijken met dezelfde kostendelen uit een volledige maandstand.
 function trackAccuracy(memory,forecast,history,now,monthKey){
   memory.forecasts||={};
-  if(forecast.monthlyForecast!=null&&!memory.forecasts[monthKey]&&localParts(now).day<=20)memory.forecasts[monthKey]={madeAt:new Date(now).toISOString(),forecastEur:forecast.monthlyForecast,complete:forecast.quality==='indicative',components:forecast.components,fixedEur:forecast.fixedEur};
+  if(forecast.monthlyForecast!=null&&!memory.forecasts[monthKey]&&localParts(now).day<=20)memory.forecasts[monthKey]={madeAt:new Date(now).toISOString(),forecastEur:forecast.monthlyForecast,complete:forecast.quality==='indicative',components:forecast.components,fixedEur:forecast.fixedEur,rangeEur:Array.isArray(forecast.rangeEur)?[...forecast.rangeEur]:null};
   for(const [key,entry] of Object.entries(memory.forecasts)){
     const month=history.data.months[key];
     if(key>=monthKey||entry.actualEur!==undefined||!month)continue;
@@ -99,6 +99,13 @@ function trackAccuracy(memory,forecast,history,now,monthKey){
     if(!complete('electricityMonth')||(entry.components.includes('gas')&&!complete('gasMonth'))){entry.realisation='partial';continue;}
     entry.actualEur=month.electricityMonth+(entry.components.includes('gas')?month.gasMonth:0)+(entry.fixedEur||0);
     entry.realisation='complete';
+    const error=entry.forecastEur-entry.actualEur;
+    entry.errorEur=error;
+    entry.absoluteErrorEur=Math.abs(error);
+    entry.errorPercent=entry.actualEur>0?100*error/entry.actualEur:null;
+    const range=entry.rangeEur;
+    entry.withinRange=Array.isArray(range)&&range.length===2&&range.every(Number.isFinite)&&range[0]<=range[1]
+      ?entry.actualEur>=range[0]&&entry.actualEur<=range[1]:null;
   }
   for(const key of Object.keys(memory.forecasts).sort().slice(0,-24))delete memory.forecasts[key];
   return Object.entries(memory.forecasts).map(([month,e])=>({month,...e}));
