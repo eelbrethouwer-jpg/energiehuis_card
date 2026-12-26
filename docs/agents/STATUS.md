@@ -1,4 +1,8 @@
-# Status agentprogramma — 13 december 2026
+# Status agentprogramma
+
+## Concept 19 december · gegevenskwaliteit
+Toelichting voor ontbrekende en onbruikbare metingen voorbereid. Volledige regressie en review open.
+
 
 ## Energy Agent · 19 december 2026 · release 1.47.0 voorbereid
 

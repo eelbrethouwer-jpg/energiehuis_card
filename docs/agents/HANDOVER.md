@@ -1,5 +1,8 @@
 # Overdracht
 
+## Concept 19 december · gegevenskwaliteit
+Gerichte tests 3/3 per tijdzone met synthetische data. Zie evidence/2026-12-19-data-quality.md. Review en volledige regressie open.
+
 ## Overdracht Energy Agent · 19 december 2026
 
 PR #121 gemerged op `75b8b1b15b19a360bff5f7382038b9cd910ea540`.
