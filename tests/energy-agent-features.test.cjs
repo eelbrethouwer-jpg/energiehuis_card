@@ -99,6 +99,17 @@ test('charge plans are compared on departure, cheap hours and solar surplus',()=
     assert.equal(list[2].available,false);assert.match(list[2].reason,reason);
   }
 });
+test('the price slot containing departure counts until departure',()=>{
+  const {nextLocalTime}=require('../agent/energy/time.cjs');
+  // Start om 04.00 uur lokale tijd, vertrek om 07.30 uur: 3,5 uur laden op uurprijzen.
+  const at=nextLocalTime(now,'04:00'),entity=priceEntity(at,Array.from({length:10},()=>0.2));
+  const plan=planSessions({priceEntity:entity,settings:{...settings,departureTime:'07:30',maxChargeKw:11},now:at});
+  assert.equal(plan.completeHorizon,true);
+  const [session]=plan.sessions;
+  assert.equal(session.feasible,true);
+  assert.ok(Math.abs(session.gridKwh-30/0.9)<1e-6);
+  for(const p of session.comparison)if(p.available){assert.ok(p.marginMinutes>=0);assert.ok(Date.parse(p.readyAt)<=Date.parse(plan.departAt));}
+});
 test('history persists across restart and never turns missing data into zero',()=>{
   const dir=temp();
   try{

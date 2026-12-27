@@ -37,7 +37,8 @@ function planSessions({priceEntity,settings,solar,now}){
   if(!all.length)return {status:'no_prices',reason:'De prijssensor meldt geen toekomstige prijzen.'};
   const health=priceHealth(priceEntity,now,settings.priceMaxAgeMinutes);
   if(!health.ok)return {status:'uncertain_prices',reason:health.reason+' Geen laadadvies.'};
-  const window=all.filter(s=>s.start+s.durationMinutes*60000<=departAt);
+  // Het prijsvak waarin de vertrektijd valt telt mee tot aan vertrek.
+  const window=all.filter(s=>s.start<departAt).map(s=>({...s,durationMinutes:Math.min(s.durationMinutes,(departAt-s.start)/60000)}));
   if(!window.length)return {status:'no_prices',reason:'Geen bekende prijzen vóór de vertrektijd.'};
   const covered=window.at(-1).start+window.at(-1).durationMinutes*60000;
   // Ook gaten midden in de periode tellen: alleen aaneengesloten prijzen van nu tot vertrek is volledig.
