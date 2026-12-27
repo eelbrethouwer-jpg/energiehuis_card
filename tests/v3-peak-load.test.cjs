@@ -54,7 +54,7 @@ test('zonder 5-minutenreeks geldt het uurgemiddelde; ontbrekende bronnen worden 
  const w=(await ehPkFetch(h,c,NOW))[0];
  assert.equal(w.combination.minutes,60);assert.equal(w.combination.rest,null);
  const html=ehPkHtml({_ehPk:{weeks:[w]}});
- assert.match(html,/hele uur/);assert.match(html,/Oven: ontbreekt/);assert.match(html,/Zonnepanelen: ontbreekt/);assert.match(html,/niet te berekenen/);
+ assert.match(html,/Combinatie op het piekmoment ontbreekt\. Gemiddeld over het hele uur/);assert.match(html,/Oven: ontbreekt/);assert.match(html,/Zonnepanelen: ontbreekt/);assert.match(html,/niet te berekenen/);
 });
 
 test('alleen zon ontbreekt: overig huis is een ondergrens',async()=>{
@@ -71,7 +71,43 @@ test('teruglevering belast de aansluiting ook; P1-teken wordt gevolgd',async()=>
  assert.equal(w.peak.w,6000);assert.equal(w.peak.dir,'afname');
 });
 
-test('zonder meetreeks of bij onbekende eenheid: als ontbrekend getoond',async()=>{
+test('lager of tegengesteld 5-minutenvermogen is niet het piekmoment: uurgemiddelde',async()=>{
+ for(const other of [row(PEAK,7900,7950),row(PEAK,-7900,500,-8000)]){
+  const h=ha({hour:{'sensor.net':[row(PEAK,3000,8000,200)],'sensor.oven':[row(PEAK,300)]},
+   fine:{'sensor.net':[other],'sensor.oven':[row(PEAK,2100)]}});
+  const w=(await ehPkFetch(h,c,NOW))[0];
+  assert.equal(w.combination.minutes,60);
+  const html=ehPkHtml({_ehPk:{weeks:[w]}});
+  assert.match(html,/Combinatie op het piekmoment ontbreekt/);assert.match(html,/Oven 0,3 kW/);assert.doesNotMatch(html,/Oven 2,1 kW/);
+ }
+});
+
+test('laadpaal en praktijkmeter ook onder piek_apparaten: elke sensor telt één keer',async()=>{
+ const cfg={...c,praktijk:'sensor.praktijk',piek_apparaten:['sensor.alfen',{entity:'sensor.praktijk',naam:'Praktijk dubbel'},'sensor.oven','sensor.oven']};
+ const h=ha({hour:{'sensor.net':[row(PEAK,8000)],'sensor.pv':[row(PEAK,0)],'sensor.alfen':[row(PEAK,5)],'sensor.praktijk':[row(PEAK,1000)],'sensor.oven':[row(PEAK,500)]}});
+ h.states={...states,'sensor.praktijk':unit('W')};
+ const k=(await ehPkFetch(h,cfg,NOW))[0].combination;
+ assert.deepEqual(Array.from(k.parts,p=>p.key),['alfen','praktijk','sensor.oven']);
+ assert.equal(k.rest,1500);
+});
+
+test('precies 40 A is bereikt, pas daarboven is meer dan de aansluiting',async()=>{
+ const html=async max=>ehPkHtml({_ehPk:{weeks:await ehPkFetch(ha({hour:{'sensor.net':[row(PEAK,3000,max,200)]}}),c,NOW)}});
+ const exact=await html(9200);
+ assert.match(exact,/aansluiting van 40 A bereikt/);assert.doesNotMatch(exact,/meer dan/);
+ const over=await html(9201);
+ assert.match(over,/meer dan de aansluiting van 40 A/);assert.doesNotMatch(over,/bereikt/);
+});
+
+test('zonder meetreeks: als ontbrekend getoond',async()=>{
  const weeks=await ehPkFetch(ha({hour:{}}),c,NOW);
+ assert.match(ehPkHtml({_ehPk:{weeks}}),/geen meetreeks/);
+});
+
+test('gevulde meetreeks met onbekende eenheid: als ontbrekend getoond, niet meegerekend',async()=>{
+ const hour={'sensor.net':[row(PEAK,3000,8050,200)]};
+ const h=ha({hour});h.states={...states,'sensor.net':unit('VA')};
+ const weeks=await ehPkFetch(h,c,NOW);
+ assert.ok(weeks.every(w=>w.peak===null&&w.hours===0));
  assert.match(ehPkHtml({_ehPk:{weeks}}),/geen meetreeks/);
 });

@@ -9453,7 +9453,8 @@ function ehPkSources(c){
   const id=typeof x==='string'?x:x?.entity;
   if(id)list.push({key:id,name:(typeof x==='object'&&x.naam)||id,id});
  }
- return list.filter(s=>s.id);
+ // Elke sensor telt één keer, anders gaat hij dubbel van het huisverbruik af. De eerste naam wint.
+ return list.filter((s,i)=>s.id&&list.findIndex(o=>o.id===s.id)===i);
 }
 // Statistiekrijen in watt, per begintijd. Onbekende eenheid = geen reeks.
 function ehPkRows(stats,h,id){
@@ -9486,14 +9487,14 @@ function ehPkWeekPeaks(rows,weeks,sign){
  });
 }
 // Wat liep er tegelijk? Gemiddelden over hetzelfde interval, zodat de optelling klopt.
-// Bij voorkeur de 5 minuten met de piek; anders (niet meer bewaard) het hele uur.
+// Bij voorkeur de 5 minuten met de piek; anders (niet meer bewaard of onvolledig) het hele uur.
 function ehPkCombination(peak,hourStats,fineStats,h,c,sign){
- let at=peak.t,minutes=60,stats=hourStats,best=null;
+ let at=peak.t,minutes=60,stats=hourStats;
+ // Alleen een interval met hetzelfde vermogen en dezelfde richting is het piekmoment (marge: afronding).
  for(const [t,row] of ehPkRows(fineStats,h,c.net)){
   const load=ehPkLoad(row,sign);
-  if(t>=peak.t&&t<peak.t+EHPK_HOUR&&load&&(!best||load.w>best.w))best={t,w:load.w};
+  if(t>=peak.t&&t<peak.t+EHPK_HOUR&&load&&load.dir===peak.dir&&Math.abs(load.w-peak.w)<0.5){at=t;minutes=5;stats=fineStats;break;}
  }
- if(best&&best.w>=peak.w*0.99){at=best.t;minutes=5;stats=fineStats;}
  const mean=id=>{const r=ehPkRows(stats,h,id).get(at);return r?r.mean:null;};
  const parts=ehPkSources(c).map(s=>({key:s.key,name:s.name,w:mean(s.id)}));
  const net=mean(c.net),pv=c.zonnepanelen?mean(c.zonnepanelen):0;
@@ -9533,7 +9534,7 @@ function ehPkCombinationText(k){
  if(k.pv===null)gone.push('Zonnepanelen: ontbreekt');
  else if(k.pv>=EHPK_ON_W)bits.push('zon wekte '+ehPkKw(k.pv)+' op');
  if(k.rest===null)gone.push('overig huis: niet te berekenen');
- const when=k.minutes===5?'Gemiddeld in de 5 minuten vanaf '+ehPkClock(k.at):'Gemiddeld over het hele uur vanaf '+ehPkClock(k.at)+' (tijdens de piek kan het hoger zijn geweest)';
+ const when=k.minutes===5?'Gemiddeld in de 5 minuten vanaf '+ehPkClock(k.at):'Combinatie op het piekmoment ontbreekt. Gemiddeld over het hele uur vanaf '+ehPkClock(k.at)+' (tijdens de piek kan het hoger zijn geweest)';
  return when+': '+bits.concat(gone).join(' · ');
 }
 function ehPkWeekHtml(w){
@@ -9556,7 +9557,9 @@ function ehPkHtml(card){
   const top=r.weeks.filter(w=>w.peak).reduce((a,b)=>b.peak.w>a.peak.w?b:a);
   const room=EHPK_LIMIT_A*EHPK_VOLT-top.peak.w,gaps=r.weeks.some(w=>w.missing);
   body='<p><strong>Hoogste in '+EHPK_WEEKS+' weken: ≈ '+ehPkAmp(top.peak.w)+' A.</strong> '+
-   (room>0?(gaps?'Daarboven bleef hoogstens ':'Daarboven bleef ')+'≈ '+ehPkAmp(room)+' A ('+ehPkKw(room)+') over.'+(gaps?' Er ontbreken metingen.':''):'Dat is meer dan de aansluiting van 40 A: controleer de belasting of de sensor.')+'</p>'+
+   (room>=0.5?(gaps?'Daarboven bleef hoogstens ':'Daarboven bleef ')+'≈ '+ehPkAmp(room)+' A ('+ehPkKw(room)+') over.':
+    room>-0.5?'Daarmee is de aansluiting van 40 A bereikt: controleer de belasting of de sensor.':
+    'Dat is meer dan de aansluiting van 40 A: controleer de belasting of de sensor.')+(gaps?' Er ontbreken metingen.':'')+'</p>'+
    '<ul class="ehpk-list">'+r.weeks.map(ehPkWeekHtml).join('')+'</ul>';
  }
  return '<section class="subsection ehpk"><div class="section-title">'+ehIcon('bolt')+' Hoe dicht zit je tegen de 40 A?</div>'+body+
