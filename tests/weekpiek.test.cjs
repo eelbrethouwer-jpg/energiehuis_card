@@ -36,7 +36,8 @@ test('piekmoment: alleen een moment in de richting van de uurpiek',()=>{
 });
 
 const NOW=Date.parse('2026-11-20T12:30:00Z');
-class FakeDate extends Date{constructor(...a){if(a.length)super(...a);else super(NOW);}static now(){return NOW;}}
+let clock=NOW;
+class FakeDate extends Date{constructor(...a){if(a.length)super(...a);else super(clock);}static now(){return clock;}}
 const registry=new Map();
 const ctx={console,Date:FakeDate,Math,Map,Set,Array,Object,Number,String,JSON,Intl,
  window:{customCards:[],navigator:{onLine:true},addEventListener(){}},
@@ -110,4 +111,42 @@ test('kaart: zonder statistiek geen verzonnen piek',async()=>{
   assert.match(t,/Geen langetermijnstatistiek voor het P1-vermogen|weekpieken zijn niet op te halen/);
   assert.doesNotMatch(t,/hoogste in 8 weken/);
  }
+});
+
+test('kaart: een lagere ruwe meting levert geen combinatie bij de uurpiek',async()=>{
+ const t=await peakText({start:PEAK,min:100,max:8000},{'sensor.p1':[RAW(7850)],'sensor.alfen':[{s:'3.6',lu:PEAK/1000}]});
+ assert.match(t,/8,0 kW afname/);
+ assert.match(t,/Combinatie op het piekmoment onbekend/);
+ assert.doesNotMatch(t,/Op dat moment/);
+});
+
+test('kaart: later beschikbare statistiek en mislukte aanvragen worden na korte tijd opnieuw opgehaald',async t=>{
+ t.after(()=>{clock=NOW;});
+ const last=Math.floor(NOW/H)*H-H,old={start:PEAK,min:100,max:4600};
+ let rows=[old],fail=false,rawFail=false,n=0;
+ const c=card(async msg=>{
+  if(msg.type==='recorder/statistics_during_period'){n++;if(fail)throw new Error('x');return {'sensor.p1':rows};}
+  if(rawFail)throw new Error('x');
+  return msg.start_time===new Date(last).toISOString()?{'sensor.p1':[{s:'8000',lu:last/1000}]}:{};
+ });
+ const view=async()=>{await c._loadPeaks();return text(c._balanceHtml(c._hass,c.config));};
+ assert.match(await view(),/20,0 A hoogste/);
+ await view();assert.equal(n,1,'niet meteen opnieuw');
+ clock+=2*60*1000;fail=true;
+ assert.match(await view(),/20,0 A hoogste/,'mislukte poging wist niets');
+ assert.equal(n,2);
+ clock+=2*60*1000;fail=false;rawFail=true;rows=[old,{start:last,min:100,max:8000}];
+ assert.match(await view(),/34,8 A hoogste/,'later beschikbare piek verschijnt');
+ clock+=2*60*1000;rawFail=false;
+ assert.match(await view(),/Op dat moment/,'mislukte meetaanvraag opnieuw');
+ clock+=2*60*1000;await view();assert.equal(n,4,'volledig resultaat blijft tot het volgende uur');
+});
+
+test('kaart: eerste aanvraag mislukt, volgende poging slaagt binnen hetzelfde uur',async t=>{
+ t.after(()=>{clock=NOW;});
+ let fail=true;
+ const c=card(async msg=>{if(fail)throw new Error('x');return msg.type==='recorder/statistics_during_period'?stats:{};});
+ await c._loadPeaks();assert.match(c._balPeaks.error,/niet op te halen/);
+ clock+=2*60*1000;fail=false;await c._loadPeaks();
+ assert.match(text(c._balanceHtml(c._hass,c.config)),/32,0 A hoogste/);
 });

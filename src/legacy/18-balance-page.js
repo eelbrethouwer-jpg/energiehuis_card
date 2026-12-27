@@ -193,6 +193,10 @@ EnergiehuisCard.prototype._loadBalance=async function(){
 
 // ---- Weekpiek: hoe dicht bij de 40 A ----------------------------------------------------------
 const EH3_PEAK_WEEKS=8;
+// Uurpiek en ruwe meting komen uit dezelfde sensorwaarden: meer dan 1 W (afronding) verschil is een andere meting.
+const EH3_PEAK_MATCH_W=1;
+// Onvolledig resultaat (laatste uur nog niet in de statistiek, mislukte aanvraag): na deze tijd opnieuw.
+const EH3_PEAK_RETRY_MS=2*60*1000;
 
 // Kalenderweken (ma t/m zo, lokale tijd), nieuwste eerst, tot en met het laatste volle uur.
 function eh3PeakWeeks(now){
@@ -202,7 +206,7 @@ function eh3PeakWeeks(now){
 }
 function eh3PeakIds(c){return {p1:c.net,alfen:c.laden,pv:c.zonnepanelen,praktijk:c.praktijk||''};}
 // Ruwe metingen rond één piekuur; null als ze niet (meer) bewaard zijn of niet bij de uurpiek passen.
-async function eh3PeakRaw(h,c,peak){
+async function eh3PeakRaw(h,c,peak,failed){
  const ids=eh3PeakIds(c),list=[...new Set(Object.values(ids).concat('sun.sun').filter(id=>id&&h.states?.[id]))];
  const history=(from,to,entity_ids)=>h.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),entity_ids,include_start_time_state:true,significant_changes_only:false,minimal_response:true,no_attributes:true});
  const res=await history(peak.hour,peak.hour+EH3_HOUR,list);
@@ -214,18 +218,20 @@ async function eh3PeakRaw(h,c,peak){
  let m=moment();
  // De laatste geldige zonwaarde kan ruim vóór dit uur liggen: alleen dan een dag terugkijken.
  if(m&&m.pv===null&&m.sunDown&&list.includes(ids.pv)){
-  try{series.pv=power(await history(peak.hour-24*EH3_HOUR,peak.hour,[ids.pv]),ids.pv).filter(p=>p.t<peak.hour).concat(series.pv);m=moment();}catch(_){}
+  try{series.pv=power(await history(peak.hour-24*EH3_HOUR,peak.hour,[ids.pv]),ids.pv).filter(p=>p.t<peak.hour).concat(series.pv);m=moment();}catch(_){failed();}
  }
- return m&&Math.abs(m.w-peak.w)<=Math.max(50,peak.w*0.02)?m:null;
+ return m&&Math.abs(m.w-peak.w)<=EH3_PEAK_MATCH_W?m:null;
 }
 EnergiehuisCard.prototype._loadPeaks=async function(){
  const h=this._hass,c=this.config;
  if(this._view!=='balance'||!h?.callWS||!c)return;
  const weeks=eh3PeakWeeks(new Date()),ids=eh3PeakIds(c);
  const key=[weeks[0].to,eh3Sign(c),...Object.values(ids)].join('|');
- if(this._balPeaks?.key===key||this._balPeaksLoading===key)return;
+ const prev=this._balPeaks?.key===key?this._balPeaks:null;
+ if(this._balPeaksLoading===key||(prev&&Date.now()<prev.retryAt))return;
  this._balPeaksLoading=key;
- let result;
+ let result,incomplete=false;
+ const failed=()=>{incomplete=true;};
  try{
   if(!ids.p1)throw new Error('geen P1');
   const stats=await eh3Fetch(h,Object.values(ids),weeks[weeks.length-1].from,weeks[0].to,['min','max','mean']);
@@ -233,7 +239,7 @@ EnergiehuisCard.prototype._loadPeaks=async function(){
   const list=ehBalWeekPeaks(rows,weeks,{p1Sign:eh3Sign(c)});
   await Promise.all(list.map(async w=>{
    if(!w.peak)return;
-   try{w.moment=await eh3PeakRaw(h,c,w.peak);}catch(_){w.moment=null;}
+   try{w.moment=await eh3PeakRaw(h,c,w.peak,failed);}catch(_){w.moment=null;failed();}
    // Zonder ruwe metingen alleen uurgemiddelden: die horen niet bij hetzelfde moment en heten ook zo.
    w.hourMean={};
    for(const k of ['alfen','praktijk']){
@@ -241,10 +247,15 @@ EnergiehuisCard.prototype._loadPeaks=async function(){
     w.hourMean[k]=kf!==null&&Number.isFinite(row?.mean)?row.mean*kf:null;
    }
   }));
+  // Home Assistant schrijft de uurstatistiek pas enkele minuten na het hele uur.
+  if(!rows.some(r=>r.t===weeks[0].to-EH3_HOUR&&r.min!==null&&r.max!==null))failed();
   result={key,weeks:list,error:rows.length?null:'Geen langetermijnstatistiek voor het P1-vermogen (controleer de sensor en zijn state_class).'};
  }catch(_){
   result={key,weeks:[],error:'De weekpieken zijn niet op te halen: het P1-vermogen of de langetermijnstatistiek is niet beschikbaar.'};
+  failed();
+  if(prev&&!prev.error)result={...prev}; // een mislukte nieuwe poging wist geen eerder resultaat
  }
+ result.retryAt=incomplete?Date.now()+EH3_PEAK_RETRY_MS:Infinity;
  if(this._balPeaksLoading===key){this._balPeaks=result;this._balPeaksLoading=null;this._schedule();}
 };
 function eh3PeakAmp(w){return ehFmt(w/230,1)+' A';}
