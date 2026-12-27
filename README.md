@@ -8,6 +8,18 @@ De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md
 
 `tools/prijsmodel/` schat 1 tot 4 dagen vooruit of stroom duurder of goedkoper wordt dan het recente gemiddelde (wind, bewolking, temperatuur, weekend, seizoen). Alleen rekenen en terugtesten; nog niet gekoppeld aan Home Assistant en niet in de kaart. Zie `tools/prijsmodel/README.md`.
 
+## Hoe dicht zit je tegen de 40 A?
+
+Onderaan Energie › Batterij staat per week (8 weken) de hoogste netbelasting uit de Recorder-statistiek van `net`, met wat er op dat moment liep: auto (`laden`), praktijkruimte (`praktijk`), zonopwek en overig huis. Ampère is een schatting bij 230 V. Is de 5-minutenstatistiek van de piek niet meer bewaard, dan staat er het gemiddelde over het hele uur. Ontbrekende uren en bronnen staan als ontbrekend. Alleen lezen.
+
+Apparaten met een eigen vermogenssensor (W of kW, met `state_class`) kun je bij naam laten tonen:
+
+```yaml
+piek_apparaten:
+  - entity: sensor.oven_vermogen
+    naam: Oven
+```
+
 ## Energiehuis 3.8 — kosten praktijkruimte
 
 Geld › Praktijk toont de stroomkosten van de praktijkruimte per dag, week, maand of jaar, met ‹ › naar eerdere periodes, een tikbare grafiek en een tabel. Per uur: kWh van `praktijk_energie` × dynamische prijs (`prijs`) uit de Recorder-uurstatistiek; zonder statistiek valt de kaart terug op de toestandshistorie. Ontbrekende uren worden niet geschat (bedrag met `≥`). Indicatief, zonder zonnestroomtoerekening of vaste kosten. Alleen lezen.
