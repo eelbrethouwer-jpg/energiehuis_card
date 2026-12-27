@@ -15,12 +15,24 @@ test('weekpiek: hoogste van afname en teruglevering; ontbrekende uren blijven on
 });
 
 test('piekmoment: gelijktijdige waarden, restpost en geschatte zon alleen met zon onder',()=>{
- const series={p1:[{t:T-60000,v:500},{t:T+600000,v:7000},{t:T+900000,v:400}],alfen:[{t:T,v:3600},{t:T+700000,v:0}],pv:[{t:T,v:null}],sun:[{t:T,v:true}]};
+ const series={p1:[{t:T-60000,v:500},{t:T+600000,v:7000},{t:T+900000,v:400}],alfen:[{t:T,v:3600},{t:T+700000,v:0}],pv:[{t:T-3600000,v:12},{t:T,v:null}],sun:[{t:T,v:true}]};
  const m=E.ehBalPeakMoment(series,T);
  assert.deepEqual([m.t,m.w,m.alfen,m.pv,m.pvEstimated,m.rest],[T+600000,7000,3600,0,true,3400]);
  const day=E.ehBalPeakMoment({...series,sun:[{t:T,v:false}]},T);
  assert.deepEqual([day.pv,day.rest],[null,null]);
  assert.equal(E.ehBalPeakMoment({p1:[]},T),null);
+ for(const pv of [[{t:T,v:null}],[{t:T-60000,v:400},{t:T,v:null}]]){
+  const u=E.ehBalPeakMoment({...series,pv},T);
+  assert.deepEqual([u.pv,u.pvEstimated,u.rest],[null,false,null],'zonder bewijs onder 50 W blijft zon onbekend');
+ }
+});
+
+test('piekmoment: alleen een moment in de richting van de uurpiek',()=>{
+ const p1=[{t:T,v:6000},{t:T+60000,v:-6000},{t:T+120000,v:300}];
+ assert.equal(E.ehBalPeakMoment({p1},T,{dir:'afname'}).t,T);
+ assert.equal(E.ehBalPeakMoment({p1},T,{dir:'teruglevering'}).t,T+60000);
+ assert.equal(E.ehBalPeakMoment({p1},T,{dir:'teruglevering',p1Sign:'export_positive'}).t,T);
+ assert.equal(E.ehBalPeakMoment({p1:[{t:T,v:-6000}]},T,{dir:'afname'}),null);
 });
 
 const NOW=Date.parse('2026-11-20T12:30:00Z');
@@ -46,6 +58,7 @@ test('kaart: weekpiek komt overeen met de meetreeks, met combinatie en ontbreken
  const c=card(async msg=>{
   calls.push(msg.type);
   if(msg.type==='recorder/statistics_during_period'){assert.equal(msg.period,'hour');return stats;}
+  if(msg.end_time===new Date(PEAK).toISOString())return {'sensor.pv':[{s:'0',lu:s(PEAK-6*H)}]};
   if(msg.start_time!==new Date(PEAK).toISOString())return {};
   return {'sensor.p1':[{s:'300',lu:s(PEAK)},{s:'7360',lu:s(PEAK+600000)}],'sensor.alfen':[{s:'3.6',lu:s(PEAK)}],'sensor.pv':[{s:'unavailable',lu:s(PEAK)}],'sun.sun':[{s:'below_horizon',lu:s(PEAK)}]};
  });
@@ -59,6 +72,35 @@ test('kaart: weekpiek komt overeen met de meetreeks, met combinatie en ontbreken
  assert.match(t,/1 van \d+ uur gemeten/);
  assert.deepEqual([...new Set(calls)].sort(),['history/history_during_period','recorder/statistics_during_period']);
  const n=calls.length;await c._loadPeaks();assert.equal(calls.length,n,'hooguit eens per uur');
+});
+
+const RAW=x=>({s:String(x),lu:PEAK/1000});
+async function peakText(row,history,config){
+ const c=card(async msg=>msg.type==='recorder/statistics_during_period'?{'sensor.p1':[row]}:msg.start_time===new Date(PEAK).toISOString()?history:{});
+ Object.assign(c.config,config);
+ if(config?.praktijk)c._hass.states[config.praktijk]={state:'0',attributes:{unit_of_measurement:'W'}};
+ await c._loadPeaks();return text(c._balanceHtml(c._hass,c.config));
+}
+
+test('kaart: tegengestelde richting levert geen combinatie bij de piek',async()=>{
+ const t=await peakText({start:PEAK,min:-5900,max:6000},{'sensor.p1':[RAW(-6000)]});
+ assert.match(t,/6,0 kW afname/);
+ assert.match(t,/Combinatie op het piekmoment onbekend/);
+});
+
+test('kaart: gekoppelde praktijksensor zonder waarde heet onbekend',async()=>{
+ const t=await peakText({start:PEAK,min:100,max:6000},{'sensor.p1':[RAW(6000)],'sensor.praktijk':[RAW('unavailable')]},{praktijk:'sensor.praktijk'});
+ assert.match(t,/Praktijk onbekend · Overig in huis onbekend · Zon onbekend/);
+});
+
+test('kaart: bij teruglevering als hoogste piek komt de ruimte uit de afnamepiek',async()=>{
+ const t=await peakText({start:PEAK,min:-8000,max:2300},{});
+ assert.match(t,/34,8 A hoogste in 8 weken · 87% van 40 A · teruglevering/);
+ assert.match(t,/verlaagt eerst de teruglevering/);
+ assert.match(t,/Ruimte voor extra afname bij de hoogste gemeten afname \(10,0 A, 2,3 kW\): ongeveer 30,0 A/);
+ const only=await peakText({start:PEAK,min:-8000,max:-100},{});
+ assert.match(only,/Geen afname gemeten/);
+ assert.doesNotMatch(only,/Ruimte voor extra afname/);
 });
 
 test('kaart: zonder statistiek geen verzonnen piek',async()=>{

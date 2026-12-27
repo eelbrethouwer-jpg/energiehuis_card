@@ -397,6 +397,7 @@ const EH_BAL_MAX_A = EH_BAL_MAX_HOME_W / 230;
 // Hoogste vermogen door de aansluiting per week, uit uurstatistiek van P1 (W, min en max).
 // rows: [{t, min, max}], weeks: [{from, to}] in ms. Afname én teruglevering belasten de aansluiting.
 // Een uur zonder meting telt als ontbrekend; er wordt niets aangevuld.
+// importPeak is de hoogste afname apart: alleen die zegt iets over de ruimte voor extra verbruik.
 function ehBalWeekPeaks(rows, weeks, opts) {
   const sign = opts && opts.p1Sign === 'export_positive' ? -1 : 1;
   const byHour = new Map();
@@ -404,26 +405,30 @@ function ehBalWeekPeaks(rows, weeks, opts) {
     const t = ehBalNum(r && r.t), a = ehBalNum(r && r.min), b = ehBalNum(r && r.max);
     if (t === null || a === null || b === null) continue;
     const hi = Math.abs(a) > Math.abs(b) ? a : b;
-    byHour.set(Math.floor(t / EH_BAL_HOUR_MS) * EH_BAL_HOUR_MS, hi * sign);
+    byHour.set(Math.floor(t / EH_BAL_HOUR_MS) * EH_BAL_HOUR_MS, { hi: hi * sign, imp: Math.max(a * sign, b * sign) });
   }
   return (weeks || []).map(({ from, to }) => {
-    let expected = 0, measured = 0, peak = null;
+    let expected = 0, measured = 0, peak = null, importPeak = null;
     for (let t = from; t < to; t += EH_BAL_HOUR_MS) {
       expected++;
       if (!byHour.has(t)) continue;
       measured++;
-      const v = byHour.get(t);
+      const { hi: v, imp } = byHour.get(t);
+      if (imp > 0 && (!importPeak || imp > importPeak.w)) importPeak = { w: imp, hour: t };
       if (!peak || Math.abs(v) > peak.w) peak = { w: Math.abs(v), hour: t, dir: v < 0 ? 'teruglevering' : 'afname' };
     }
-    return { from, to, expected, measured, missing: expected - measured, peak };
+    return { from, to, expected, measured, missing: expected - measured, peak, importPeak };
   });
 }
 
 // Wat er tegelijk liep op het hoogste moment binnen één uur, uit de ruwe metingen.
 // series: { p1, alfen, pv, praktijk, sun } met elk [{t, v}]; v = W (sun: true als de zon onder is), null = niet beschikbaar.
 // Home Assistant bewaart alleen wijzigingen: de laatste waarde vóór het moment geldt nog.
+// opts.dir ('afname' of 'teruglevering') beperkt de zoektocht tot de richting van de uurpiek.
+// Ontbrekende zon wordt alleen 0 W volgens ehBalNightPv (zon onder én laatste geldige waarde onder 50 W).
 function ehBalPeakMoment(series, hourMs, opts) {
-  const o = Object.assign({ p1Sign: 'import_positive', praktijkConfigured: false, noiseW: EH_BAL_NOISE_W }, opts || {});
+  const o = Object.assign({ p1Sign: 'import_positive', praktijkConfigured: false, noiseW: EH_BAL_NOISE_W, dir: null }, opts || {});
+  const sign = o.p1Sign === 'export_positive' ? -1 : 1;
   const s = series || {};
   const sorted = k => (s[k] || []).slice().sort((a, b) => a.t - b.t);
   const at = (k, t) => { let v = null; for (const p of sorted(k)) { if (p.t > t) break; v = p.v; } return v; };
@@ -432,19 +437,25 @@ function ehBalPeakMoment(series, hourMs, opts) {
   for (let i = 0; i < p1.length; i++) {
     const p = p1[i], next = p1[i + 1];
     if (p.t >= hourMs + EH_BAL_HOUR_MS || (next && next.t <= hourMs) || ehBalNum(p.v) === null) continue;
+    if (o.dir && (p.v * sign < 0 ? 'teruglevering' : 'afname') !== o.dir) continue;
     if (!best || Math.abs(p.v) > Math.abs(best.v)) best = { t: Math.max(p.t, hourMs), v: p.v };
   }
   if (!best) return null;
-  const net = best.v * (o.p1Sign === 'export_positive' ? -1 : 1);
+  const net = best.v * sign;
   const alfen = at('alfen', best.t), praktijk = o.praktijkConfigured ? at('praktijk', best.t) : null;
   let pv = at('pv', best.t), pvEstimated = false;
-  if (pv === null && at('sun', best.t) === true) { pv = 0; pvEstimated = true; }
+  const sunDown = at('sun', best.t) === true;
+  if (pv === null) {
+    const last = sorted('pv').filter(p => p.t <= best.t && ehBalNum(p.v) !== null).pop();
+    const night = ehBalNightPv(null, { belowHorizon: sunDown, lastValidW: last ? last.v : null });
+    if (night.w !== null) { pv = night.w; pvEstimated = true; }
+  }
   let rest = null;
   if (alfen !== null && pv !== null && (!o.praktijkConfigured || praktijk !== null)) {
     const raw = net + pv - alfen - (praktijk || 0);
     if (raw >= -o.noiseW) rest = Math.max(0, raw);
   }
-  return { t: best.t, w: Math.abs(net), net, alfen, pv, pvEstimated, praktijk, rest };
+  return { t: best.t, w: Math.abs(net), net, alfen, pv, pvEstimated, sunDown, praktijk, praktijkConfigured: !!o.praktijkConfigured, rest };
 }
 
 // Classic-script global functions remain available to Energiehuis; CommonJS exports for isolated tests.
