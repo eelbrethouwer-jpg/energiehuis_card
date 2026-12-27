@@ -1,0 +1,1280 @@
+# Gemaakt door scripts/build-infrastructure-dashboard.cjs. Alleen weergave: geen knoppen, geen servicecalls.
+title: "Infrastructuur"
+views:
+  - title: "Server"
+    path: "server"
+    icon: "mdi:server"
+    type: "sections"
+    max_columns: 3
+    sections:
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Oordeel"
+            icon: "mdi:shield-check-outline"
+            heading_style: "title"
+          - type: "tile"
+            entity: "sensor.infrastructure_agent"
+            name: "Infrastructure Agent"
+            icon: "mdi:robot-outline"
+            grid_options:
+              columns: "full"
+            tap_action:
+              action: "more-info"
+          - type: "markdown"
+            text_only: true
+            grid_options:
+              columns: "full"
+            content: |-
+              {% set c=state_attr('sensor.infrastructure_agent','capacity') %}{% set woord={'yes':'✅ Ja','tight':'🟡 Krap','no':'⛔ Nee','unknown':'❔ Onbekend'} %}{% if c %}**Is er ruimte voor werk?**
+
+              | | |
+              |:--|:--|
+              | Cloudopdracht nu | {{ woord[c.now.cloud_build.verdict] }} |
+              | Codex-review nu | {{ woord[c.now.review.verdict] }} |
+              | Avondrun: bouwen | {{ woord[c.evening.cloud_build.verdict] }} |
+              | Avondrun: review | {{ woord[c.evening.review.verdict] }} |
+
+              {{ c.evening.review.reason }} {{ c.evening.note }} Stand van {{ as_timestamp(state_attr('sensor.infrastructure_agent','as_of'))|timestamp_custom('%H:%M') }} uur.{% else %}Nog geen gegevens van de agent.{% endif %}
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Server"
+            icon: "mdi:server"
+            heading_style: "title"
+          - type: "tile"
+            entity: "sensor.pve_node_pve_cpu_used"
+            name: "Processor"
+            icon: "mdi:cpu-64-bit"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_node_pve_memory_used_perc"
+            name: "Werkgeheugen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_node_pve_memory_free"
+            name: "Vrij geheugen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_node_pve_uptime"
+            name: "Aan sinds"
+            icon: "mdi:clock-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_storage_pve_local_disk_used_perc"
+            name: "Back-ups en ISO’s"
+            icon: "mdi:harddisk"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_storage_pve_local_lvm_disk_used_perc"
+            name: "VM-schijven"
+            icon: "mdi:harddisk"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "markdown"
+            text_only: true
+            grid_options:
+              columns: "full"
+            content: |-
+              {% set t=states.sensor|selectattr('entity_id','match','sensor.pve_(disk|node)_.*temperature')|selectattr('state','is_number')|list %}{% for x in t %}🌡️ {{ x.name }}: {{ x.state }} °C
+              {% else %}Geen temperatuursensor beschikbaar.{% endfor %}
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Virtuele machines"
+            icon: "mdi:monitor-multiple"
+            heading_style: "title"
+          - type: "glance"
+            title: "100 · Home Assistant"
+            columns: 4
+            show_icon: false
+            state_color: true
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "binary_sensor.pve_qemu_100_homeassistant_status"
+                name: "Status"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-100"
+              - entity: "sensor.pve_qemu_100_homeassistant_cpu_used"
+                name: "CPU"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-100"
+              - entity: "sensor.pve_qemu_100_homeassistant_memory_used_perc"
+                name: "RAM"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-100"
+              - entity: "sensor.pve_qemu_100_homeassistant_disk_used_perc"
+                name: "Schijf"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-100"
+          - type: "glance"
+            title: "101 · AI Development"
+            columns: 4
+            show_icon: false
+            state_color: true
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "binary_sensor.pve_qemu_101_ai_development_status"
+                name: "Status"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-101"
+              - entity: "sensor.pve_qemu_101_ai_development_cpu_used"
+                name: "CPU"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-101"
+              - entity: "sensor.pve_qemu_101_ai_development_memory_used_perc"
+                name: "RAM"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-101"
+              - entity: "sensor.pve_qemu_101_ai_development_disk_used_perc"
+                name: "Schijf"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-101"
+          - type: "glance"
+            title: "102 · Agent Runtime"
+            columns: 4
+            show_icon: false
+            state_color: true
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "binary_sensor.pve_qemu_102_agent_runtime_status"
+                name: "Status"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-102"
+              - entity: "sensor.pve_qemu_102_agent_runtime_cpu_used"
+                name: "CPU"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-102"
+              - entity: "sensor.pve_qemu_102_agent_runtime_memory_used_perc"
+                name: "RAM"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-102"
+              - entity: "sensor.pve_qemu_102_agent_runtime_disk_used_perc"
+                name: "Schijf"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-102"
+          - type: "glance"
+            title: "103 · App Hosting"
+            columns: 4
+            show_icon: false
+            state_color: true
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "binary_sensor.pve_qemu_103_app_hosting_status"
+                name: "Status"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-103"
+              - entity: "sensor.pve_qemu_103_app_hosting_cpu_used"
+                name: "CPU"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-103"
+              - entity: "sensor.pve_qemu_103_app_hosting_memory_used_perc"
+                name: "RAM"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-103"
+              - entity: "sensor.pve_qemu_103_app_hosting_disk_used_perc"
+                name: "Schijf"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-103"
+          - type: "glance"
+            title: "104 · Planner Recovery"
+            columns: 4
+            show_icon: false
+            state_color: true
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "binary_sensor.pve_qemu_104_planner_recovery_status"
+                name: "Status"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-104"
+              - entity: "sensor.pve_qemu_104_planner_recovery_cpu_used"
+                name: "CPU"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-104"
+              - entity: "sensor.pve_qemu_104_planner_recovery_memory_used_perc"
+                name: "RAM"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-104"
+              - entity: "sensor.pve_qemu_104_planner_recovery_disk_used_perc"
+                name: "Schijf"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-104"
+          - type: "glance"
+            title: "105 · AI Acceptance"
+            columns: 4
+            show_icon: false
+            state_color: true
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "binary_sensor.pve_qemu_105_ai_acceptance_status"
+                name: "Status"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-105"
+              - entity: "sensor.pve_qemu_105_ai_acceptance_cpu_used"
+                name: "CPU"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-105"
+              - entity: "sensor.pve_qemu_105_ai_acceptance_memory_used_perc"
+                name: "RAM"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-105"
+              - entity: "sensor.pve_qemu_105_ai_acceptance_disk_used_perc"
+                name: "Schijf"
+                tap_action:
+                  action: "navigate"
+                  navigation_path: "vm-105"
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Advies"
+            icon: "mdi:lightbulb-on-outline"
+            heading_style: "title"
+          - type: "markdown"
+            text_only: true
+            grid_options:
+              columns: "full"
+            content: |-
+              {% set a=state_attr('sensor.infrastructure_agent','advice') %}{% if a is none %}Nog geen gegevens van de agent.{% elif not a %}Geen adviezen.{% else %}{% for x in a %}{{ {'critical':'🔴','warning':'🟠','tip':'💡'}[x.severity] }} **{{ x.title }}**
+              {{ x.why }}
+              *Effect: {{ x.effect }}*
+
+              {% endfor %}Uitvoeren gebeurt alleen na jouw akkoord, met de hand.{% endif %}
+          - type: "heading"
+            heading: "Voorspeld"
+            icon: "mdi:crystal-ball"
+            heading_style: "title"
+          - type: "markdown"
+            text_only: true
+            grid_options:
+              columns: "full"
+            content: |-
+              {% set p=state_attr('sensor.infrastructure_agent','predictions') %}{% if p %}{% for x in p %}- {{ x.text }} *({{ x.based_on }})*
+              {% endfor %}{% else %}Nog te weinig historie (minstens 7 tot 14 dagen).{% endif %}
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Back-ups en storingen"
+            icon: "mdi:backup-restore"
+            heading_style: "title"
+          - type: "tile"
+            entity: "sensor.pve_node_pve_backup_last"
+            name: "Laatste back-up"
+            icon: "mdi:backup-restore"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "binary_sensor.pve_node_pve_backup_status"
+            name: "Resultaat"
+            icon: "mdi:check-decagram-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "binary_sensor.pve_node_pve_backup_running"
+            name: "Loopt nu"
+            icon: "mdi:progress-clock"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_node_pve_failed_tasks_count"
+            name: "Mislukt (24 uur)"
+            icon: "mdi:alert-circle-outline"
+            grid_options:
+              columns: 6
+          - type: "markdown"
+            text_only: true
+            grid_options:
+              columns: "full"
+            content: |-
+              {% set f=state_attr('sensor.pve_node_pve_failed_tasks_count','recent_failures') %}{% if f %}{% for x in f[:5] %}- {{ x.starttime[5:16] }} · {{ x.type }}: {{ x.status }}
+              {% endfor %}{% else %}Geen mislukte taken in de laatste 24 uur.{% endif %}
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Trends (30 dagen)"
+            icon: "mdi:chart-line"
+            heading_style: "title"
+          - type: "statistics-graph"
+            title: "Processor (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_node_pve_cpu_used"
+                name: "Processor"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+          - type: "statistics-graph"
+            title: "Werkgeheugen (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_node_pve_memory_used_perc"
+                name: "Geheugen"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+          - type: "statistics-graph"
+            title: "Opslag gebruikt (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+            entities:
+              - entity: "sensor.pve_storage_pve_local_disk_used_perc"
+                name: "Back-ups en ISO’s"
+              - entity: "sensor.pve_storage_pve_local_lvm_disk_used_perc"
+                name: "VM-schijven"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Stroomverbruik"
+            icon: "mdi:lightning-bolt"
+            heading_style: "title"
+          - type: "tile"
+            entity: "sensor.proxmox_stekker_vermogen"
+            name: "Gemeten: nu"
+            icon: "mdi:power-plug"
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.proxmox_stekker_vermogen"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.proxmox_stekker_vermogen"
+                state_not: "unknown"
+          - type: "tile"
+            entity: "sensor.proxmox_stekker_energie"
+            name: "Gemeten: meterstand"
+            icon: "mdi:counter"
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.proxmox_stekker_energie"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.proxmox_stekker_energie"
+                state_not: "unknown"
+          - type: "markdown"
+            text_only: true
+            grid_options:
+              columns: "full"
+            content: |-
+              {% set e=state_attr('sensor.infrastructure_agent','energy') %}{% macro geld(v) %}{{ '€ ' ~ ('%.2f'|format(v))|replace('.',',') if v is not none else 'kosten onbekend' }}{% endmacro %}{% if e %}**Gemeten:** {% if e.measured.available %}{{ e.measured.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.measured.month_eur) }}{% else %}nog geen meter{% endif %}
+
+              **Geschat:** {% if e.estimated.available %}{{ e.estimated.now_w|string|replace('.',',') }} W nu, {{ e.estimated.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.estimated.month_eur) }}{% else %}geen schatting ingesteld{% endif %}{% else %}Nog geen gegevens van de agent.{% endif %}
+  - title: "VM 100 · Home Assistant"
+    path: "vm-100"
+    icon: "mdi:home-assistant"
+    type: "sections"
+    max_columns: 2
+    subview: true
+    back_path: "server"
+    sections:
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "100 · Home Assistant"
+            icon: "mdi:home-assistant"
+            heading_style: "title"
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_100_homeassistant_status"
+            name: "Status"
+            icon: "mdi:home-assistant"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_100_homeassistant_uptime"
+            name: "Aan sinds"
+            icon: "mdi:clock-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_100_homeassistant_cpu_used"
+            name: "Processor"
+            icon: "mdi:cpu-64-bit"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_100_homeassistant_memory_used_perc"
+            name: "Geheugen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_100_homeassistant_disk_used_perc"
+            name: "Schijf"
+            icon: "mdi:harddisk"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_100_homeassistant_memory_total"
+            name: "Toegewezen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_100_netwerk_in"
+            name: "Ontvangen"
+            icon: "mdi:download-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_100_netwerk_uit"
+            name: "Verzonden"
+            icon: "mdi:upload-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_100_homeassistant_guest_agent"
+            name: "Gastagent"
+            icon: "mdi:handshake-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_100_homeassistant_ip_address"
+            name: "Adres"
+            icon: "mdi:ip-network-outline"
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.pve_qemu_100_homeassistant_ip_address"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.pve_qemu_100_homeassistant_ip_address"
+                state_not: "unknown"
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Laatste 24 uur"
+            icon: "mdi:chart-line"
+            heading_style: "title"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.pve_qemu_100_homeassistant_cpu_used"
+                name: "Processor"
+              - entity: "sensor.pve_qemu_100_homeassistant_memory_used_perc"
+                name: "Geheugen"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.vm_100_netwerk_in"
+                name: "Ontvangen"
+              - entity: "sensor.vm_100_netwerk_uit"
+                name: "Verzonden"
+          - type: "heading"
+            heading: "Laatste 30 dagen"
+            icon: "mdi:chart-timeline-variant"
+            heading_style: "title"
+          - type: "statistics-graph"
+            title: "Geheugen (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_100_homeassistant_memory_used_perc"
+                name: "Geheugen"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+          - type: "statistics-graph"
+            title: "Processor (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_100_homeassistant_cpu_used"
+                name: "Processor"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+  - title: "VM 101 · AI Development"
+    path: "vm-101"
+    icon: "mdi:code-braces"
+    type: "sections"
+    max_columns: 2
+    subview: true
+    back_path: "server"
+    sections:
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "101 · AI Development"
+            icon: "mdi:code-braces"
+            heading_style: "title"
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_101_ai_development_status"
+            name: "Status"
+            icon: "mdi:code-braces"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_101_ai_development_uptime"
+            name: "Aan sinds"
+            icon: "mdi:clock-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_101_ai_development_cpu_used"
+            name: "Processor"
+            icon: "mdi:cpu-64-bit"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_101_ai_development_memory_used_perc"
+            name: "Geheugen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_101_ai_development_disk_used_perc"
+            name: "Schijf"
+            icon: "mdi:harddisk"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_101_ai_development_memory_total"
+            name: "Toegewezen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_101_netwerk_in"
+            name: "Ontvangen"
+            icon: "mdi:download-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_101_netwerk_uit"
+            name: "Verzonden"
+            icon: "mdi:upload-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_101_ai_development_guest_agent"
+            name: "Gastagent"
+            icon: "mdi:handshake-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_101_ai_development_ip_address"
+            name: "Adres"
+            icon: "mdi:ip-network-outline"
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.pve_qemu_101_ai_development_ip_address"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.pve_qemu_101_ai_development_ip_address"
+                state_not: "unknown"
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Laatste 24 uur"
+            icon: "mdi:chart-line"
+            heading_style: "title"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.pve_qemu_101_ai_development_cpu_used"
+                name: "Processor"
+              - entity: "sensor.pve_qemu_101_ai_development_memory_used_perc"
+                name: "Geheugen"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.vm_101_netwerk_in"
+                name: "Ontvangen"
+              - entity: "sensor.vm_101_netwerk_uit"
+                name: "Verzonden"
+          - type: "heading"
+            heading: "Laatste 30 dagen"
+            icon: "mdi:chart-timeline-variant"
+            heading_style: "title"
+          - type: "statistics-graph"
+            title: "Geheugen (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_101_ai_development_memory_used_perc"
+                name: "Geheugen"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+          - type: "statistics-graph"
+            title: "Processor (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_101_ai_development_cpu_used"
+                name: "Processor"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+  - title: "VM 102 · Agent Runtime"
+    path: "vm-102"
+    icon: "mdi:robot-outline"
+    type: "sections"
+    max_columns: 2
+    subview: true
+    back_path: "server"
+    sections:
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "102 · Agent Runtime"
+            icon: "mdi:robot-outline"
+            heading_style: "title"
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_102_agent_runtime_status"
+            name: "Status"
+            icon: "mdi:robot-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_102_agent_runtime_uptime"
+            name: "Aan sinds"
+            icon: "mdi:clock-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_102_agent_runtime_cpu_used"
+            name: "Processor"
+            icon: "mdi:cpu-64-bit"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_102_agent_runtime_memory_used_perc"
+            name: "Geheugen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_102_agent_runtime_disk_used_perc"
+            name: "Schijf"
+            icon: "mdi:harddisk"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_102_agent_runtime_memory_total"
+            name: "Toegewezen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_102_netwerk_in"
+            name: "Ontvangen"
+            icon: "mdi:download-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_102_netwerk_uit"
+            name: "Verzonden"
+            icon: "mdi:upload-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_102_agent_runtime_guest_agent"
+            name: "Gastagent"
+            icon: "mdi:handshake-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_102_agent_runtime_ip_address"
+            name: "Adres"
+            icon: "mdi:ip-network-outline"
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.pve_qemu_102_agent_runtime_ip_address"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.pve_qemu_102_agent_runtime_ip_address"
+                state_not: "unknown"
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Laatste 24 uur"
+            icon: "mdi:chart-line"
+            heading_style: "title"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.pve_qemu_102_agent_runtime_cpu_used"
+                name: "Processor"
+              - entity: "sensor.pve_qemu_102_agent_runtime_memory_used_perc"
+                name: "Geheugen"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.vm_102_netwerk_in"
+                name: "Ontvangen"
+              - entity: "sensor.vm_102_netwerk_uit"
+                name: "Verzonden"
+          - type: "heading"
+            heading: "Laatste 30 dagen"
+            icon: "mdi:chart-timeline-variant"
+            heading_style: "title"
+          - type: "statistics-graph"
+            title: "Geheugen (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_102_agent_runtime_memory_used_perc"
+                name: "Geheugen"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+          - type: "statistics-graph"
+            title: "Processor (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_102_agent_runtime_cpu_used"
+                name: "Processor"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+  - title: "VM 103 · App Hosting"
+    path: "vm-103"
+    icon: "mdi:web"
+    type: "sections"
+    max_columns: 2
+    subview: true
+    back_path: "server"
+    sections:
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "103 · App Hosting"
+            icon: "mdi:web"
+            heading_style: "title"
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_103_app_hosting_status"
+            name: "Status"
+            icon: "mdi:web"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_103_app_hosting_uptime"
+            name: "Aan sinds"
+            icon: "mdi:clock-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_103_app_hosting_cpu_used"
+            name: "Processor"
+            icon: "mdi:cpu-64-bit"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_103_app_hosting_memory_used_perc"
+            name: "Geheugen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_103_app_hosting_disk_used_perc"
+            name: "Schijf"
+            icon: "mdi:harddisk"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_103_app_hosting_memory_total"
+            name: "Toegewezen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_103_netwerk_in"
+            name: "Ontvangen"
+            icon: "mdi:download-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_103_netwerk_uit"
+            name: "Verzonden"
+            icon: "mdi:upload-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_103_app_hosting_guest_agent"
+            name: "Gastagent"
+            icon: "mdi:handshake-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_103_app_hosting_ip_address"
+            name: "Adres"
+            icon: "mdi:ip-network-outline"
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.pve_qemu_103_app_hosting_ip_address"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.pve_qemu_103_app_hosting_ip_address"
+                state_not: "unknown"
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Laatste 24 uur"
+            icon: "mdi:chart-line"
+            heading_style: "title"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.pve_qemu_103_app_hosting_cpu_used"
+                name: "Processor"
+              - entity: "sensor.pve_qemu_103_app_hosting_memory_used_perc"
+                name: "Geheugen"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.vm_103_netwerk_in"
+                name: "Ontvangen"
+              - entity: "sensor.vm_103_netwerk_uit"
+                name: "Verzonden"
+          - type: "heading"
+            heading: "Laatste 30 dagen"
+            icon: "mdi:chart-timeline-variant"
+            heading_style: "title"
+          - type: "statistics-graph"
+            title: "Geheugen (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_103_app_hosting_memory_used_perc"
+                name: "Geheugen"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+          - type: "statistics-graph"
+            title: "Processor (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_103_app_hosting_cpu_used"
+                name: "Processor"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+  - title: "VM 104 · Planner Recovery"
+    path: "vm-104"
+    icon: "mdi:backup-restore"
+    type: "sections"
+    max_columns: 2
+    subview: true
+    back_path: "server"
+    sections:
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "104 · Planner Recovery"
+            icon: "mdi:backup-restore"
+            heading_style: "title"
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_104_planner_recovery_status"
+            name: "Status"
+            icon: "mdi:backup-restore"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_104_planner_recovery_uptime"
+            name: "Aan sinds"
+            icon: "mdi:clock-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_104_planner_recovery_cpu_used"
+            name: "Processor"
+            icon: "mdi:cpu-64-bit"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_104_planner_recovery_memory_used_perc"
+            name: "Geheugen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_104_planner_recovery_disk_used_perc"
+            name: "Schijf"
+            icon: "mdi:harddisk"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_104_planner_recovery_memory_total"
+            name: "Toegewezen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_104_netwerk_in"
+            name: "Ontvangen"
+            icon: "mdi:download-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_104_netwerk_uit"
+            name: "Verzonden"
+            icon: "mdi:upload-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_104_planner_recovery_guest_agent"
+            name: "Gastagent"
+            icon: "mdi:handshake-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_104_planner_recovery_ip_address"
+            name: "Adres"
+            icon: "mdi:ip-network-outline"
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.pve_qemu_104_planner_recovery_ip_address"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.pve_qemu_104_planner_recovery_ip_address"
+                state_not: "unknown"
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Laatste 24 uur"
+            icon: "mdi:chart-line"
+            heading_style: "title"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.pve_qemu_104_planner_recovery_cpu_used"
+                name: "Processor"
+              - entity: "sensor.pve_qemu_104_planner_recovery_memory_used_perc"
+                name: "Geheugen"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.vm_104_netwerk_in"
+                name: "Ontvangen"
+              - entity: "sensor.vm_104_netwerk_uit"
+                name: "Verzonden"
+          - type: "heading"
+            heading: "Laatste 30 dagen"
+            icon: "mdi:chart-timeline-variant"
+            heading_style: "title"
+          - type: "statistics-graph"
+            title: "Geheugen (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_104_planner_recovery_memory_used_perc"
+                name: "Geheugen"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+          - type: "statistics-graph"
+            title: "Processor (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_104_planner_recovery_cpu_used"
+                name: "Processor"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+  - title: "VM 105 · AI Acceptance"
+    path: "vm-105"
+    icon: "mdi:test-tube"
+    type: "sections"
+    max_columns: 2
+    subview: true
+    back_path: "server"
+    sections:
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "105 · AI Acceptance"
+            icon: "mdi:test-tube"
+            heading_style: "title"
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_105_ai_acceptance_status"
+            name: "Status"
+            icon: "mdi:test-tube"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_105_ai_acceptance_uptime"
+            name: "Aan sinds"
+            icon: "mdi:clock-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_105_ai_acceptance_cpu_used"
+            name: "Processor"
+            icon: "mdi:cpu-64-bit"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_105_ai_acceptance_memory_used_perc"
+            name: "Geheugen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_105_ai_acceptance_disk_used_perc"
+            name: "Schijf"
+            icon: "mdi:harddisk"
+            grid_options:
+              columns: 6
+            features:
+              - type: "bar-gauge"
+          - type: "tile"
+            entity: "sensor.pve_qemu_105_ai_acceptance_memory_total"
+            name: "Toegewezen"
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_105_netwerk_in"
+            name: "Ontvangen"
+            icon: "mdi:download-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.vm_105_netwerk_uit"
+            name: "Verzonden"
+            icon: "mdi:upload-network-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "binary_sensor.pve_qemu_105_ai_acceptance_guest_agent"
+            name: "Gastagent"
+            icon: "mdi:handshake-outline"
+            grid_options:
+              columns: 6
+          - type: "tile"
+            entity: "sensor.pve_qemu_105_ai_acceptance_ip_address"
+            name: "Adres"
+            icon: "mdi:ip-network-outline"
+            grid_options:
+              columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.pve_qemu_105_ai_acceptance_ip_address"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.pve_qemu_105_ai_acceptance_ip_address"
+                state_not: "unknown"
+      - type: "grid"
+        cards:
+          - type: "heading"
+            heading: "Laatste 24 uur"
+            icon: "mdi:chart-line"
+            heading_style: "title"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.pve_qemu_105_ai_acceptance_cpu_used"
+                name: "Processor"
+              - entity: "sensor.pve_qemu_105_ai_acceptance_memory_used_perc"
+                name: "Geheugen"
+          - type: "history-graph"
+            hours_to_show: 24
+            grid_options:
+              columns: "full"
+            entities:
+              - entity: "sensor.vm_105_netwerk_in"
+                name: "Ontvangen"
+              - entity: "sensor.vm_105_netwerk_uit"
+                name: "Verzonden"
+          - type: "heading"
+            heading: "Laatste 30 dagen"
+            icon: "mdi:chart-timeline-variant"
+            heading_style: "title"
+          - type: "statistics-graph"
+            title: "Geheugen (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_105_ai_acceptance_memory_used_perc"
+                name: "Geheugen"
+            hide_legend: false
+            grid_options:
+              columns: "full"
+          - type: "statistics-graph"
+            title: "Processor (%)"
+            chart_type: "line"
+            period: "day"
+            days_to_show: 30
+            stat_types:
+              - "mean"
+              - "max"
+            entities:
+              - entity: "sensor.pve_qemu_105_ai_acceptance_cpu_used"
+                name: "Processor"
+            hide_legend: false
+            grid_options:
+              columns: "full"

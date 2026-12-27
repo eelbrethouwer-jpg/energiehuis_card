@@ -1,0 +1,1717 @@
+{
+"now": "2026-12-27T19:33:09Z",
+"states": [
+{
+"entity_id": "binary_sensor.pve_disk_pve_samsung_ssd_870_health",
+"state": "off",
+"attributes": {
+"health": "PASSED",
+"device_class": "problem",
+"friendly_name": "Disk pve: SAMSUNG SSD 870 Health"
+},
+"last_reported": "2026-12-27T19:33:06.181522+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_node_pve_backup_running",
+"state": "off",
+"attributes": {
+"running_since": null,
+"running_guests": null,
+"device_class": "running",
+"icon": "mdi:backup-restore",
+"friendly_name": "Node pve Backup running"
+},
+"last_reported": "2026-12-27T19:33:05.384963+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_node_pve_backup_status",
+"state": "off",
+"attributes": {
+"status": "OK",
+"guests": "100,101",
+"user": "root@pam",
+"device_class": "problem",
+"icon": "mdi:backup-restore",
+"friendly_name": "Node pve Backup status"
+},
+"last_reported": "2026-12-27T19:33:05.384915+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_node_pve_status",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "Node pve Status"
+},
+"last_reported": "2026-12-27T19:33:06.989413+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_100_homeassistant_guest_agent",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU homeassistant (100) Guest agent"
+},
+"last_reported": "2026-12-27T19:33:08.588762+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_100_homeassistant_health",
+"state": "off",
+"attributes": {
+"device_class": "problem",
+"friendly_name": "QEMU homeassistant (100) Health"
+},
+"last_reported": "2026-12-27T19:33:08.588738+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_100_homeassistant_locked",
+"state": "off",
+"attributes": {
+"friendly_name": "QEMU homeassistant (100) Locked"
+},
+"last_reported": "2026-12-27T19:33:08.588752+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_100_homeassistant_status",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU homeassistant (100) Status"
+},
+"last_reported": "2026-12-27T19:33:08.588694+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_101_ai_development_guest_agent",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU ai-development (101) Guest agent"
+},
+"last_reported": "2026-12-27T19:33:09.395382+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_101_ai_development_health",
+"state": "off",
+"attributes": {
+"device_class": "problem",
+"friendly_name": "QEMU ai-development (101) Health"
+},
+"last_reported": "2026-12-27T19:33:09.395339+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_101_ai_development_locked",
+"state": "off",
+"attributes": {
+"friendly_name": "QEMU ai-development (101) Locked"
+},
+"last_reported": "2026-12-27T19:33:09.395352+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_101_ai_development_status",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU ai-development (101) Status"
+},
+"last_reported": "2026-12-27T19:33:09.395255+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_102_agent_runtime_guest_agent",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU agent-runtime (102) Guest agent"
+},
+"last_reported": "2026-12-27T19:33:02.613000+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_102_agent_runtime_health",
+"state": "off",
+"attributes": {
+"device_class": "problem",
+"friendly_name": "QEMU agent-runtime (102) Health"
+},
+"last_reported": "2026-12-27T19:33:02.604463+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_102_agent_runtime_locked",
+"state": "off",
+"attributes": {
+"friendly_name": "QEMU agent-runtime (102) Locked"
+},
+"last_reported": "2026-12-27T19:33:02.609099+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_102_agent_runtime_status",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU agent-runtime (102) Status"
+},
+"last_reported": "2026-12-27T19:33:02.600879+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_103_app_hosting_guest_agent",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU app-hosting (103) Guest agent"
+},
+"last_reported": "2026-12-27T19:33:02.626045+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_103_app_hosting_health",
+"state": "off",
+"attributes": {
+"device_class": "problem",
+"friendly_name": "QEMU app-hosting (103) Health"
+},
+"last_reported": "2026-12-27T19:33:02.619482+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_103_app_hosting_locked",
+"state": "off",
+"attributes": {
+"friendly_name": "QEMU app-hosting (103) Locked"
+},
+"last_reported": "2026-12-27T19:33:02.623150+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_103_app_hosting_status",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU app-hosting (103) Status"
+},
+"last_reported": "2026-12-27T19:33:02.616335+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_104_planner_recovery_guest_agent",
+"state": "off",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU planner-recovery (104) Guest agent"
+},
+"last_reported": "2026-12-27T19:33:02.638185+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_104_planner_recovery_health",
+"state": "on",
+"attributes": {
+"device_class": "problem",
+"friendly_name": "QEMU planner-recovery (104) Health"
+},
+"last_reported": "2026-12-27T19:33:02.632252+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_104_planner_recovery_locked",
+"state": "off",
+"attributes": {
+"friendly_name": "QEMU planner-recovery (104) Locked"
+},
+"last_reported": "2026-12-27T19:33:02.635316+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_104_planner_recovery_status",
+"state": "off",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU planner-recovery (104) Status"
+},
+"last_reported": "2026-12-27T19:33:02.629328+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_105_ai_acceptance_guest_agent",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU ai-acceptance (105) Guest agent"
+},
+"last_reported": "2026-12-27T19:33:02.650869+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_105_ai_acceptance_health",
+"state": "off",
+"attributes": {
+"device_class": "problem",
+"friendly_name": "QEMU ai-acceptance (105) Health"
+},
+"last_reported": "2026-12-27T19:33:02.644811+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_105_ai_acceptance_locked",
+"state": "off",
+"attributes": {
+"friendly_name": "QEMU ai-acceptance (105) Locked"
+},
+"last_reported": "2026-12-27T19:33:02.648020+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_qemu_105_ai_acceptance_status",
+"state": "on",
+"attributes": {
+"device_class": "running",
+"friendly_name": "QEMU ai-acceptance (105) Status"
+},
+"last_reported": "2026-12-27T19:33:02.641817+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_storage_pve_local_lvm_storage_active",
+"state": "on",
+"attributes": {
+"icon": "mdi:database-check-outline",
+"friendly_name": "Storage pve/local-lvm Storage active"
+},
+"last_reported": "2026-12-27T19:33:02.663902+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_storage_pve_local_lvm_storage_enabled",
+"state": "on",
+"attributes": {
+"icon": "mdi:database-cog-outline",
+"friendly_name": "Storage pve/local-lvm Storage enabled"
+},
+"last_reported": "2026-12-27T19:33:02.667081+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_storage_pve_local_lvm_storage_shared",
+"state": "off",
+"attributes": {
+"icon": "mdi:database-sync-outline",
+"friendly_name": "Storage pve/local-lvm Storage shared"
+},
+"last_reported": "2026-12-27T19:33:02.669796+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_storage_pve_local_storage_active",
+"state": "on",
+"attributes": {
+"icon": "mdi:database-check-outline",
+"friendly_name": "Storage pve/local Storage active"
+},
+"last_reported": "2026-12-27T19:33:02.655068+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_storage_pve_local_storage_enabled",
+"state": "on",
+"attributes": {
+"icon": "mdi:database-cog-outline",
+"friendly_name": "Storage pve/local Storage enabled"
+},
+"last_reported": "2026-12-27T19:33:02.657954+00:00"
+},
+{
+"entity_id": "binary_sensor.pve_storage_pve_local_storage_shared",
+"state": "off",
+"attributes": {
+"icon": "mdi:database-sync-outline",
+"friendly_name": "Storage pve/local Storage shared"
+},
+"last_reported": "2026-12-27T19:33:02.661150+00:00"
+},
+{
+"entity_id": "sensor.pve_cluster_cluster_cpu_used",
+"state": "12.0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "Proxmox Cluster CPU used"
+},
+"last_reported": "2026-12-27T19:33:07.781636+00:00"
+},
+{
+"entity_id": "sensor.pve_cluster_cluster_lxc_running",
+"state": "0",
+"attributes": {
+"state_class": "measurement",
+"lxc_total": 0,
+"icon": "mdi:server",
+"friendly_name": "Proxmox Cluster Containers running"
+},
+"last_reported": "2026-12-27T19:33:07.781553+00:00"
+},
+{
+"entity_id": "sensor.pve_cluster_cluster_memory_used_perc",
+"state": "80.3",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "Proxmox Cluster Memory used percentage"
+},
+"last_reported": "2026-12-27T19:33:07.781670+00:00"
+},
+{
+"entity_id": "sensor.pve_cluster_cluster_nodes_online",
+"state": "1",
+"attributes": {
+"state_class": "measurement",
+"nodes_total": 1,
+"nodes_offline": [],
+"icon": "mdi:server-network",
+"friendly_name": "Proxmox Cluster Nodes online"
+},
+"last_reported": "2026-12-27T19:33:07.781458+00:00"
+},
+{
+"entity_id": "sensor.pve_cluster_cluster_qemu_running",
+"state": "5",
+"attributes": {
+"state_class": "measurement",
+"qemu_total": 6,
+"icon": "mdi:server",
+"friendly_name": "Proxmox Cluster Virtual machines running"
+},
+"last_reported": "2026-12-27T19:33:07.781524+00:00"
+},
+{
+"entity_id": "sensor.pve_disk_pve_samsung_ssd_870_disk_size",
+"state": "500.11",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:harddisk",
+"friendly_name": "Disk pve: SAMSUNG SSD 870 Size"
+},
+"last_reported": "2026-12-27T19:33:06.181701+00:00"
+},
+{
+"entity_id": "sensor.pve_disk_pve_samsung_ssd_870_disk_wearout",
+"state": "2",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:clipboard-pulse-outline",
+"friendly_name": "Disk pve: SAMSUNG SSD 870 Wearout"
+},
+"last_reported": "2026-12-27T19:33:06.181788+00:00"
+},
+{
+"entity_id": "sensor.pve_disk_pve_samsung_ssd_870_node",
+"state": "pve",
+"attributes": {
+"icon": "mdi:server",
+"friendly_name": "Disk pve: SAMSUNG SSD 870 Node"
+},
+"last_reported": "2026-12-27T19:33:06.181626+00:00"
+},
+{
+"entity_id": "sensor.pve_disk_pve_samsung_ssd_870_power_cycles",
+"state": "321",
+"attributes": {
+"state_class": "total_increasing",
+"icon": "mdi:reload",
+"friendly_name": "Disk pve: SAMSUNG SSD 870 Power cycles"
+},
+"last_reported": "2026-12-27T19:33:06.181756+00:00"
+},
+{
+"entity_id": "sensor.pve_disk_pve_samsung_ssd_870_power_hours",
+"state": "12345",
+"attributes": {
+"state_class": "total_increasing",
+"unit_of_measurement": "h",
+"icon": "mdi:power-settings",
+"friendly_name": "Disk pve: SAMSUNG SSD 870 Power-on hours"
+},
+"last_reported": "2026-12-27T19:33:06.181772+00:00"
+},
+{
+"entity_id": "sensor.pve_disk_pve_samsung_ssd_870_temperature",
+"state": "34",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "°C",
+"device_class": "temperature",
+"icon": "mdi:harddisk",
+"friendly_name": "Disk pve: SAMSUNG SSD 870 Temperature"
+},
+"last_reported": "2026-12-27T19:33:06.181735+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_backup_last",
+"state": "2026-12-26T23:48:05+00:00",
+"attributes": {
+"status": "OK",
+"guests": "100,101",
+"user": "root@pam",
+"device_class": "timestamp",
+"icon": "mdi:backup-restore",
+"friendly_name": "Node pve Last backup"
+},
+"last_reported": "2026-12-27T19:33:05.385031+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_cpu_used",
+"state": "12.0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "Node pve CPU used"
+},
+"last_reported": "2026-12-27T19:33:06.989488+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_disk_used_perc",
+"state": "22.3",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "Node pve Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:06.989516+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_failed_tasks_count",
+"state": "1",
+"attributes": {
+"state_class": "measurement",
+"recent_failures": [
+{
+"type": "vzdump",
+"starttime": "2026-12-27 19:33:02",
+"endtime": "2026-12-27 19:33:11",
+"status": "job errors"
+}
+],
+"last_failure_time": "2026-12-27 19:33:11",
+"icon": "mdi:alert-circle",
+"friendly_name": "Node pve Failed tasks"
+},
+"last_reported": "2026-12-27T19:33:03.348933+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_io_wait",
+"state": "0.4",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:timer-sand",
+"friendly_name": "Node pve IO delay"
+},
+"last_reported": "2026-12-27T19:33:06.989776+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_load_1m",
+"state": "0.1",
+"attributes": {
+"state_class": "measurement",
+"icon": "mdi:gauge",
+"friendly_name": "Node pve Load average 1 min"
+},
+"last_reported": "2026-12-27T19:33:06.989803+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_lxc_on",
+"state": "0",
+"attributes": {
+"state_class": "measurement",
+"lxc_on_list": [],
+"icon": "mdi:server",
+"friendly_name": "Node pve Containers running"
+},
+"last_reported": "2026-12-27T19:33:06.989761+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_memory_free",
+"state": "2.35",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "Node pve Memory free"
+},
+"last_reported": "2026-12-27T19:33:06.989548+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_memory_used",
+"state": "9.6",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "Node pve Memory used"
+},
+"last_reported": "2026-12-27T19:33:06.989574+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_memory_used_perc",
+"state": "80.34",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "Node pve Memory used percentage"
+},
+"last_reported": "2026-12-27T19:33:06.989644+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_node_status",
+"state": "online",
+"attributes": {
+"options": [
+"online",
+"offline",
+"unknown"
+],
+"device_class": "enum",
+"icon": "mdi:server",
+"friendly_name": "Node pve Status"
+},
+"last_reported": "2026-12-27T19:33:06.989726+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_qemu_on",
+"state": "5",
+"attributes": {
+"state_class": "measurement",
+"qemu_on_list": [
+"homeassistant (100)",
+"ai-development (101)",
+"agent-runtime (102)",
+"app-hosting (103)",
+"ai-acceptance (105)"
+],
+"icon": "mdi:server",
+"friendly_name": "Node pve Virtual machines running"
+},
+"last_reported": "2026-12-27T19:33:06.989746+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_swap_used_perc",
+"state": "5.59",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "Node pve Swap used percentage"
+},
+"last_reported": "2026-12-27T19:33:06.989667+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_uptime",
+"state": "2026-12-22T19:18:28+00:00",
+"attributes": {
+"device_class": "timestamp",
+"icon": "mdi:database-clock-outline",
+"friendly_name": "Node pve Last boot"
+},
+"last_reported": "2026-12-27T19:33:06.989706+00:00"
+},
+{
+"entity_id": "sensor.pve_node_pve_version",
+"state": "9.0.6",
+"attributes": {
+"icon": "mdi:information-outline",
+"friendly_name": "Node pve Version"
+},
+"last_reported": "2026-12-27T19:33:06.989790+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_cpu_of_host",
+"state": "2.86",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU homeassistant (100) CPU used of host"
+},
+"last_reported": "2026-12-27T19:33:08.588945+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_cpu_used",
+"state": "5.7",
+"attributes": {
+"state_class": "measurement",
+"cpus": 2,
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU homeassistant (100) CPU used"
+},
+"last_reported": "2026-12-27T19:33:08.588867+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_disk_used_perc",
+"state": "43.8",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "QEMU homeassistant (100) Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:08.588994+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_ip_address",
+"state": "192.0.2.100",
+"attributes": {
+"ip_addresses": [
+"192.0.2.100"
+],
+"interfaces": {
+"ens18": [
+"192.0.2.100"
+]
+},
+"icon": "mdi:ip-network",
+"friendly_name": "QEMU homeassistant (100) IP address"
+},
+"last_reported": "2026-12-27T19:33:08.588970+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_memory_free",
+"state": "0.45",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU homeassistant (100) Memory free"
+},
+"last_reported": "2026-12-27T19:33:08.589030+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_memory_total",
+"state": "2.15",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU homeassistant (100) Memory total"
+},
+"last_reported": "2026-12-27T19:33:08.589054+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_memory_used",
+"state": "1.7",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU homeassistant (100) Memory used"
+},
+"last_reported": "2026-12-27T19:33:08.589072+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_memory_used_perc",
+"state": "79.11",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "QEMU homeassistant (100) Memory used percentage"
+},
+"last_reported": "2026-12-27T19:33:08.589093+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_network_in",
+"state": "90068.97",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:download-network-outline",
+"friendly_name": "QEMU homeassistant (100) Network in"
+},
+"last_reported": "2026-12-27T19:33:08.589116+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_network_out",
+"state": "31171.75",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:upload-network-outline",
+"friendly_name": "QEMU homeassistant (100) Network out"
+},
+"last_reported": "2026-12-27T19:33:08.589168+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_node",
+"state": "pve",
+"attributes": {
+"icon": "mdi:server",
+"friendly_name": "QEMU homeassistant (100) Node"
+},
+"last_reported": "2026-12-27T19:33:08.588801+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_status_raw",
+"state": "running",
+"attributes": {
+"options": [
+"running",
+"stopped",
+"suspended",
+"paused",
+"prelaunch",
+"shutdown",
+"internal-error",
+"io-error",
+"guest-panicked",
+"watchdog",
+"inmigrate",
+"postmigrate",
+"finish-migrate",
+"restore-vm",
+"save-vm",
+"debug",
+"colo"
+],
+"device_class": "enum",
+"icon": "mdi:server",
+"friendly_name": "QEMU homeassistant (100) Status"
+},
+"last_reported": "2026-12-27T19:33:08.588824+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_100_homeassistant_uptime",
+"state": "2026-12-22T19:18:28+00:00",
+"attributes": {
+"device_class": "timestamp",
+"icon": "mdi:database-clock-outline",
+"friendly_name": "QEMU homeassistant (100) Last boot"
+},
+"last_reported": "2026-12-27T19:33:08.589214+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_cpu_of_host",
+"state": "1.98",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU ai-development (101) CPU used of host"
+},
+"last_reported": "2026-12-27T19:33:09.395674+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_cpu_used",
+"state": "4.0",
+"attributes": {
+"state_class": "measurement",
+"cpus": 2,
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU ai-development (101) CPU used"
+},
+"last_reported": "2026-12-27T19:33:09.395629+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_disk_used_perc",
+"state": "62.0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "QEMU ai-development (101) Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:09.395785+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_ip_address",
+"state": "192.0.2.101",
+"attributes": {
+"ip_addresses": [
+"192.0.2.101"
+],
+"interfaces": {
+"ens18": [
+"192.0.2.101"
+]
+},
+"icon": "mdi:ip-network",
+"friendly_name": "QEMU ai-development (101) IP address"
+},
+"last_reported": "2026-12-27T19:33:09.395759+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_memory_free",
+"state": "2.33",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU ai-development (101) Memory free"
+},
+"last_reported": "2026-12-27T19:33:09.395878+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_memory_total",
+"state": "4.29",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU ai-development (101) Memory total"
+},
+"last_reported": "2026-12-27T19:33:09.395915+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_memory_used",
+"state": "1.97",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU ai-development (101) Memory used"
+},
+"last_reported": "2026-12-27T19:33:09.395936+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_memory_used_perc",
+"state": "45.86",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "QEMU ai-development (101) Memory used percentage"
+},
+"last_reported": "2026-12-27T19:33:09.395977+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_network_in",
+"state": "90068.97",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:download-network-outline",
+"friendly_name": "QEMU ai-development (101) Network in"
+},
+"last_reported": "2026-12-27T19:33:09.396006+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_network_out",
+"state": "31171.75",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:upload-network-outline",
+"friendly_name": "QEMU ai-development (101) Network out"
+},
+"last_reported": "2026-12-27T19:33:09.396086+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_node",
+"state": "pve",
+"attributes": {
+"icon": "mdi:server",
+"friendly_name": "QEMU ai-development (101) Node"
+},
+"last_reported": "2026-12-27T19:33:09.395491+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_status_raw",
+"state": "running",
+"attributes": {
+"options": [
+"running",
+"stopped",
+"suspended",
+"paused",
+"prelaunch",
+"shutdown",
+"internal-error",
+"io-error",
+"guest-panicked",
+"watchdog",
+"inmigrate",
+"postmigrate",
+"finish-migrate",
+"restore-vm",
+"save-vm",
+"debug",
+"colo"
+],
+"device_class": "enum",
+"icon": "mdi:server",
+"friendly_name": "QEMU ai-development (101) Status"
+},
+"last_reported": "2026-12-27T19:33:09.395528+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_101_ai_development_uptime",
+"state": "2026-12-22T19:18:28+00:00",
+"attributes": {
+"device_class": "timestamp",
+"icon": "mdi:database-clock-outline",
+"friendly_name": "QEMU ai-development (101) Last boot"
+},
+"last_reported": "2026-12-27T19:33:09.396131+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_cpu_of_host",
+"state": "0.49",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU agent-runtime (102) CPU used of host"
+},
+"last_reported": "2026-12-27T19:33:02.995047+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_cpu_used",
+"state": "1.0",
+"attributes": {
+"state_class": "measurement",
+"cpus": 2,
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU agent-runtime (102) CPU used"
+},
+"last_reported": "2026-12-27T19:33:02.992100+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_disk_used_perc",
+"state": "37.5",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "QEMU agent-runtime (102) Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.036166+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_ip_address",
+"state": "192.0.2.102",
+"attributes": {
+"ip_addresses": [
+"192.0.2.102"
+],
+"interfaces": {
+"ens18": [
+"192.0.2.102"
+]
+},
+"icon": "mdi:ip-network",
+"friendly_name": "QEMU agent-runtime (102) IP address"
+},
+"last_reported": "2026-12-27T19:33:03.001421+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_memory_free",
+"state": "0.64",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU agent-runtime (102) Memory free"
+},
+"last_reported": "2026-12-27T19:33:03.039800+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_memory_total",
+"state": "1.07",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU agent-runtime (102) Memory total"
+},
+"last_reported": "2026-12-27T19:33:03.047334+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_memory_used",
+"state": "0.43",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU agent-runtime (102) Memory used"
+},
+"last_reported": "2026-12-27T19:33:03.050371+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_memory_used_perc",
+"state": "40.38",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "QEMU agent-runtime (102) Memory used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.054103+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_network_in",
+"state": "90068.97",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:download-network-outline",
+"friendly_name": "QEMU agent-runtime (102) Network in"
+},
+"last_reported": "2026-12-27T19:33:03.057845+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_network_out",
+"state": "31171.75",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:upload-network-outline",
+"friendly_name": "QEMU agent-runtime (102) Network out"
+},
+"last_reported": "2026-12-27T19:33:03.061775+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_node",
+"state": "pve",
+"attributes": {
+"icon": "mdi:server",
+"friendly_name": "QEMU agent-runtime (102) Node"
+},
+"last_reported": "2026-12-27T19:33:02.983135+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_status_raw",
+"state": "running",
+"attributes": {
+"options": [
+"running",
+"stopped",
+"suspended",
+"paused",
+"prelaunch",
+"shutdown",
+"internal-error",
+"io-error",
+"guest-panicked",
+"watchdog",
+"inmigrate",
+"postmigrate",
+"finish-migrate",
+"restore-vm",
+"save-vm",
+"debug",
+"colo"
+],
+"device_class": "enum",
+"icon": "mdi:server",
+"friendly_name": "QEMU agent-runtime (102) Status"
+},
+"last_reported": "2026-12-27T19:33:02.985951+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_102_agent_runtime_uptime",
+"state": "2026-12-22T19:18:29+00:00",
+"attributes": {
+"device_class": "timestamp",
+"icon": "mdi:database-clock-outline",
+"friendly_name": "QEMU agent-runtime (102) Last boot"
+},
+"last_reported": "2026-12-27T19:33:03.065014+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_cpu_of_host",
+"state": "1.01",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU app-hosting (103) CPU used of host"
+},
+"last_reported": "2026-12-27T19:33:03.081048+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_cpu_used",
+"state": "2.0",
+"attributes": {
+"state_class": "measurement",
+"cpus": 2,
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU app-hosting (103) CPU used"
+},
+"last_reported": "2026-12-27T19:33:03.078138+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_disk_used_perc",
+"state": "45.0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "QEMU app-hosting (103) Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.118374+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_ip_address",
+"state": "192.0.2.103",
+"attributes": {
+"ip_addresses": [
+"192.0.2.103"
+],
+"interfaces": {
+"ens18": [
+"192.0.2.103"
+]
+},
+"icon": "mdi:ip-network",
+"friendly_name": "QEMU app-hosting (103) IP address"
+},
+"last_reported": "2026-12-27T19:33:03.087310+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_memory_free",
+"state": "0.43",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU app-hosting (103) Memory free"
+},
+"last_reported": "2026-12-27T19:33:03.121382+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_memory_total",
+"state": "1.07",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU app-hosting (103) Memory total"
+},
+"last_reported": "2026-12-27T19:33:03.127809+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_memory_used",
+"state": "0.65",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU app-hosting (103) Memory used"
+},
+"last_reported": "2026-12-27T19:33:03.130758+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_memory_used_perc",
+"state": "60.12",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "QEMU app-hosting (103) Memory used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.134154+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_network_in",
+"state": "90068.97",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:download-network-outline",
+"friendly_name": "QEMU app-hosting (103) Network in"
+},
+"last_reported": "2026-12-27T19:33:03.137450+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_network_out",
+"state": "31171.75",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:upload-network-outline",
+"friendly_name": "QEMU app-hosting (103) Network out"
+},
+"last_reported": "2026-12-27T19:33:03.141257+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_node",
+"state": "pve",
+"attributes": {
+"icon": "mdi:server",
+"friendly_name": "QEMU app-hosting (103) Node"
+},
+"last_reported": "2026-12-27T19:33:03.068505+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_status_raw",
+"state": "running",
+"attributes": {
+"options": [
+"running",
+"stopped",
+"suspended",
+"paused",
+"prelaunch",
+"shutdown",
+"internal-error",
+"io-error",
+"guest-panicked",
+"watchdog",
+"inmigrate",
+"postmigrate",
+"finish-migrate",
+"restore-vm",
+"save-vm",
+"debug",
+"colo"
+],
+"device_class": "enum",
+"icon": "mdi:server",
+"friendly_name": "QEMU app-hosting (103) Status"
+},
+"last_reported": "2026-12-27T19:33:03.071833+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_103_app_hosting_uptime",
+"state": "2026-12-22T19:18:29+00:00",
+"attributes": {
+"device_class": "timestamp",
+"icon": "mdi:database-clock-outline",
+"friendly_name": "QEMU app-hosting (103) Last boot"
+},
+"last_reported": "2026-12-27T19:33:03.144521+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_cpu_of_host",
+"state": "0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU planner-recovery (104) CPU used of host"
+},
+"last_reported": "2026-12-27T19:33:03.161283+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_cpu_used",
+"state": "0",
+"attributes": {
+"state_class": "measurement",
+"cpus": 2,
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU planner-recovery (104) CPU used"
+},
+"last_reported": "2026-12-27T19:33:03.158352+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_disk_used_perc",
+"state": "unknown",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "QEMU planner-recovery (104) Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.196329+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_memory_free",
+"state": "1.07",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU planner-recovery (104) Memory free"
+},
+"last_reported": "2026-12-27T19:33:03.199356+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_memory_total",
+"state": "1.07",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU planner-recovery (104) Memory total"
+},
+"last_reported": "2026-12-27T19:33:03.205729+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_memory_used",
+"state": "0.0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU planner-recovery (104) Memory used"
+},
+"last_reported": "2026-12-27T19:33:03.208947+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_memory_used_perc",
+"state": "0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "QEMU planner-recovery (104) Memory used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.212986+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_network_in",
+"state": "90068.97",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:download-network-outline",
+"friendly_name": "QEMU planner-recovery (104) Network in"
+},
+"last_reported": "2026-12-27T19:33:03.217700+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_network_out",
+"state": "31171.75",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:upload-network-outline",
+"friendly_name": "QEMU planner-recovery (104) Network out"
+},
+"last_reported": "2026-12-27T19:33:03.222320+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_node",
+"state": "pve",
+"attributes": {
+"icon": "mdi:server",
+"friendly_name": "QEMU planner-recovery (104) Node"
+},
+"last_reported": "2026-12-27T19:33:03.148281+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_status_raw",
+"state": "stopped",
+"attributes": {
+"options": [
+"running",
+"stopped",
+"suspended",
+"paused",
+"prelaunch",
+"shutdown",
+"internal-error",
+"io-error",
+"guest-panicked",
+"watchdog",
+"inmigrate",
+"postmigrate",
+"finish-migrate",
+"restore-vm",
+"save-vm",
+"debug",
+"colo"
+],
+"device_class": "enum",
+"icon": "mdi:server",
+"friendly_name": "QEMU planner-recovery (104) Status"
+},
+"last_reported": "2026-12-27T19:33:03.152493+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_104_planner_recovery_uptime",
+"state": "unknown",
+"attributes": {
+"device_class": "timestamp",
+"icon": "mdi:database-clock-outline",
+"friendly_name": "QEMU planner-recovery (104) Last boot"
+},
+"last_reported": "2026-12-27T19:33:03.225733+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_cpu_of_host",
+"state": "1.64",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU ai-acceptance (105) CPU used of host"
+},
+"last_reported": "2026-12-27T19:33:03.241190+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_cpu_used",
+"state": "3.3",
+"attributes": {
+"state_class": "measurement",
+"cpus": 2,
+"unit_of_measurement": "%",
+"icon": "mdi:cpu-64-bit",
+"friendly_name": "QEMU ai-acceptance (105) CPU used"
+},
+"last_reported": "2026-12-27T19:33:03.238085+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_disk_used_perc",
+"state": "44.0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "QEMU ai-acceptance (105) Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.279753+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_ip_address",
+"state": "192.0.2.105",
+"attributes": {
+"ip_addresses": [
+"192.0.2.105"
+],
+"interfaces": {
+"ens18": [
+"192.0.2.105"
+]
+},
+"icon": "mdi:ip-network",
+"friendly_name": "QEMU ai-acceptance (105) IP address"
+},
+"last_reported": "2026-12-27T19:33:03.247527+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_memory_free",
+"state": "1.31",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU ai-acceptance (105) Memory free"
+},
+"last_reported": "2026-12-27T19:33:03.282512+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_memory_total",
+"state": "4.29",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU ai-acceptance (105) Memory total"
+},
+"last_reported": "2026-12-27T19:33:03.289021+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_memory_used",
+"state": "2.98",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:memory",
+"friendly_name": "QEMU ai-acceptance (105) Memory used"
+},
+"last_reported": "2026-12-27T19:33:03.292248+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_memory_used_perc",
+"state": "69.44",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:memory",
+"friendly_name": "QEMU ai-acceptance (105) Memory used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.295727+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_network_in",
+"state": "90068.97",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:download-network-outline",
+"friendly_name": "QEMU ai-acceptance (105) Network in"
+},
+"last_reported": "2026-12-27T19:33:03.298698+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_network_out",
+"state": "31171.75",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "MB",
+"device_class": "data_size",
+"icon": "mdi:upload-network-outline",
+"friendly_name": "QEMU ai-acceptance (105) Network out"
+},
+"last_reported": "2026-12-27T19:33:03.303263+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_node",
+"state": "pve",
+"attributes": {
+"icon": "mdi:server",
+"friendly_name": "QEMU ai-acceptance (105) Node"
+},
+"last_reported": "2026-12-27T19:33:03.229103+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_status_raw",
+"state": "running",
+"attributes": {
+"options": [
+"running",
+"stopped",
+"suspended",
+"paused",
+"prelaunch",
+"shutdown",
+"internal-error",
+"io-error",
+"guest-panicked",
+"watchdog",
+"inmigrate",
+"postmigrate",
+"finish-migrate",
+"restore-vm",
+"save-vm",
+"debug",
+"colo"
+],
+"device_class": "enum",
+"icon": "mdi:server",
+"friendly_name": "QEMU ai-acceptance (105) Status"
+},
+"last_reported": "2026-12-27T19:33:03.232033+00:00"
+},
+{
+"entity_id": "sensor.pve_qemu_105_ai_acceptance_uptime",
+"state": "2026-12-22T19:18:29+00:00",
+"attributes": {
+"device_class": "timestamp",
+"icon": "mdi:database-clock-outline",
+"friendly_name": "QEMU ai-acceptance (105) Last boot"
+},
+"last_reported": "2026-12-27T19:33:03.305964+00:00"
+},
+{
+"entity_id": "sensor.pve_storage_pve_local_disk_used_perc",
+"state": "22.3",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "Storage pve/local Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.322569+00:00"
+},
+{
+"entity_id": "sensor.pve_storage_pve_local_lvm_disk_used_perc",
+"state": "74.6",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:harddisk",
+"friendly_name": "Storage pve/local-lvm Disk used percentage"
+},
+"last_reported": "2026-12-27T19:33:03.344978+00:00"
+},
+{
+"entity_id": "sensor.pve_storage_pve_local_lvm_node",
+"state": "pve",
+"attributes": {
+"nodes": [],
+"icon": "mdi:server",
+"friendly_name": "Storage pve/local-lvm Node"
+},
+"last_reported": "2026-12-27T19:33:03.325209+00:00"
+},
+{
+"entity_id": "sensor.pve_storage_pve_local_node",
+"state": "pve",
+"attributes": {
+"nodes": [],
+"icon": "mdi:server",
+"friendly_name": "Storage pve/local Node"
+},
+"last_reported": "2026-12-27T19:33:03.309860+00:00"
+},
+{
+"entity_id": "sensor.pve_zfs_pve_zfs_pool_rpool_zfs_free_perc",
+"state": "75.9",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:nas",
+"friendly_name": "ZFS pve: ZFS Pool rpool Free percentage"
+},
+"last_reported": "2026-12-27T19:33:02.789245+00:00"
+},
+{
+"entity_id": "sensor.pve_zfs_pve_zfs_pool_rpool_zfs_health",
+"state": "ONLINE",
+"attributes": {
+"icon": "mdi:nas",
+"friendly_name": "ZFS pve: ZFS Pool rpool Health"
+},
+"last_reported": "2026-12-27T19:33:02.786003+00:00"
+},
+{
+"entity_id": "sensor.pve_zfs_pve_zfs_pool_rpool_zfs_total",
+"state": "498.22",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:nas",
+"friendly_name": "ZFS pve: ZFS Pool rpool Total"
+},
+"last_reported": "2026-12-27T19:33:02.792440+00:00"
+},
+{
+"entity_id": "sensor.pve_zfs_pve_zfs_pool_rpool_zfs_used",
+"state": "120.0",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "GB",
+"device_class": "data_size",
+"icon": "mdi:nas",
+"friendly_name": "ZFS pve: ZFS Pool rpool Used"
+},
+"last_reported": "2026-12-27T19:33:02.795325+00:00"
+},
+{
+"entity_id": "sensor.pve_zfs_pve_zfs_pool_rpool_zfs_used_perc",
+"state": "24.1",
+"attributes": {
+"state_class": "measurement",
+"unit_of_measurement": "%",
+"icon": "mdi:nas",
+"friendly_name": "ZFS pve: ZFS Pool rpool Used percentage"
+},
+"last_reported": "2026-12-27T19:33:02.798622+00:00"
+}
+]
+}

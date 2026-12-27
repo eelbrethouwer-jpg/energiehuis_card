@@ -1,0 +1,92 @@
+# Gemaakt door scripts/build-infrastructure-dashboard.cjs. Alleen weergave: geen knoppen, geen servicecalls.
+# Leest het statusbestand van de Infrastructure Agent en rekent netwerktellers om naar MB/s.
+command_line:
+  - sensor:
+      name: "Infrastructure Agent"
+      unique_id: "infrastructure_agent_status"
+      icon: "mdi:robot-outline"
+      scan_interval: 120
+      command: "cat /share/infrastructure_agent/status.json 2>/dev/null || echo '{}'"
+      json_attributes:
+        - "as_of"
+        - "line"
+        - "facts"
+        - "vms"
+        - "capacity"
+        - "predictions"
+        - "advice"
+        - "energy"
+      value_template: "{% set t=as_datetime(value_json.as_of|default('')) %}{% if t is none %}Geen gegevens{% elif now()-t>timedelta(minutes=20) %}Verouderd{% else %}{{ {'ok':'Alles in orde','attention':'Aandacht nodig','action':'Actie nodig','unknown':'Onbekend'}.get(value_json.verdict,'Onbekend') }}{% endif %}"
+sensor:
+  - platform: "derivative"
+    name: "VM 100 netwerk in"
+    source: "sensor.pve_qemu_100_homeassistant_network_in"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 100 netwerk uit"
+    source: "sensor.pve_qemu_100_homeassistant_network_out"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 101 netwerk in"
+    source: "sensor.pve_qemu_101_ai_development_network_in"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 101 netwerk uit"
+    source: "sensor.pve_qemu_101_ai_development_network_out"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 102 netwerk in"
+    source: "sensor.pve_qemu_102_agent_runtime_network_in"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 102 netwerk uit"
+    source: "sensor.pve_qemu_102_agent_runtime_network_out"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 103 netwerk in"
+    source: "sensor.pve_qemu_103_app_hosting_network_in"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 103 netwerk uit"
+    source: "sensor.pve_qemu_103_app_hosting_network_out"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 104 netwerk in"
+    source: "sensor.pve_qemu_104_planner_recovery_network_in"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 104 netwerk uit"
+    source: "sensor.pve_qemu_104_planner_recovery_network_out"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 105 netwerk in"
+    source: "sensor.pve_qemu_105_ai_acceptance_network_in"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3
+  - platform: "derivative"
+    name: "VM 105 netwerk uit"
+    source: "sensor.pve_qemu_105_ai_acceptance_network_out"
+    unit_time: "s"
+    time_window: "00:05:00"
+    round: 3

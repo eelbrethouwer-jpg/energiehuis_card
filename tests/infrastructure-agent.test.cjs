@@ -1,0 +1,150 @@
+'use strict';
+// Infrastructure Agent. De fixture is opgehaald uit een echte Home Assistant 2026.12.3 met de integratie proxmoxve_custom tegen een nagebootste Proxmox; de meetwaarden zijn verzonnen.
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http'),{spawn,spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..'),A=path.join(root,'agent','infrastructure');
+const {readInventory,fresh}=require(A+'/inventory.cjs'),{trend,evening,anomaly}=require(A+'/trends.cjs'),{observe,recurring}=require(A+'/events.cjs'),{analyse}=require(A+'/analysis.cjs'),{energyReport}=require(A+'/energy.cjs');
+const {toStatus,validateStatus}=require(A+'/contract.cjs'),{InfrastructureAgent,validateConfig}=require(A+'/agent.cjs'),{createServer}=require(A+'/server.cjs');
+const {HomeAssistantReader}=require('../agent/lib.cjs');
+const FIX=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures-agent','infrastructure-states.json'),'utf8')),NOW=Date.parse(FIX.now),H=3600000,D=24*H;
+const states=()=>Object.fromEntries(structuredClone(FIX.states).map(s=>[s.entity_id,s]));
+const set=(s,part,state,attributes={})=>{const id=Object.keys(s).find(k=>k===part||k.endsWith(part));assert.ok(id,part);s[id].state=String(state);Object.assign(s[id].attributes,attributes);return s;};
+const cfg=(x={})=>validateConfig(x),mem=()=>({events:[],vms:{},backups:{},advice:{}});
+function run(s=states(),{series={},memory=mem(),config={},now=NOW}={}){const c=cfg(config),inventory=readInventory(s,{vms:c.vms,now});observe(memory,inventory,now);return {inventory,memory,...analyse({inventory,series,memory,config:{...c,evening:{start:'23:40',startMs:Date.parse('2026-12-27T22:40:00Z'),hours:3}},now})};}
+const ids=r=>r.advice.map(a=>a.id),hours=(days,f,end=NOW)=>{const e=Math.floor(end/H)*H;return Array.from({length:days*24},(_,i)=>{const t=e-(days*24-i)*H,v=f(t,i);return {t,mean:v,max:v};});};
+const MEM='sensor.pve_node_pve_memory_used_perc',LVM='sensor.pve_storage_pve_local_lvm_disk_used_perc',V101='sensor.pve_qemu_101_ai_development_memory_used_perc';
+
+test('leest server, zes VM’s, opslag en schijf uit de echte sensoren van de integratie',()=>{
+  const {inventory:i,verdict}=run();
+  assert.deepEqual(i.guests.map(g=>[g.id,g.running]),[[100,true],[101,true],[102,true],[103,true],[104,false],[105,true]]);
+  assert.ok(Math.abs(i.host.memoryTotalMib-11391)<25,'servergeheugen '+i.host.memoryTotalMib);assert.ok(Math.abs(i.guests[1].memoryTotalMib-4096)<10);
+  assert.deepEqual(i.storages.map(s=>s.name).sort(),['local','local-lvm']);assert.equal(i.disks.length,1);assert.equal(fresh(i.disks[0].temperature),34);assert.deepEqual(i.host.backup.guests,[100,101]);assert.equal(verdict,'ok');
+});
+test('weggevallen, verouderde en lege waarden worden onbekend, nooit nul',()=>{
+  const gone=states();for(const s of Object.values(gone))s.state='unavailable';
+  const r=run(gone,{series:{[LVM]:hours(30,t=>75-.4*(NOW-t)/D)}});assert.equal(r.capacity.evening.note,'Geen verse meting van de server.');assert.equal(r.verdict,'unknown');assert.deepEqual(ids(r),['source']);assert.ok(r.facts.every(f=>f.value===null&&f.level==='unknown'));assert.equal(r.capacity.now.review.verdict,'unknown');assert.equal(r.capacity.now.cloudBuild.verdict,'unknown');
+  const old=run(states(),{now:NOW+3*H});assert.equal(old.verdict,'unknown');assert.ok(old.facts.some(f=>f.quality==='stale'));assert.ok(!ids(old).some(i=>i.includes('down')));
+  assert.equal(run({}).verdict,'unknown');assert.equal(readInventory(set(states(),MEM,''),{now:NOW}).host.memory.value,null);
+});
+test('alleen een VM die aan hoort te staan geeft bij uitval een dringend advies',()=>{
+  const r=run(set(states(),'101_ai_development_status_raw','stopped'));assert.equal(r.verdict,'action');assert.ok(ids(r).includes('vm-101.down'));assert.ok(!ids(r).includes('vm-104.down'));
+  assert.equal(r.capacity.now.review.verdict,'no');assert.equal(r.capacity.now.cloudBuild.verdict,'yes');
+  assert.ok(!ids(run(set(states(),'105_ai_acceptance_status_raw','stopped'))).some(i=>i.endsWith('.down')));
+  assert.equal(run(set(states(),'103_app_hosting_status_raw','stopped')).capacity.now.cloudBuild.verdict,'no');
+});
+test('te veel uitgedeeld geheugen: noemt de testmachine, met effect en terugweg',()=>{
+  const a=run().advice.find(a=>a.id==='memory.overcommit');assert.match(a.title,/108 %/);assert.match(a.proposal.steps[0],/qm shutdown 105/);assert.match(a.proposal.undo,/qm start 105/);assert.match(a.proposal.approval,/akkoord van de eigenaar/);
+  assert.ok(!ids(run(set(states(),'105_ai_acceptance_status_raw','stopped'))).includes('memory.overcommit'));
+});
+test('capaciteit: ja, krap, nee; en vol geheugen is dringend',()=>{
+  assert.equal(run().capacity.now.review.verdict,'tight');
+  const roomy=set(set(states(),'node_pve_memory_used',6),MEM,50.2);assert.equal(run(roomy).capacity.now.review.verdict,'yes');
+  const full=set(set(states(),'node_pve_memory_used',11.6),MEM,97.1),r=run(full);assert.equal(r.capacity.now.review.verdict,'no');assert.ok(ids(r).includes('memory.high'));assert.equal(r.verdict,'action');
+});
+test('avondvenster telt het gewone avondwerk niet dubbel en meldt te weinig historie',()=>{
+  const hour=t=>new Date(t).getUTCHours(),series={[MEM]:hours(20,t=>[22,23,0,1].includes(hour(t))?88:70)};
+  const r=run(states(),{series}).capacity.evening;assert.equal(r.basis,'predicted');assert.equal(r.review.verdict,'tight');assert.match(r.review.reason,/88 %/);
+  assert.equal(run(states(),{series:{[MEM]:hours(20,()=>97)}}).capacity.evening.review.verdict,'no');
+  assert.equal(run(states(),{series:{[MEM]:hours(20,()=>60)}}).capacity.evening.basis,'measured','nu drukker dan ooit: stand van nu telt');
+  const few=run(states(),{series:{[MEM]:hours(3,()=>70)}});assert.equal(few.capacity.evening.basis,'measured');assert.match(few.capacity.evening.note,/te weinig avonden/);
+});
+test('avondvenster klopt ook rond de wintertijdwissel',()=>{
+  const start=Date.parse('2026-10-27T22:40:00Z'),rows=hours(20,t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',hourCycle:'h23'}).format(t)==='23'?90:10,start);
+  const e=evening(rows,start,1);assert.equal(e.available,true);assert.equal(e.typical,90);assert.equal(e.evenings,14);assert.equal(evening(rows.filter(r=>r.t>start-7*D-H),start,1).evenings,7,'gisteren telt mee');
+});
+test('trend: datum bij aanhoudende groei, geen datum bij ruis, uitschieter of te weinig dagen',()=>{
+  const grow=t=>75-.4*(NOW-t)/D,t=trend(hours(30,grow),90);assert.ok(t.daysToLimit>=36&&t.daysToLimit<=40,String(t.daysToLimit));
+  assert.ok(Math.abs(trend(hours(30,(x,i)=>i>300&&i<340?99:grow(x)),90).daysToLimit-t.daysToLimit)<=2,'uitschieter verandert de datum niet');
+  assert.equal(trend(hours(30,(x,i)=>70+(i%7)),90).daysToLimit,null);assert.equal(trend(hours(10,grow),90).available,false);assert.equal(trend(hours(30,t=>90-grow(t)),90).daysToLimit,null);
+  const saw=t=>{const d=Math.floor((NOW-t)/D);return 78-d*.1+(d*7%11-5);};assert.equal(trend(hours(30,saw),90).daysToLimit,null,'wisselend is geen groei');
+  const r=run(states(),{series:{[LVM]:hours(30,grow)}});assert.ok(ids(r).includes('storage.local-lvm.growth'));assert.ok(!ids(r).includes('storage.local-lvm.high'),'één tip per opslag');assert.ok(r.predictions.find(p=>p.id==='forecast.storage.local-lvm').available);
+});
+test('ongewoon druk wordt vergeleken met hetzelfde uur',()=>{
+  assert.equal(anomaly(hours(20,()=>10),80,NOW).usual,10);assert.equal(anomaly(hours(20,()=>10),25,NOW),null);assert.equal(anomaly(hours(3,()=>10),80,NOW),null);
+});
+test('verdeling: alleen na twee weken meten, met eerst controleren in de VM',()=>{
+  const low=run(states(),{series:{[V101]:hours(20,()=>40)}}).advice.find(a=>a.id==='share.vm-101');assert.match(low.proposal.steps[0],/free -m/);assert.match(low.proposal.steps[1],/2\.560 MiB/);
+  assert.ok(!ids(run(states(),{series:{[V101]:hours(5,()=>40)}})).includes('share.vm-101'));
+  const high=run(states(),{series:{[V101]:hours(20,()=>94)}}).advice.find(a=>a.id==='share.vm-101');assert.match(high.title,/geheugengrens/);
+});
+test('herstarts: kleine tijdverschillen tellen niet, serverherstart is geen VM-storing, driemaal is terugkerend',()=>{
+  const m=mem(),boot=(s,id,t)=>set(s,id,new Date(t).toISOString()),host=NOW-30*D,go=(t,b,h=host)=>{const s=states();for(const x of Object.values(s))x.last_reported=new Date(t).toISOString();boot(s,'node_pve_uptime',h);boot(s,'102_agent_runtime_uptime',b);observe(m,readInventory(s,{vms:cfg().vms,now:t}),t);};
+  const mine=()=>m.events.filter(e=>e.subject==='vm-102');
+  go(NOW,NOW-10*D);go(NOW+H,NOW-10*D+40000);assert.equal(mine().length,0);
+  for(const k of [1,2,3])go(NOW+k*D+H,NOW+k*D);assert.equal(mine().length,3);
+  const r=recurring(m.events,NOW+4*D).find(x=>x.subject==='vm-102');assert.equal(r.count,3);assert.notEqual(r.sameHour,null);
+  go(NOW+5*D,NOW+5*D-H,NOW+5*D-H-60000);assert.equal(mine().at(-1).withHost,true);assert.equal(recurring(m.events,NOW+5*D).find(x=>x.subject==='vm-102').count,3);
+  assert.equal(recurring(m.events,NOW+30*D).length,0);
+});
+test('mislukte taken worden één keer geteld en onthouden',()=>{
+  const m=mem(),r=run(states(),{memory:m});run(states(),{memory:m});assert.equal(m.events.filter(e=>e.kind==='task').length,1);assert.equal(r.facts.find(f=>f.id==='host.tasks').value,1);
+  for(const d of [21,23])m.events.push({key:'x'+d,kind:'task',subject:'vzdump',label:'Taak vzdump',at:Date.parse(`2026-12-${d}T20:00:00Z`)});assert.ok(ids(run(states(),{memory:m})).includes('repeat.task.vzdump'));
+});
+test('back-up: mislukt, te oud, onbekend en een VM die wegvalt uit de back-up',()=>{
+  const id='node_pve_backup_last',at=t=>new Date(t).toISOString();
+  assert.ok(ids(run(set(states(),'backup_status','on',{status:'job errors'}))).includes('backup.failed'));
+  assert.ok(ids(run(set(states(),id,at(NOW-4*D)))).includes('backup.old'));assert.ok(ids(run(set(states(),id,'unknown'))).includes('backup.none'));
+  const m=mem();run(set(states(),id,at(NOW-5*D),{guests:'100,105'}),{memory:m});const r=run(set(states(),id,at(NOW-H),{guests:'100'}),{memory:m});assert.ok(ids(r).includes('backup.vm-105'));assert.ok(!ids(r).includes('backup.vm-100'));
+});
+test('stroom: gemeten en geschat blijven gescheiden; zonder meter geen gemeten waarde',()=>{
+  const cpu=hours(10,(t,i)=>10+i%30),price=hours(10,()=>.25),watts=cpu.map(r=>({t:r.t,mean:20+.5*r.mean})),base={now:NOW,hostCpuNow:20,priceNow:.25,hostMemoryMib:11391};
+  const no=energyReport({...base,rows:{cpu,price},model:{}});assert.equal(no.measured.available,false);assert.equal(no.estimated.available,false);assert.equal(no.orders.reviewHourMaxEur,null);
+  const est=energyReport({...base,rows:{cpu,price},model:{idleW:20,maxW:70}});assert.equal(est.measured.available,false);assert.equal(est.estimated.nowW,30);assert.ok(est.estimated.today.kwh>0);
+  const all=energyReport({...base,power:30,rows:{cpu,price,power:watts},model:{idleW:1,maxW:2,reviewCpuPercent:50}});assert.equal(all.relation.idleW,20);assert.equal(all.relation.wattPerPercent,.5);assert.ok(all.measured.today.kwh>0);assert.notEqual(all.measured.today.kwh,all.estimated.today.kwh);assert.equal(all.orders.reviewHourMaxEur,.006);assert.ok(all.measured.month.coverage<.5,'halve maand wordt gemeld');
+  const meter=energyReport({...base,power:30,rows:{cpu,price,power:watts,energy:cpu.map(r=>({t:r.t,change:1}))}}).measured;assert.equal(meter.source,'kWh-teller');assert.equal(meter.today.kwh,meter.today.hours);
+  assert.equal(energyReport({...base,power:30,rows:{cpu,power:watts,price:price.slice(0,5)}}).measured.month.eur,null,'zonder prijs geen bedrag');
+  assert.equal(energyReport({...base,power:30,rows:{cpu,power:cpu.map((r,i)=>({t:r.t,mean:30+(i*7919%13)}))}}).relation.available,false);
+});
+
+// Een nagebootste Home Assistant die elk verzoek bijhoudt.
+function fakeHa(rows=[]){const seen=[],s=states(),reader=new HomeAssistantReader('http://ha.test','geheim-token',async(url,o)=>{seen.push(['http',o.method,new URL(url).pathname]);return {ok:true,status:200,json:async()=>Object.values(s)};});
+  return {seen,s,reader,openStats:async()=>({request:async(type,p)=>{seen.push(['ws',type]);return Object.fromEntries(p.statistic_ids.map(id=>[id,rows]));},close(){}})};}
+const tmp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'infra-'));
+test('agent: leest alleen, publiceert een geldig en klein document en onthoudt adviezen',async()=>{
+  const dir=tmp(),ha=fakeHa(),config=cfg({stateFile:path.join(dir,'s.json'),statusFile:path.join(dir,'uit','status.json')});let now=NOW;
+  const agent=new InfrastructureAgent({config,...ha,clock:()=>now});const first=await agent.refresh();now+=5*60000;for(const x of Object.values(ha.s))x.last_reported=new Date(now).toISOString();const second=await agent.refresh();
+  assert.deepEqual([...new Set(ha.seen.map(String))].sort(),['http,GET,/api/states','ws,recorder/statistics_during_period']);assert.equal(ha.seen.filter(x=>x[0]==='ws').length,1,'historie hooguit eens per uur');
+  assert.equal(second.advice[0].since,first.advice[0].since);
+  const text=fs.readFileSync(config.statusFile,'utf8'),doc=JSON.parse(text);assert.deepEqual(validateStatus(doc),[]);assert.ok(text.length<16000);
+  assert.doesNotMatch(text,/geheim-token|sensor\.|qm |192\.|https?:/);assert.equal(doc.energy.measured.available,false);
+  const again=new InfrastructureAgent({config,...ha,clock:()=>now});assert.equal((await again.refresh()).advice[0].since,first.advice[0].since,'geheugen overleeft een herstart');
+});
+test('agent: fout in de historie of in Home Assistant stopt niets en verzint niets',async()=>{
+  const dir=tmp(),ha=fakeHa(),quiet={error(){}},config=cfg({stateFile:path.join(dir,'s.json')});
+  const a=new InfrastructureAgent({config,reader:ha.reader,openStats:async()=>{throw Error('kapot');},clock:()=>NOW,logger:quiet}),r=await a.refresh();assert.equal(r.history.error,'kapot');assert.equal(r.capacity.evening.basis,'measured');
+  const b=new InfrastructureAgent({config,reader:{states:async()=>{throw Error('weg');}},openStats:ha.openStats,clock:()=>NOW,logger:quiet});await assert.rejects(b.refresh(),/weg/);assert.equal(b.view().latest,null);assert.equal(b.view().error.message,'weg');
+  fs.writeFileSync(config.stateFile,'{kapot');const c=new InfrastructureAgent({config,...ha,clock:()=>NOW,logger:quiet});await c.refresh();assert.ok(fs.readdirSync(dir).some(f=>f.includes('.corrupt-')),'beschadigd geheugen blijft bewaard');
+});
+test('contract is gesloten: onbekend veld, verkeerde waarde of ontbrekend deel wordt geweigerd',()=>{
+  const r=run(),doc=toStatus({...r,asOf:FIX.now,guests:r.inventory.guests,lastBackupAt:null,lastBackupOk:null,advice:r.advice.map(a=>({...a,since:FIX.now})),energy:energyReport({now:NOW})});assert.deepEqual(validateStatus(doc),[]);
+  for(const f of [d=>{d.extra=1;},d=>{d.facts.host='pve';},d=>{d.verdict='groen';},d=>{delete d.capacity.evening;},d=>{d.capacity.advisory_only=false;},d=>{d.vms[0].status='up';},d=>{d.as_of='gisteren';},d=>{d.advice[0].title='x'.repeat(500);}]){const d=structuredClone(doc);f(d);assert.notDeepEqual(validateStatus(d),[]);}
+  assert.notDeepEqual(validateStatus(null),[]);
+});
+test('verborgen adviezen tellen niet mee maar blijven zichtbaar als verborgen',()=>{const r=run(states(),{config:{ignoredAdvice:['memory.overcommit']}});assert.ok(!ids(r).includes('memory.overcommit'));assert.deepEqual(r.ignored,['memory.overcommit']);});
+test('ongeldige instellingen worden geweigerd',()=>{for(const c of [{homeAssistantUrl:'ftp://x'},{homeAssistantUrl:'http://a:b@x'},{node:'../x'},{vms:{100:{expected:'soms'}}},{eveningStart:'25:00'},{entities:{power:'switch.server'}},{backupMaxAgeHours:'48'},{idleW:-3}])assert.throws(()=>cfg(c),JSON.stringify(c));});
+test('de code bevat geen uitvoeringspad',()=>{
+  for(const f of fs.readdirSync(A)){const t=fs.readFileSync(path.join(A,f),'utf8');assert.doesNotMatch(t,/child_process|call_service|api2\/json|\/api\/services|method:\s*'(POST|PUT|DELETE)'/,f);}
+});
+test('pagina: alleen GET en alleen via Ingress of dit apparaat',async()=>{
+  assert.throws(()=>createServer({getView:()=>({}),port:0,host:'0.0.0.0'}),/Ingress/);
+  const s=createServer({getView:()=>({latest:null,error:null}),port:0,host:'127.0.0.1'});await new Promise(r=>s.once('listening',r));const base=`http://127.0.0.1:${s.address().port}`;
+  try{assert.equal((await fetch(base+'/status')).status,200);assert.match(await (await fetch(base+'/')).text(),/Infrastructure Agent/);assert.equal((await fetch(base+'/status',{method:'POST'})).status,405);assert.equal((await fetch(base+'/x')).status,404);}finally{s.close();}
+});
+test('app en dashboard zijn gelijk aan hun bron; dashboard bevat geen bediening',()=>{
+  for(const s of ['build-infrastructure-app.cjs','build-infrastructure-dashboard.cjs']){const r=spawnSync(process.execPath,[path.join(root,'scripts',s),'--check'],{encoding:'utf8'});assert.equal(r.status,0,r.stderr);}
+  const y=fs.readFileSync(path.join(root,'homeassistant/infrastructuur/infrastructuur_dashboard.yaml'),'utf8');assert.doesNotMatch(y,/perform-action|call-service|action: "toggle"|button\.|switch\./);for(const v of [100,101,102,103,104,105])assert.match(y,new RegExp(`navigation_path: "vm-${v}"`));
+  const c=fs.readFileSync(path.join(root,'infrastructure_agent_app/config.yaml'),'utf8');assert.match(c,/ingress: true/);assert.doesNotMatch(c,/^ports:|homeassistant_api|hassio_api|privileged|host_network/m);
+});
+test('elke entiteit van het dashboard bestaat in de echte integratie',()=>{
+  const y=fs.readFileSync(path.join(root,'homeassistant/infrastructuur/infrastructuur_dashboard.yaml'),'utf8')+fs.readFileSync(path.join(root,'homeassistant/infrastructuur/infrastructuur_sensoren.yaml'),'utf8'),have=new Set(Object.keys(states()));
+  const used=[...new Set([...y.matchAll(/"((?:binary_)?sensor\.pve_[a-z0-9_]+)"/g)].map(m=>m[1]).concat([...y.matchAll(/'(sensor\.pve_[a-z0-9_]+)'/g)].map(m=>m[1])))];
+  assert.ok(used.length>60);assert.deepEqual(used.filter(e=>!have.has(e)&&!/104_planner_recovery_ip_address/.test(e)),[]);
+});
+test('app start met opties, haalt gegevens op en zet het token niet op schijf',async()=>{
+  const dir=tmp(),ha=http.createServer((q,r)=>{r.setHeader('content-type','application/json');const s=states();for(const x of Object.values(s))x.last_reported=new Date().toISOString();r.end(JSON.stringify(Object.values(s)));});await new Promise(r=>ha.listen(0,'127.0.0.1',r));
+  const options=JSON.parse(spawnSync('node',['-e',`const y=require('fs').readFileSync(process.argv[1],'utf8'),v=y.match(/vms_json: '(.*)'/)[1];console.log(JSON.stringify({vms_json:v}))`,path.join(root,'infrastructure_agent_app/config.yaml')],{encoding:'utf8'}).stdout);
+  fs.writeFileSync(path.join(dir,'options.json'),JSON.stringify({...options,home_assistant_url:`http://127.0.0.1:${ha.address().port}`,ha_token:'proef-token-123',proxmox_node:'pve',publish_status:true,evening_start:'23:40',backup_max_age_hours:48,ignored_advice:'memory.overcommit'}));
+  const file=path.join(dir,'share','status.json'),p=spawn(process.execPath,[path.join(root,'infrastructure_agent_app/start.cjs')],{env:{...process.env,INFRA_DATA_DIR:dir,INFRA_STATUS_FILE:file},stdio:'pipe'});let log='';p.stdout.on('data',d=>log+=d);p.stderr.on('data',d=>log+=d);
+  try{for(let i=0;i<100&&!fs.existsSync(file);i++)await new Promise(r=>setTimeout(r,100));assert.deepEqual(validateStatus(JSON.parse(fs.readFileSync(file,'utf8'))),[],log);
+    for(const f of fs.readdirSync(dir))if(f.endsWith('.json')&&f!=='options.json')assert.doesNotMatch(fs.readFileSync(path.join(dir,f),'utf8'),/proef-token/);assert.doesNotMatch(log,/proef-token/);
+  }finally{if(p.exitCode===null){const gone=new Promise(r=>p.once('exit',r));p.kill();await gone;}ha.close();ha.closeAllConnections();}
+});

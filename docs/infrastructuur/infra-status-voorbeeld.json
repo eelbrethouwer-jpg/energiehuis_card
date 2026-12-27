@@ -1,0 +1,156 @@
+{
+ "schema": "infra-status/1",
+ "as_of": "2026-12-27T19:40:01.992Z",
+ "verdict": "ok",
+ "line": "Alles in orde",
+ "facts": {
+  "quality": "measured",
+  "cpu_percent": 12,
+  "memory_percent": 80.3,
+  "memory_free_mib": 2240,
+  "allocated_percent": 108,
+  "storage_percent": 74.6,
+  "failed_tasks_24h": 1,
+  "last_backup_at": "2026-12-26T23:54:38.000Z",
+  "last_backup_ok": true
+ },
+ "vms": [
+  {
+   "id": "vm-100",
+   "status": "running",
+   "expected": "on"
+  },
+  {
+   "id": "vm-101",
+   "status": "running",
+   "expected": "on"
+  },
+  {
+   "id": "vm-102",
+   "status": "running",
+   "expected": "on"
+  },
+  {
+   "id": "vm-103",
+   "status": "running",
+   "expected": "on"
+  },
+  {
+   "id": "vm-104",
+   "status": "stopped",
+   "expected": "off"
+  },
+  {
+   "id": "vm-105",
+   "status": "running",
+   "expected": "any"
+  }
+ ],
+ "capacity": {
+  "now": {
+   "cloud_build": {
+    "verdict": "yes",
+    "reason": "Bouwen gebeurt in de cloud; deze server hoeft de opdracht alleen te starten."
+   },
+   "review": {
+    "verdict": "tight",
+    "reason": "Past, maar krap: 2,2 GB vrij, hooguit 2 GB nodig."
+   },
+   "extra_vm": {
+    "verdict": "tight",
+    "reason": "Past, maar krap: 2,2 GB vrij, hooguit 2 GB nodig."
+   }
+  },
+  "evening": {
+   "at": "2026-12-27T22:40:00.000Z",
+   "basis": "predicted",
+   "cloud_build": {
+    "verdict": "yes",
+    "reason": "Bouwen gebeurt in de cloud; deze server hoeft de opdracht alleen te starten."
+   },
+   "review": {
+    "verdict": "tight",
+    "reason": "Op drukke avonden was 89 % van het geheugen in gebruik, het gewone avondwerk meegerekend."
+   },
+   "note": "Vergeleken met 14 eerdere avonden."
+  },
+  "advisory_only": true
+ },
+ "predictions": [
+  {
+   "id": "forecast.storage.local",
+   "text": "Groei opslag local: Geen duidelijke stijging richting 90 %.",
+   "based_on": "35 dagen historie"
+  },
+  {
+   "id": "forecast.storage.local-lvm",
+   "text": "Groei opslag local-lvm: Bereikt 90 % rond 1 februari 2027 (tussen 35 en 36 dagen) als de groei zo doorgaat.",
+   "based_on": "35 dagen historie"
+  },
+  {
+   "id": "forecast.memory",
+   "text": "Groei geheugengebruik server: Geen duidelijke stijging richting 95 %.",
+   "based_on": "35 dagen historie"
+  },
+  {
+   "id": "forecast.evening.memory",
+   "text": "Geheugen server 23:40: Normaal 88 %, op een drukke avond 89 %.",
+   "based_on": "14 avonden"
+  },
+  {
+   "id": "forecast.evening.cpu",
+   "text": "Processor server 23:40: Normaal 33 %, op een drukke avond 35 %.",
+   "based_on": "14 avonden"
+  }
+ ],
+ "advice": [
+  {
+   "id": "memory.overcommit",
+   "severity": "tip",
+   "title": "Er is meer geheugen uitgedeeld dan de server heeft (108 %)",
+   "why": "Draaiende VM’s mogen samen 12 GB gebruiken; de server heeft 11,1 GB. Nu in gebruik: 8,9 GB (80 %). Dit gaat goed zolang niet alle VM’s tegelijk druk zijn.",
+   "effect": "Maakt tot 4 GB vrij en brengt de uitgifte op 72 %.",
+   "since": "2026-12-27T19:40:01.992Z"
+  },
+  {
+   "id": "storage.local-lvm.growth",
+   "severity": "tip",
+   "title": "Opslag local-lvm raakt vol als de groei doorgaat",
+   "why": "Verwacht 90 % over ongeveer 36 dagen (3,2 procentpunt per week).",
+   "effect": "Geen verrassing met een volle schijf.",
+   "since": "2026-12-27T19:40:01.992Z"
+  },
+  {
+   "id": "share.vm-101",
+   "severity": "tip",
+   "title": "VM 101 AI Development heeft waarschijnlijk te veel geheugen",
+   "why": "Hoogste gebruik in 35 dagen: 56 % van 4 GB.",
+   "effect": "Maakt 1.024 MiB vrij voor andere VM’s.",
+   "since": "2026-12-27T19:40:01.992Z"
+  },
+  {
+   "id": "share.vm-105",
+   "severity": "tip",
+   "title": "VM 105 AI Acceptance heeft waarschijnlijk te veel geheugen",
+   "why": "Hoogste gebruik in 35 dagen: 49 % van 4 GB.",
+   "effect": "Maakt 1.024 MiB vrij voor andere VM’s.",
+   "since": "2026-12-27T19:40:01.992Z"
+  }
+ ],
+ "energy": {
+  "measured": {
+   "available": true,
+   "now_w": 27.4,
+   "today_kwh": 0.56,
+   "month_kwh": 18.31,
+   "month_eur": 4.69
+  },
+  "estimated": {
+   "available": true,
+   "now_w": 25.4,
+   "today_kwh": 0.52,
+   "month_kwh": 17.03,
+   "month_eur": 4.36
+  }
+ }
+}
