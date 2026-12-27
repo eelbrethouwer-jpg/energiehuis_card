@@ -20,16 +20,21 @@ Cockpitopdracht 32 · 25 december 2026 · gecontroleerd op `main` `b514bd3`. All
 
 ## Kwaliteit
 
-**Niet zelf gemeten.** De netwerkinstellingen van de ontwikkelsessie blokkeren het downloaden van modellen en de ranglijst van EuroEval. Onderstaande komt uit zoekresultaten, grotendeels van derden.
+**Niet zelf gemeten, en niet op Nederlands vergeleken.** De netwerkinstellingen van de ontwikkelsessie blokkeren het downloaden van modellen, de modelpagina's en de ranglijst van EuroEval; de praktijktest hieronder is dus niet uitgevoerd. De cijfers komen uit zoekresultaten (27 december 2026) die de modelpagina's van de makers aanhalen; de pagina's zelf zijn niet geopend.
 
-| Kandidaat | Licentie | Download (opgaven verschillen) | Nederlands |
+De enige gevonden maat die voor drie kandidaten gelijk is, is MMMLU: meerkeuzevragen over algemene kennis in andere talen dan Engels, hoger is beter. **Nederlands zit niet in die talenset** en de makers hebben zelf gemeten, mogelijk met verschillende instellingen.
+
+| Kandidaat | MMMLU (opgave maker) | Licentie | Download (opgaven verschillen) |
 | --- | --- | --- | --- |
-| [Gemma 4 E4B](https://ollama.com/library/gemma4) | Apache 2.0 | tot ca. 10 GB, afhankelijk van de variant | Geen score voor deze maat gevonden |
-| [Qwen3.5 4B](https://huggingface.co/leok7v/Qwen3.5-4B) | Apache 2.0 | ca. 3–4 GB | Geen score voor deze maat gevonden |
-| [Qwen3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) | Apache 2.0 | ca. 6–8 GB | Geen score voor deze maat gevonden |
-| [Fietje 2](https://kdutch.ivdnt.org/wiki/Language_modeling) (2,7B, Nederlandstalig) | niet gecontroleerd | niet gecontroleerd | Gericht op Nederlands, geen score gevonden |
+| Gemma 4 E4B | 76,6 ([modelkaart Google](https://ai.google.dev/gemma/docs/core/model_card_4)) | Apache 2.0 | [tot ca. 10 GB](https://ollama.com/library/gemma4), afhankelijk van de variant |
+| Qwen3.5 4B | 76,1 ([modelkaart Qwen3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B), vergelijkingstabel) | Apache 2.0 | ca. 3–4 GB |
+| Qwen3.5 9B | 81,2 (zelfde tabel) | Apache 2.0 | ca. 6–8 GB |
 
-Gemma en Qwen [worden genoemd](https://xyphen-it.nl/en/knowledge-base/choosing-open-models) als de sterkste open modellen voor Nederlands, maar die uitspraak zegt niets over de kleine varianten. Controleer vóór een keuze de [Nederlandse EuroEval-ranglijst](https://euroeval.com/leaderboards/Monolingual/dutch/).
+Wat dit zegt: Gemma 4 E4B en Qwen3.5 4B zijn op deze maat vrijwel gelijk (0,5 punt verschil) en Qwen3.5 9B ligt ongeveer 5 punten hoger. Wat dit niet zegt: welk model het beste Nederlands schrijft of zich aan de aangeleverde getallen houdt. Daarvoor blijft de eigen test nodig.
+
+**Fietje 2** (2,7B, Nederlandstalig) valt buiten deze vergelijking: er is geen MMMLU-score gevonden. De [maker meldt](https://github.com/BramVanroy/fietje-2) voor de instruct-versie 44,94 op de Nederlandse kennistoets `mmlu-nl` (ScandEval). Dat is een andere toets en mag niet naast de cijfers hierboven worden gelegd. Licentie en downloadgrootte zijn niet gecontroleerd.
+
+Controleer vóór een keuze de [Nederlandse EuroEval-ranglijst](https://euroeval.com/leaderboards/Monolingual/dutch/).
 
 ### Voorgestelde eigen test
 
@@ -56,8 +61,20 @@ Geen kosten per aanroep. Wel stroom en eventueel hardware. Rekenvoorbeeld met **
 | N100-mini-pc | 8 W | ca. 70 kWh, € 18 |
 | Oudere desktop-pc | 50 W | ca. 440 kWh, € 110 |
 
-- Een pc die toch al altijd aanstaat kost alleen het extra rekenverbruik: enkele kWh per jaar bij ongeveer honderd korte samenvattingen per dag.
+- Een pc die toch al altijd aanstaat kost alleen het extra rekenverbruik. Bij honderd samenvattingen per dag is dat ongeveer **0,6–30 kWh per jaar (€ 0,15–8)**, zie hieronder.
 - Aanschafprijzen zijn niet opgenomen. Geheugen is in 2026 fors duurder geworden; een Raspberry Pi 5 met 16 GB staat [volgens berichtgeving](https://techbriefly.com/2026/11/09/raspberry-pi-5-16gb-price-rises-to-385-amid-memory-shortages/) op $ 385. Vraag actuele prijzen op vóór aankoop.
+
+Berekening van het extra verbruik (aannames, niet gemeten):
+
+`kWh per jaar = 100 samenvattingen × 365 dagen × seconden per samenvatting × extra watt ÷ 3.600.000`
+
+| Geval | Rekentijd per samenvatting, inclusief inlezen | Extra vermogen tijdens rekenen | Per jaar |
+| --- | --- | --- | --- |
+| Laag | 6 s | 10 W | 0,6 kWh, € 0,15 |
+| Midden | 15 s | 30 W | 4,6 kWh, € 1,14 |
+| Hoog | 30 s | 100 W | 30 kWh, € 7,60 |
+
+De rekentijden volgen uit de schatting bij Snelheid (150 tokens); een trager apparaat of een langer antwoord schaalt recht evenredig mee. Verbruik doordat het model in het geheugen geladen blijft, is niet meegerekend.
 
 ## Privacy
 
@@ -71,8 +88,8 @@ Een lokaal model houdt gegevens in huis, maar alleen als het zo is ingericht:
 | Keuze | Kwaliteit | Kosten | Privacy |
 | --- | --- | --- | --- |
 | Vaste zinnen, geen model | Voorspelbaar, verzint niets | Geen | Niets verlaat de agent |
-| Lokaal 4B-model | Niet gemeten; kan getallen verzinnen | Stroom, soms hardware | In huis, mits zo ingericht |
-| Lokaal 9B-model | Waarschijnlijk beter, niet gemeten; zwaarder en trager | Meer geheugen nodig | Zelfde als hierboven |
+| Lokaal 4B-model | MMMLU ca. 76; Nederlands niet gemeten; kan getallen verzinnen | Stroom, soms hardware | In huis, mits zo ingericht |
+| Lokaal 9B-model | MMMLU 81 (opgave maker); Nederlands niet gemeten; zwaarder en trager | Meer geheugen nodig | Zelfde als hierboven |
 
 ## Als de eigenaar toch wil doorgaan
 
