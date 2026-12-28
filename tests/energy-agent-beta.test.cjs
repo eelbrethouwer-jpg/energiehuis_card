@@ -19,14 +19,26 @@ test('config.yaml: geen ongequote dubbele punt of commentaarteken in gewone waar
   });
   assert.match(b,/^description: ["']/m,'de beschrijving staat tussen aanhalingstekens');
 });
-test('betakanaal: bevat uitsluitend de Beta-app, onder de naam Energiehuis Beta apps (zelfde selectie als de Supervisor)', () => {
+test('betakanaal: bevat uitsluitend de twee bèta-apps, onder de naam Energiehuis Beta apps (zelfde selectie als de Supervisor)', () => {
   const out=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'ehb-ch-')),'kanaal');
   const r=spawnSync(process.execPath,[path.join(ROOT,'scripts/build-beta-channel.cjs'),out],{encoding:'utf8'});assert.equal(r.status,0,r.stderr);
   assert.match(yaml(path.join(out,'repository.yaml')),/^name: Energiehuis Beta apps$/m);
   assert.ok(!fs.existsSync(path.join(out,'energy_agent_app')),'de reguliere app staat niet in het betakanaal');
   assert.ok(fs.existsSync(path.join(out,'energy_agent_beta_app/config.yaml')));
   assert.equal(key(yaml(path.join(out,'energy_agent_beta_app/config.yaml')),'slug'),'energy_agent_beta');
+  assert.equal(key(yaml(path.join(out,'infrastructure_agent_app/config.yaml')),'slug'),'infrastructure_agent');
+  assert.deepEqual(fs.readdirSync(out).sort(),['README.md','energy_agent_beta_app','infrastructure_agent_app','repository.yaml'],'niets anders in het kanaal');
+  const all=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?all(path.join(d,e.name)):[path.join(d,e.name)]);
+  for(const app of ['energy_agent_beta_app','infrastructure_agent_app'])for(const f of all(path.join(ROOT,app)))assert.ok(fs.readFileSync(f).equals(fs.readFileSync(path.join(out,path.relative(ROOT,f)))),'ongewijzigd: '+f);
+  const readme=yaml(path.join(out,'README.md'));for(const app of ['energy_agent_beta_app','infrastructure_agent_app'])assert.ok(readme.includes(key(yaml(path.join(out,app,'config.yaml')),'version')),'README noemt de versie van '+app);
   assert.notEqual(spawnSync(process.execPath,[path.join(ROOT,'scripts/build-beta-channel.cjs'),out],{encoding:'utf8'}).status,0,'een niet-lege doelmap wordt geweigerd');
+});
+test('betakanaal: een extra app-config wordt geweigerd, ook binnen een toegestane app', () => {
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ehb-ch-')),src=path.join(tmp,'bron');
+  for(const p of ['scripts/build-beta-channel.cjs','beta_channel','energy_agent_beta_app','infrastructure_agent_app'])fs.cpSync(path.join(ROOT,p),path.join(src,p),{recursive:true});
+  const go=n=>spawnSync(process.execPath,[path.join(src,'scripts/build-beta-channel.cjs'),path.join(tmp,n)],{encoding:'utf8'});assert.equal(go('goed').status,0);
+  const extra=path.join(src,'infrastructure_agent_app/runtime/config.json');fs.writeFileSync(extra,'{}');assert.match(go('extra').stderr,/precies/);fs.rmSync(extra);
+  fs.rmSync(path.join(src,'infrastructure_agent_app/config.yaml'));assert.match(go('mist').stderr,/precies/);
 });
 test('Beta-app is een afzonderlijke app: eigen slug, naam, poort, zijbalk, versie en geen gedeelde map', () => {
   assert.equal(key(b,'slug'),'energy_agent_beta');assert.notEqual(key(b,'slug'),key(p,'slug'));

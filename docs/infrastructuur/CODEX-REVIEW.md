@@ -1,26 +1,22 @@
-# Herbeoordeling door Codex — kandidaat 3
+# Review door Codex — pull request Infrastructure Agent
 
-**Vraag:** is de bevinding op fase C hersteld, zonder nieuwe fout met gevolgen in de praktijk? Beperk de review tot fase C. Fase A (voorwaardelijk) en fase B hadden GO; `analysis.cjs` en het installatieplan zijn niet gewijzigd.
+Kandidaat 3 kreeg GO op fase B en C (code). Nieuw in deze pull request, en dus nog te beoordelen, is alleen de uitbreiding van het app-kanaal:
+
+- `scripts/build-beta-channel.cjs`: precies twee toegestane apps in plaats van één
+- `beta_channel/README.md`
+- `tests/energy-agent-beta.test.cjs`: kanaaltest uitgebreid, plus een test dat een extra of ontbrekende app wordt geweigerd
+- `infrastructure_agent_app/start.cjs`: poort instelbaar via een omgevingsvariabele, alleen voor de test; standaard blijft 8101
+
+**Vraag:** kan het kanaal iets anders aanbieden dan deze twee apps, en blijft de Energy Agent Beta er ongewijzigd in?
 
 ```
-cd broncode
-node --test tests/infrastructure-agent.test.cjs
+node --test tests/energy-agent-beta.test.cjs tests/infrastructure-agent.test.cjs
+node scripts/build-infrastructure-app.cjs --check
+node scripts/build-infrastructure-dashboard.cjs --check
 ```
 
-**Bevinding (MIDDEL):** bij een onbereikbare meter kwam de hele uurhistorie nog door als gemeten.
+Zonder netwerkpoort worden in `infrastructure-agent.test.cjs` twee tests zichtbaar overgeslagen.
 
-**Herstel:** nieuw bestand `agent/infrastructure/meters.cjs`. De agent onthoudt per meter de laatste echte melding en elke uitval. Alleen hele uren daarbuiten tellen, voor vermogen, kWh-teller en prijs.
+**Al bekend:** niet getest op de echte server of met een echte stekker; geen Docker-build; rollback niet geoefend; fase D is een voorstel.
 
-| Situatie | Uitkomst | Test |
-|---|---|---|
-| Jullie voorbeeld: onbereikbaar, nooit eerder gezien, uurwaarde 30 W | `available: false`, geen kWh | "onbereikbare meter zonder eerdere melding" |
-| Meldde eerst, daarna onbereikbaar | verbruik blijft staan op de laatste melding | "uitval van de meter" |
-| Daarna hersteld, of agent herstart | uren van de uitval blijven buiten de telling | idem |
-
-Verder gewijzigd: het statusdocument heeft per meter `month_hours_percent`, zodat een onvolledige maand zichtbaar is; `server.cjs` is gesplitst zodat de pagina zonder netwerkpoort te testen is.
-
-**Jullie EPERM:** de inhoud van de paginatest draait nu ook zonder poort. De twee tests die echt een poort openen, worden in jullie omgeving zichtbaar overgeslagen. Verwacht daar 30 geslaagd en 2 overgeslagen; bij de bouwer 32 geslaagd. De starttest van de app blijft bij jullie dus ongeverifieerd.
-
-**Al bekend:** niet getest op de echte server of met een echte stekker; geen Docker-build; uren van vóór de agent komen ongetoetst uit Home Assistant; verbruik kan na uitval te laag zijn.
-
-**Oordeel:** GO of NO-GO voor fase C, en of fase B GO blijft. Niets installeren, pushen of mergen.
+**Oordeel:** GO of NO-GO op de exacte commit van de pull request. Niets installeren of mergen.

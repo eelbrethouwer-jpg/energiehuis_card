@@ -1,5 +1,14 @@
 # PROJECT_STATUS — Energiehuis
 
+## Infrastructure Agent 0.1.0-beta.1 · concept · niet gemerged
+
+- **Basis:** `main` `47cb788`; branch `feature/infrastructure-agent-20261228`.
+- **Gebouwd:** alleen-lezen agent, HA-dashboard en installatieplan voor de Proxmox-server; het betakanaal kan nu twee apps bevatten. Kaart, HACS-bundel en bestaande Energy-apps ongewijzigd.
+- **Review:** Codex gaf GO op de code van kandidaat 3 (fase B en C). De kanaaluitbreiding is nog niet onafhankelijk beoordeeld.
+- **Automatisch getest:** aantallen en commit staan in de PR.
+- **Praktisch getest:** alleen in Home Assistant 2026.12.3 met een nagebootste Proxmox. Niet op de echte server; Docker-build niet uitgevoerd.
+- **Gepubliceerd:** nee.
+
 ## Energy Agent Beta 0.5.0-beta.11 · releasevoorstel · cockpitopdracht 34
 
 - **Basis:** `main` `3523645`; branch `claude/release-34`. Releaseakkoord van de eigenaar in de cockpit (Merge en release) op 2026-12-25.

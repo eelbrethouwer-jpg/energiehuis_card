@@ -52,7 +52,7 @@ Gebruik niet het token van de Cockpit Collector. Zo kan elk token los worden ing
 
 ## Fase B — Infrastructure Agent
 
-1. Bestaand app-kanaal gebruiken. Dit vraagt eerst een pull request, onafhankelijke review en merge. `scripts/build-beta-channel.cjs` staat nu precies één app toe en moet dan worden uitgebreid; dat is bewust nog niet gedaan.
+1. Bestaand app-kanaal `beta-apps` gebruiken; het bouwscript neemt de Infrastructure Agent nu mee. Eerst nodig, elk met apart akkoord: merge van de pull request en daarna het bijwerken van tak `beta-apps`. De Energy Agent Beta in dat kanaal verandert daar niet door.
 2. HA → Personen → Gebruikers: maak `infrastructure-agent`, **geen beheerder**, alleen lokaal netwerk. Maak met die gebruiker een langdurig token.
 3. App *Infrastructure Agent* installeren, token invullen bij de opties, starten. De app start niet vanzelf na een herstart (`boot: manual`); zet dat pas aan na een week goed werken.
 4. `infrastructuur_sensoren.yaml` in `/config/packages/` zetten (**bestandsnaam met onderstrepingstekens**: HA weigert een streepje). In `configuration.yaml` moet onder `homeassistant:` staan: `packages: !include_dir_named packages`. Eerst "Configuratie controleren", dan herstarten.
