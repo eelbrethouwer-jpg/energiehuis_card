@@ -29,6 +29,8 @@ Het maanddoel (`monthly_target_eur`, standaard € 200) is een **gemiddeld jaarb
 De bestaande productie-app rekent ongewijzigd met een maanddoel; die logica is bewust niet aangepast tot de Beta is geaccepteerd.
 
 ## Nieuwe opties in beta.3 (allemaal optioneel)
+`weather_forecast` (standaard aan): verwachte wind en zon in Nederland, van [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), gratis voor niet-commercieel gebruik). De app leert uit je eigen prijzen hoeveel wind en zon de stroom goedkoper maken en gebruikt dat alleen als de fout in de dagelijkse toets aantoonbaar daalt (zie tabblad Leren). Zonder weer werkt de verwachting gewoon door.
+
 `contract_start_month` (JJJJ-MM, standaard 2026-11: maanden ervoor zijn een ander contract), `budget_year_follows_contract` (standaard aan: het budgetjaar loopt vanaf de contractmaand), `import_history` (standaard aan: historie-import uit de langetermijnstatistieken, alleen lezen). Cupra- en Alfen-sensoren worden automatisch herkend; wat niet of dubbelzinnig is, koppel je in `vehicle_entities_json`.
 
 ## Leeswijzer
@@ -49,7 +51,7 @@ De bestaande productie-app rekent ongewijzigd met een maanddoel; die logica is b
   Pas vanaf 5 sessies volgt een conclusie. De referentie is berekend en niet gemeten, dus het blijft een onderbouwde schatting. Laadplannen van vóór deze functie tellen niet mee.
 
 ## Gegevens
-Alleen in `/data` van deze app: `beta-agent-state.json`, `beta-agent-state.history.json`, `beta-agent-state.audit.jsonl`, `beta-predictive.json`, `beta-runtime-config.json` (zonder token). Niets verlaat je systeem; geen externe AI of API.
+Alleen in `/data` van deze app: `beta-agent-state.json`, `beta-agent-state.history.json`, `beta-agent-state.audit.jsonl`, `beta-predictive.json`, `beta-runtime-config.json` (zonder token). Je eigen gegevens verlaten je systeem niet en er is geen externe AI. Met `weather_forecast` aan haalt de app elke zes uur een openbare weersverwachting op bij Open-Meteo; daarbij gaan alleen vaste punten in Nederland mee, geen adres, token of verbruik. Zoals bij elke website ziet Open-Meteo wel je internetadres.
 
 ## Terugdraaien
 Stop en verwijder de Beta-app (of verwijder de repository-regel). De productie-app, de HACS-kaart, automatiseringen en entiteiten zijn niet gewijzigd; de Beta schrijft geen bestanden buiten haar eigen `/data`.

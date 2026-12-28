@@ -1,6 +1,6 @@
 # Energiehuis Energy Agent BETA
 
-Afzonderlijke Home Assistant-app naast de bestaande *Energiehuis Energy Agent*. **Alleen lezen**: ze gebruikt de bestaande leesclient (uitsluitend `GET /api/states` en recorderhistorie), bedient niets, roept geen services aan en wijzigt geen automatiseringen.
+Afzonderlijke Home Assistant-app naast de bestaande *Energiehuis Energy Agent*. **Alleen lezen**: ze gebruikt de bestaande leesclient (uitsluitend `GET /api/states` en recorderhistorie), haalt met `weather_forecast` een openbare weersverwachting op, bedient niets, roept geen services aan en wijzigt geen automatiseringen.
 
 | | Productie-app | Beta-app |
 |---|---|---|

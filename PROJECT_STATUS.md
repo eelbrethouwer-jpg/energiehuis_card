@@ -1,5 +1,13 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent Beta · prijsverwachting met wind en zon · concept-PR, niet gemerged
+
+- **Basis:** `main` `d7198b7`; branch `claude/cockpit-issue-129`.
+- **Gebouwd:** openbare wind- en zonverwachting (Open-Meteo, optie `weather_forecast`), dagelijkse toets van drie methoden, geleerd prijsniveau, bandbreedte uit gemeten fouten en volledige beoordeling van adviezen. Alleen de Beta; versienummer ongewijzigd.
+- **Automatisch getest:** aantallen en commit staan in de PR.
+- **Praktisch getest:** niet op een echte Home Assistant.
+- **Gepubliceerd:** niets.
+
 ## Infrastructure Agent 0.1.0-beta.1 · concept · niet gemerged
 
 - **Basis:** `main` `59e2a91`; branch `feature/infrastructure-agent-20261228`.

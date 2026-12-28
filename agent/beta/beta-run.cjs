@@ -5,10 +5,11 @@ const {validateConfig,JsonStore,acquireLock,HomeAssistantReader,EnergyAgent}=req
 const {BetaPredictive,VERSION}=require('./beta-predictive.cjs');
 const {createBetaServer}=require('./beta-server.cjs');
 const {StatsSocket,wsUrl}=require('./ha-ws-readonly.cjs');
+const {fetchWeather}=require('./weather-client.cjs');
 const {writeYearSnapshot,YEAR_SNAPSHOT_PATH}=require('./year-export.cjs');
 const OPEN_CHECKS=[
   'Voertuigmeetdefinities (SoC, capaciteit, beschikbare energie) zijn onbewezen: zonder bewijs gebruikt de Beta alleen de handmatig opgegeven laadenergie.',
-  'Het prijsmodel is een profielmediaan uit eigen historie; de kwaliteit is nog niet met echte data beoordeeld. Pas na genoeg beoordeelde adviezen is een uitspraak over leren mogelijk.',
+  'De prijsverwachting toetst dagelijks drie methoden op eigen historie (profiel, prijsniveau, wind en zon) en gebruikt een uitgebreidere methode alleen als die aantoonbaar beter is. De werking met de echte sensoren is nog niet beoordeeld.',
   'Wachten wordt alleen geadviseerd; de herbeoordeling vindt plaats bij het openen van deze pagina of bij de volgende periodieke berekening.',
   'Kostenprognose, besparing en leren zijn schattingen op uur- en kwartiermetingen en zijn geen bewezen besparing.',
   'Jaarbudget: het maanddoel is een gemiddelde (jaarbudget/12). Zonder 12 verschillende volledige kalendermaanden of een opgegeven profiel is de seizoensverdeling gelijkmatig en dus geen werkelijk patroon; voorschotten en werkelijke kosten blijven gescheiden.',
@@ -29,6 +30,13 @@ try{
     try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.runImport(sock);}
     catch(error){beta.state.imports={...(beta.state.imports||{}),at:new Date().toISOString(),errors:[String(error.message||error)],months:beta.state.imports?.months||{}};console.error('Energy Agent Beta import:',String(error.message||error));}
     finally{try{sock?.close();}catch{}importing=false;}};
+  // Openbare weersverwachting (wind en zon): bij de start en elke zes uur. Lukt het niet, dan blijft de prijsverwachting zonder weer werken.
+  let weatherBusy=false;
+  const runWeather=async()=>{if(weatherBusy||config.weatherForecast===false)return;weatherBusy=true;
+    try{beta.setWeather(await fetchWeather());}
+    catch(error){beta.weatherError=String(error.message||error);console.error('Energy Agent Beta weer:',beta.weatherError);}
+    finally{weatherBusy=false;}};
+  setTimeout(runWeather,Number(config.predictive?.firstWeatherMs)||5000);const weatherTimer=setInterval(runWeather,6*3600e3);
   // Vergelijking met vorig jaar: kort na de start en daarna elk uur (alleen lezen).
   let comparing=false;
   // Optioneel: kleine momentopname voor een HA-sensor (alleen een bestand in de gedeelde map; geen token, geen ruwe metingen).
@@ -43,6 +51,6 @@ try{
   const interval=Math.max(1,Math.min(60,Number(config.predictive?.intervalMinutes)||5))*60000,timer=setInterval(tick,interval);setTimeout(tick,Number(config.predictive?.firstTickMs)||15000);
   const server=createBetaServer({store,getBeta:()=>cached,port:config.statusPort,host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,agent});
   server.on('error',e=>{console.error('Energy Agent Beta status server:',e.message);agent.stop();releaseLock();process.exitCode=1;});
-  for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{clearInterval(timer);clearInterval(importTimer);clearInterval(yearTimer);agent.stop();server.close();releaseLock();process.exit(0);});
+  for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{clearInterval(timer);clearInterval(importTimer);clearInterval(yearTimer);clearInterval(weatherTimer);agent.stop();server.close();releaseLock();process.exit(0);});
   process.stdout.write(`Energy Agent Beta ${VERSION} gestart (alleen lezen).\n`);
 }catch(error){console.error(error.message);process.exitCode=1;}

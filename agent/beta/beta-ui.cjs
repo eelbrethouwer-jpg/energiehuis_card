@@ -153,6 +153,13 @@ function client(){
     const pb=el('section',null,'wide');pb.append(el('h2','Stroomprijzen: bevestigd en verwacht'));const box2=el('div');box2.id='chart2';const tip2=el('div','Tik op een balk voor details.','tip muted');tip2.id='tip2';
     const pr=sn.prices;pb.append(box2,tip2,row('Bevestigde uren',String((pr.knownHours||[]).length)),row('Verwachte uren',String((pr.forecastHours||[]).length)+' · horizon '+pr.horizonHours+' uur'),el('small',pr.explanation||''),...(pr.forecastNotes||[]).map(n=>el('small',n)),
       el('small','Verwachtingen zijn onzeker en staan gestreept met een bandbreedte; alleen bevestigde tarieven zijn zeker.'));
+    const W=d.weather||{},ws=el('section',null,'wide'),gw=n=>ok(n)?n.toFixed(1).replace('.',',')+' GW':'—',lvl=(n,u)=>!ok(n)||!ok(u)||u<=0?'':n>=u*1.25?'meer dan gewoonlijk':n<=u*.75?'minder dan gewoonlijk':'ongeveer gewoon';
+    ws.append(el('h2','Verwachte wind en zon'));
+    if(!W.enabled)ws.append(el('p','Uitgezet in de app-opties (weather_forecast).','muted'));
+    else if(!W.available)ws.append(el('p',W.error?'Niet beschikbaar: '+W.error+'. De prijsverwachting werkt zonder weer.':'Wordt kort na de start opgehaald.','muted'));
+    else{ws.append(...W.days.map(x=>row(new Date(x.day+'T12:00:00Z').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Amsterdam'}),'wind '+gw(x.windGw)+' · zon '+gw(x.solarGw))),...W.days.slice(0,3).map(x=>el('small',new Date(x.day+'T12:00:00Z').toLocaleDateString('nl-NL',{weekday:'long',timeZone:'Europe/Amsterdam'})+': '+lvl(x.windGw,W.usual.windGw)+' wind, '+lvl(x.solarGw,W.usual.solarGw)+' zon')),
+      el('small','Daggemiddelden, globaal geschat voor Nederland. '+(pr.forecastMethod==='weer'?'Dit telt nu mee in de prijsverwachting.':'Dit telt nu nog niet mee in de prijsverwachting; zie Leren.')+' Opgehaald '+when(W.fetchedAt)+'.'+(W.error?' Laatste poging mislukt: '+W.error+'.':'')));
+      const by=el('small'),lk=(t,u)=>{const n=el('a',t);n.href=u;n.target='_blank';n.rel='noopener noreferrer';n.style.color='inherit';return n;};by.append(lk('Weather data by Open-Meteo.com','https://open-meteo.com/'),document.createTextNode(' ('),lk('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),document.createTextNode('), omgerekend naar wind- en zonvermogen.'));ws.append(by);}
     const bs=el('section',null,'wide');bs.append(el('h2','Jaarbudget tegenover werkelijke en verwachte kosten'));
     if(bu&&bu.status==='ok'){const s=bu.summary,b3=el('div');b3.id='chart3';bs.append(b3,row('Werkelijk tot nu / budget',euro(s.ytdActualEur)+' / '+euro(s.ytdBudgetEur)),row('Afwijking tot nu',(s.ytdDeviationEur>=0?'+':'')+euro(s.ytdDeviationEur),(s.level==='unknown'||s.level==='indicative')?'grey':s.ytdDeviationEur>0?'warn':'good'),
       row('Verwachte jaarkosten',euro(s.expectedYearEur)+(s.expectedYearRangeEur?' ('+euro(s.expectedYearRangeEur[0])+' – '+euro(s.expectedYearRangeEur[1])+')':'')),row('Benodigd termijnbedrag',euro(s.requiredAverageInstallmentEur)+(ok(s.currentAdvanceEur)?' · huidig voorschot '+euro(s.currentAdvanceEur):'')),el('small',s.installment.text),el('small','Seizoensverdeling: '+bu.profile.label));
@@ -167,10 +174,17 @@ function client(){
       ycs.append(el('small','Water: '+YC.comparison.water.reason+'. Alleen uren die in beide periodes bekend zijn tellen mee; ontbrekende metingen blijven onbekend. Berekend '+when(YC.at)+'.'),el('small','Alleen advies: er wordt niets automatisch bediend.'));}
     const co=el('section');co.append(el('h2','Kostenprognose (bestaande Energy Agent)'));const mf=st?.latest?.monthForecast,c=st?.latest?.costs||{};
     co.append(row('Kosten deze maand',euro(c.knownMonthly??c.electricityMonth)),row('Prognose einde maand',mf&&ok(mf.monthlyForecast)?euro(mf.monthlyForecast):'nog niet beschikbaar'),...(Array.isArray(mf?.accuracy)&&mf.accuracy.length?mf.accuracy.slice(-3).reverse().map(e=>row('Prognose '+e.month,ok(e.actualEur)?euro(e.forecastEur)+' vs '+euro(e.actualEur):euro(e.forecastEur)+' · wacht op maandeinde')):[row('Eerdere prognoses','nog geen vastgelegd')]));
-    fill('t-prognose',pb,bs,ycs,co);priceChart($('chart2'),sn,'tip2',state.session);if(bu&&bu.status==='ok')budgetChart($('chart3'),bu);
+    fill('t-prognose',pb,ws,bs,ycs,co);priceChart($('chart2'),sn,'tip2',state.session);if(bu&&bu.status==='ok')budgetChart($('chart3'),bu);
     // ---- Leren
     const L=d.learning,lr=el('section');lr.append(el('h2','Voorspelkwaliteit'),row('Beoordeelde adviezen',String(L.evaluatedDecisions)),row('Gemiddelde afwijking',ok(L.meanAbsErrorEurKwh)?eur3(L.meanAbsErrorEurKwh)+' €/kWh':'—'),row('Gemiddelde bias',ok(L.meanBiasEurKwh)?eur3(L.meanBiasEurKwh)+' €/kWh':'—'),row('Binnen bandbreedte',ok(L.meanWithinBand)?Math.round(L.meanWithinBand*100)+'%':'—'),
       row('Backtest tegen eenvoudige baseline',L.backtest?(L.backtest.status==='ok'?L.backtest.verdict+' · '+L.backtest.folds+' dagen':nice(L.backtest.verdict||L.backtest.status)):'—'),el('small',L.note));
+    const PL=L.prices,pl=el('section'),MNL={profiel:'gewoon uurpatroon',niveau:'uurpatroon + recent prijsniveau',weer:'uurpatroon + prijsniveau + wind en zon'},ct=n=>ok(n)?(n*100).toFixed(1).replace('.',',')+' ct':'—';
+    pl.append(el('h2','Leert de prijsverwachting?'));
+    if(!PL)pl.append(el('p','Nog niet berekend.','muted'));
+    else{pl.append(row('Nu gebruikt',MNL[PL.usedNow||'profiel'],PL.usedNow&&PL.usedNow!=='profiel'?'good':'grey'),...['profiel','niveau','weer'].map(k=>row('Gemiddelde fout · '+MNL[k],PL.stats[k]?ct(PL.stats[k].maeEurKwh)+' per kWh':'te weinig meetdagen')),
+      el('small','Prijsniveau: '+PL.comparisons.niveau.reason+'. Wind en zon: '+PL.comparisons.weer.reason+'.'),...(PL.effect?[row('Geleerd: 1 GW extra wind',ct(PL.effect.windEurPerGw)+' per kWh'),row('Geleerd: 1 GW extra zon',ct(PL.effect.solarEurPerGw)+' per kWh')]:[]),
+      det('Per dag',...PL.daily.map(x=>{const m=x.methods[PL.method]||x.methods.profiel;return row(x.day,'werkelijk '+ct(x.actualEurKwh)+' · verwacht '+ct(x.actualEurKwh+m.biasEurKwh)+' · fout '+ct(m.maeEurKwh));})),
+      el('small','Elke dag nagerekend met alleen gegevens van vóór die dag. Een uitgebreidere methode wordt pas gebruikt als de fout aantoonbaar kleiner is.'));}
     const DL=st?.latest?.monthForecast?.learning||{},dl=el('section');dl.append(el('h2','Dagkosten stroom: voorspelfout'),...(DL.evaluatedDays?[row('Gemiddelde fout per dag',euro(DL.meanAbsErrorEur)+' · '+DL.evaluatedDays+' dagen'),
       row('Weekdagpatroon',DL.method==='weekday'?'gebruikt ('+euro(DL.weekdayMaeEur)+' tegenover '+euro(DL.baseMaeEur)+')':DL.comparedDays<DL.minCompareDays?'nog niet beoordeeld ('+DL.comparedDays+' van '+DL.minCompareDays+' dagen)':'niet aantoonbaar beter'),
       ...DL.days.slice().reverse().map(x=>row(x.date,'verwacht '+euro(x.predictedEur)+' · werkelijk '+euro(x.actualEur)+' · fout '+(x.errorEur>0?'+':'')+euro(x.errorEur))),
@@ -181,7 +195,7 @@ function client(){
       el('small','Een schatting op kwartiermetingen is geen bewezen besparing. In de vergelijking tellen alleen gevolgde, achteraf beoordeelde sessies.'));
     const ad=el('section',null,'wide');ad.append(el('h2','Eerdere adviezen'),el('ul',null));
     const ul=ad.lastChild;(d.decisions.length?d.decisions:[null]).forEach(x=>{const li=el('li');if(!x)li.append(el('span','Nog geen vastgelegde adviezen.','muted'));else li.append(el('b',when(x.at)+' · '+((OUT[x.outcome]||[x.outcome])[0])),el('small',nice(x.reason)),el('small',x.evaluated?'achteraf beoordeeld':'nog niet beoordeeld'));ul.append(li);});
-    fill('t-leren',lr,dl,bsv,ad);
+    fill('t-leren',pl,lr,dl,bsv,ad);
     // ---- Beheer
     const src=el('section');src.append(el('h2','Gegevensbronnen'),...m.sources.map(x=>row(x.label,x.configured?x.entity:'niet ingesteld',x.configured?'ent':'warn')));
     const ses2=el('section');ses2.append(el('h2','Sensorconfiguratie'),el('small','Automatisch herkend of handmatig gekoppeld. Een handmatige koppeling (vehicle_entities_json) gaat voor.'));
