@@ -66,8 +66,8 @@ views:
             features:
               - type: "bar-gauge"
           - type: "tile"
-            entity: "sensor.pve_node_pve_memory_free"
-            name: "Vrij geheugen"
+            entity: "sensor.pve_node_pve_memory_used"
+            name: "RAM in gebruik"
             icon: "mdi:memory"
             grid_options:
               columns: 6
@@ -274,6 +274,11 @@ views:
                 tap_action:
                   action: "navigate"
                   navigation_path: "vm-105"
+          - type: "markdown"
+            text_only: true
+            grid_options:
+              columns: "full"
+            content: "RAM is door Proxmox van buitenaf gemeten en telt tijdelijke bestanden mee. Een VM lijkt daardoor vaak voller dan hij is."
       - type: "grid"
         cards:
           - type: "heading"
@@ -466,7 +471,7 @@ views:
               - type: "bar-gauge"
           - type: "tile"
             entity: "sensor.pve_qemu_100_homeassistant_memory_used_perc"
-            name: "Geheugen"
+            name: "RAM met cache"
             icon: "mdi:memory"
             grid_options:
               columns: 6
@@ -630,7 +635,7 @@ views:
               - type: "bar-gauge"
           - type: "tile"
             entity: "sensor.pve_qemu_101_ai_development_memory_used_perc"
-            name: "Geheugen"
+            name: "RAM met cache"
             icon: "mdi:memory"
             grid_options:
               columns: 6
@@ -794,7 +799,7 @@ views:
               - type: "bar-gauge"
           - type: "tile"
             entity: "sensor.pve_qemu_102_agent_runtime_memory_used_perc"
-            name: "Geheugen"
+            name: "RAM met cache"
             icon: "mdi:memory"
             grid_options:
               columns: 6
@@ -958,7 +963,7 @@ views:
               - type: "bar-gauge"
           - type: "tile"
             entity: "sensor.pve_qemu_103_app_hosting_memory_used_perc"
-            name: "Geheugen"
+            name: "RAM met cache"
             icon: "mdi:memory"
             grid_options:
               columns: 6
@@ -1122,7 +1127,7 @@ views:
               - type: "bar-gauge"
           - type: "tile"
             entity: "sensor.pve_qemu_104_planner_recovery_memory_used_perc"
-            name: "Geheugen"
+            name: "RAM met cache"
             icon: "mdi:memory"
             grid_options:
               columns: 6
@@ -1286,7 +1291,7 @@ views:
               - type: "bar-gauge"
           - type: "tile"
             entity: "sensor.pve_qemu_105_ai_acceptance_memory_used_perc"
-            name: "Geheugen"
+            name: "RAM met cache"
             icon: "mdi:memory"
             grid_options:
               columns: 6
