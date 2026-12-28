@@ -1,4 +1,7 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.12
+- Laadplannen vergelijken: op de tab Slim laden staan per sessie (30 en 40 kWh) direct laden, de goedkoopste uren, zonneoverschot eerst en prijs en zon samen naast elkaar, met kosten, laadblokken, zonnestroom en hoe lang vóór vertrek de auto klaar is. Zon telt alleen mee met een ingestelde terugleverwaarde (`export_value_eur_kwh`). De vergelijking rekent tot de vertrektijd zelf, zonder de marge van 60 minuten van het advies. Alleen advies, er wordt niets bediend (#148).
+- Het prijsvak waarin de vertrektijd valt telt nu mee tot aan vertrek (#148).
 ## 0.5.0-beta.11
 - Voorspelling van dagkosten stroom: onder Leren staat nu per dag hoe ver de nagerekende voorspelling van de werkelijke kosten af lag. Is het weekdagpatroon (bijvoorbeeld werkdag tegenover weekend) over minstens 14 vergelijkbare dagen minstens 5% nauwkeuriger, dan gebruikt de maandprognose dat. Gas telt niet mee en de prijsverwachting is niet veranderd. Alleen lezen (#150).
 ## 0.5.0-beta.10
