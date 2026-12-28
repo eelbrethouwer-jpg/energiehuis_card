@@ -14,8 +14,10 @@ const {FINDINGS}=require('./findings.cjs');
 const {summarize:summarizeUsage,usageProfile}=require('./historical-usage.cjs');
 const {readYearComparison}=require('./year-statistics.cjs');
 const {readUsageStatistics}=require('./usage-statistics.cjs');
+const {readSolarHealth}=require('./solar-health.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
 const VERSION='0.5.0-beta.11';
+const SOLAR_MAX_AGE_MS=36*HOUR;   // de import draait dagelijks
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,imports:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;
@@ -66,10 +68,22 @@ class BetaPredictive{
     // Eigen historie uit de statistieken energiehuis:* (alleen lezen). Een fout hier blokkeert de rest van de import niet; bij geen resultaat blijft de vaste optie de terugval.
     try{const u=await readUsageStatistics({socket,now:this.clock()});this.state.usageStats={at:u.at,usage:u.usage,inventory:u.inventory,errors:u.errors};}
     catch(error){this.state.usageStats={at:new Date(this.clock()).toISOString(),usage:null,inventory:[],errors:[String(error.message||error)]};}
+    // Gezondheidscheck zonnepanelen (dagelijks, alleen lezen). Een fout wordt getoond en levert nooit een melding over de panelen op.
+    try{this.state.solarHealth=await readSolarHealth({socket,entity:e.solar,now:this.clock()});}
+    catch(error){this.state.solarHealth={at:new Date(this.clock()).toISOString(),entity:e.solar||null,status:'insufficient',reason:'statistieken lezen mislukt: '+String(error.message||error),blocks:[]};}
     const prev=this.state.imports?.months||{};
     this.state.imports={at:res.at,inventory:res.inventory,price:res.price,skipped:res.months.skipped,errors:res.errors,months:{...prev,...res.months.imported}};   // zelfde maand: vervangen, nooit optellen
     try{writeJsonAtomic(this.file,this.state);}catch(error){this.saveError=String(error.message||error);}
     return this.state.imports;
+  }
+  // Opgeslagen beoordeling van de zonnepanelen; bij tonen gemarkeerd als verouderd wanneer ze niet meer bij de instellingen past of niet actueel is.
+  solarHealthView(){
+    const h=this.state.solarHealth;if(!h)return null;
+    const age=this.clock()-Date.parse(h.at);
+    const why=this.config.predictive?.importHistory===false?'de historie-import staat uit'
+      :(h.entity||null)!==(this.config.entities?.solar||null)?'de zonnesensor is sindsdien gewijzigd'
+      :!(age<=SOLAR_MAX_AGE_MS)?'de beoordeling is niet meer bijgewerkt':null;
+    return why?{...h,stale:true,staleReason:why}:h;
   }
   // Seizoensverdeling uit de eigen historie (live of optie); alleen een verdeling, geen bedragen. null als de historie niet volledig is.
   historyProfileShares(){
@@ -144,7 +158,7 @@ class BetaPredictive{
     const s=this.last?.snap,st=this.state;
     const ev=st.outcomes.filter(o=>o.status==='evaluated');
     const mean=f=>ev.length?ev.reduce((x,o)=>x+o[f],0)/ev.length:null;
-    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,snapshot:s?JSON.parse(JSON.stringify(s)):null,
+    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,solarHealth:this.solarHealthView(),snapshot:s?JSON.parse(JSON.stringify(s)):null,
       budget:this.budget||{status:'not_configured',reason:'nog niet berekend'},vehicleStatus:this.statusNow||{},management:this.management(),decisions:st.decisions.slice(-8).reverse().map(d=>({at:iso(d.decidedAt),outcome:d.outcome,reason:d.reason,latestSafeStart:d.latestSafeStart,recheckAt:d.recheckAt,expectedSavingEur:d.expectedSavingEur,pessimisticSavingEur:d.pessimisticSavingEur,bestKnownCostEur:d.bestKnownCostEur,evaluated:d.evaluated})),
       learning:{evaluatedDecisions:ev.length,meanAbsErrorEurKwh:mean('maeEurKwh'),meanBiasEurKwh:mean('biasEurKwh'),meanWithinBand:mean('withinBandShare'),backtest:st.backtest,
         note:ev.length?'Gebaseerd op echte, achteraf beoordeelde adviezen.':'Nog geen beoordeelde adviezen: er worden geen leerresultaten verzonnen.'},
