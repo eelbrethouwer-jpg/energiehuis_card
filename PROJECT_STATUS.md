@@ -1,8 +1,8 @@
 # PROJECT_STATUS — Energiehuis
 
-## Infrastructure Agent 0.1.0-beta.2 · lokale kandidaat · niet gemerged
+## Infrastructure Agent 0.1.0-beta.2 · concept · niet gemerged
 
-- **Basis:** `main` `d7198b7`; lokale branch `candidate/infrastructure-agent-beta2`.
+- **Basis:** `main` `d7198b7`; branch `feature/infrastructure-agent-beta2`.
 - **Gewijzigd:** een VM die volgens Proxmox vol lijkt, geeft geen blijvende waarschuwing meer maar hooguit één tip; Proxmox telt cache mee. Dashboardtegel “Vrij geheugen” vervangen door “RAM in gebruik”.
 - **Aanleiding:** op de echte server stonden VM 100 en 103 op 97 % en 99 %, terwijl er binnenin 44 % en 55 % beschikbaar was.
 - **Review:** nog niet onafhankelijk beoordeeld.
