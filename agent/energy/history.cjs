@@ -24,12 +24,28 @@ class History{
     const key=new Date(Math.floor(at/HOUR)*HOUR).toISOString(),q=Math.floor((at%HOUR)/QUARTER);
     const hour=this.data.hours[key]||={};
     const cells=hour[channel]||=[null,null,null,null];
+    // Een latere meting in hetzelfde kwartier mag eerder gemeten laden niet wissen.
+    if(channel==='charger')this.notePeak(at,value);
     if(cells[q]!==null&&!overwrite)return;
     const rounded=Math.round(value*10000)/10000;
     if(cells[q]!==rounded){cells[q]=rounded;this.dirty=true;}
     // Herkomst alleen voor niet-live waarden; een live meting wist die markering weer.
     if(origin){((hour.origin||={})[channel]||=[null,null,null,null])[q]=origin;this.dirty=true;}
     else if(hour.origin?.[channel]?.[q])hour.origin[channel][q]=null;
+  }
+  // Hoogst gemeten laadvermogen per kwartier, los van de bewaarde kwartierwaarde.
+  notePeak(at,value){
+    if(!Number.isFinite(value)||!Number.isFinite(at))return;
+    const hour=this.data.hours[new Date(Math.floor(at/HOUR)*HOUR).toISOString()]||={},q=Math.floor((at%HOUR)/QUARTER);
+    const peaks=hour.chargerPeak||=[null,null,null,null];
+    if(peaks[q]===null||value>peaks[q]){peaks[q]=Math.round(value*10000)/10000;this.dirty=true;}
+  }
+  // Sleutel = begin van het kwartier, zoals bij quarters().
+  chargerPeaks(from,to){
+    const out=new Map();
+    for(let t=Math.floor(from/HOUR)*HOUR;t<to;t+=HOUR)
+      (this.data.hours[new Date(t).toISOString()]?.chargerPeak||[]).forEach((value,q)=>{const at=t+q*QUARTER;if(value!==null&&at+QUARTER>from&&at<to)out.set(at,value);});
+    return out;
   }
   // Sample = resultaat van analyze(). Alleen waarden met kwaliteit 'measured' bereiken deze velden.
   record(result){

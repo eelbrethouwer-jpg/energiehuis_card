@@ -62,6 +62,7 @@ function nightLoads(history,now,{days=NIGHT.recentDays+NIGHT.baselineDays}={}){
   const nightOf=at=>localParts(at).hour<NIGHT.endHour?dateKey(at):null;
   const charger=history.quarters('charger',from,now);
   for(const [at,q] of charger){const key=nightOf(at);if(key&&q.value>NIGHT.chargingW)charged.add(key);}
+  for(const [at,watts] of history.chargerPeaks(from,now)){const key=nightOf(at);if(key&&watts>NIGHT.chargingW)charged.add(key);}
   for(const [at,q] of history.quarters('house',from,now)){
     const key=nightOf(at);
     if(!key||q.origin==='recorder_held'||q.value<0)continue;

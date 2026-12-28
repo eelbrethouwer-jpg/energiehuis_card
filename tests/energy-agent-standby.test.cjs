@@ -5,6 +5,7 @@ const {History,HOUR,QUARTER}=require('../agent/energy/history.cjs');
 const {standbyReport,nightLoads}=require('../agent/energy/patterns.cjs');
 const {zonedToUtc}=require('../agent/energy/time.cjs');
 const {adviceFrom}=require('../agent/intelligence.cjs');
+const {backfill}=require('../agent/energy/backfill.cjs');
 
 // Nacht d = lokale datum 1 november 2026 + d (buiten de zomertijdwissel).
 const nightStart=d=>zonedToUtc(2026,11,1+d,0,0);
@@ -93,4 +94,17 @@ test('de gemelde stijging hoort bij het getoonde weekverbruik',()=>{
   assert.equal(report.status,'risen');
   assert.equal(report.riseW,report.currentW-report.baselineW);
   assert.ok(Math.abs(report.riseW-50)<=8,String(report.riseW));
+});
+test('later 0 W in hetzelfde kwartier wist gemeten laden niet',()=>{
+  const at=nightStart(34)+HOUR+60000,h=make();
+  for(const [offset,charger] of [[0,11000],[9*60000,0]])h.record({at:new Date(at+offset).toISOString(),powerW:{charger},readings:{}});
+  assert.equal(h.quarters('charger',at-60000,at+QUARTER).values().next().value.value,0);
+  assert.equal(nightLoads(h,morning(34)).some(n=>n.date==='2026-12-05'),false);
+  assert.equal(standbyReport(h,morning(34)).nights,6);
+});
+test('een korte laadbeurt uit de recorder telt ook als laden',async()=>{
+  const from=nightStart(34),h=make(),states={'sensor.lader':{attributes:{unit_of_measurement:'W'}}};
+  const rows=[[0,'0'],[HOUR+60000,'11000'],[HOUR+6*60000,'0']].map(([offset,state])=>({entity_id:'sensor.lader',last_changed:new Date(from+offset).toISOString(),state}));
+  await backfill({reader:{history:async()=>[rows]},history:h,config:{entities:{charger:'sensor.lader'}},states,finite:v=>Number(v),now:from+2*HOUR,days:1});
+  assert.equal(standbyReport(h,morning(34)).nights,6);
 });
