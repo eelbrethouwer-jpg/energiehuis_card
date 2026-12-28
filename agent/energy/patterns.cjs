@@ -51,35 +51,41 @@ function practiceReport(history,now){
   return {quality:daily.length>=7?'indicative':'limited',daily:daily.slice(-14),averageKwhPerDay:recentAvg,previousAverageKwhPerDay:previousAvg,changeFraction:previousAvg>0?(recentAvg-previousAvg)/previousAvg:null,nightStandbyW:night.length?median(night):null};
 }
 // Sluipverbruik: het lage huisverbruik tussen 00:00 en 05:00 (10e percentiel, zodat één uitschieter niet telt).
-// Een nacht met laden telt niet mee; vastgehouden recorderwaarden zijn geen meting.
+// Een nacht met laden telt niet mee; vastgehouden recorderwaarden zijn geen meting. Laden is alleen uit te sluiten
+// als bij ieder gemeten huiskwartier ook de laadpaal is gemeten; anders telt de nacht evenmin mee.
 const NIGHT={endHour:5,minQuarters:12,chargingW:100,riseW:35,recentDays:7,minElevated:4,baselineDays:28,minBaseline:7};
 const dayKey=(today,back)=>new Date(Date.parse(today)-back*DAY).toISOString().slice(0,10);
+// Datum van de laatst afgeronde nacht: vóór 05:00 loopt de nacht van vandaag nog.
+const lastNight=now=>dayKey(dateKey(now),localParts(now).hour<NIGHT.endHour?1:0);
 function nightLoads(history,now,{days=NIGHT.recentDays+NIGHT.baselineDays}={}){
-  const from=now-(days+1)*DAY,nights=new Map(),charged=new Set();
+  const from=now-(days+2)*DAY,nights=new Map(),charged=new Set(),unverified=new Set();
   const nightOf=at=>localParts(at).hour<NIGHT.endHour?dateKey(at):null;
-  for(const [at,q] of history.quarters('charger',from,now)){const key=nightOf(at);if(key&&q.value>NIGHT.chargingW)charged.add(key);}
+  const charger=history.quarters('charger',from,now);
+  for(const [at,q] of charger){const key=nightOf(at);if(key&&q.value>NIGHT.chargingW)charged.add(key);}
   for(const [at,q] of history.quarters('house',from,now)){
     const key=nightOf(at);
     if(!key||q.origin==='recorder_held'||q.value<0)continue;
+    const load=charger.get(at);
+    if(!load||load.origin==='recorder_held')unverified.add(key);
     if(!nights.has(key))nights.set(key,[]);
     nights.get(key).push(q.value);
   }
-  const today=dateKey(now),first=dayKey(today,days-1),open=localParts(now).hour<NIGHT.endHour;
-  return [...nights].filter(([key,values])=>key>=first&&!(open&&key===today)&&!charged.has(key)&&values.length>=NIGHT.minQuarters)
+  const last=lastNight(now),first=dayKey(last,days-1);
+  return [...nights].filter(([key,values])=>key>=first&&key<=last&&!charged.has(key)&&!unverified.has(key)&&values.length>=NIGHT.minQuarters)
     .sort(([a],[b])=>a.localeCompare(b)).map(([date,values])=>({date,watts:quantile(values,0.1)}));
 }
 // Per blok van zeven dagen de mediaan; 'risen' als minstens vier van de laatste zeven nachten duidelijk hoger liggen.
 function standbyReport(history,now){
-  const nights=nightLoads(history,now),today=dateKey(now);
-  const between=(newest,oldest)=>nights.filter(n=>n.date<=dayKey(today,newest)&&n.date>=dayKey(today,oldest));
+  const nights=nightLoads(history,now),last=lastNight(now);
+  const between=(newest,oldest)=>nights.filter(n=>n.date<=dayKey(last,newest)&&n.date>=dayKey(last,oldest));
   const mid=rows=>median(rows.map(r=>r.watts));
-  const weeks=[4,3,2,1,0].map(w=>{const rows=between(w*7,w*7+6);return {from:dayKey(today,w*7+6),to:dayKey(today,w*7),nights:rows.length,watts:mid(rows)};});
+  const weeks=[4,3,2,1,0].map(w=>{const rows=between(w*7,w*7+6);return {from:dayKey(last,w*7+6),to:dayKey(last,w*7),nights:rows.length,watts:mid(rows)};});
   const recent=between(0,NIGHT.recentDays-1),baseline=between(NIGHT.recentDays,NIGHT.recentDays+NIGHT.baselineDays-1);
   const base={weeks,nights:recent.length,baselineNights:baseline.length,currentW:mid(recent),baselineW:null,riseW:null};
   if(recent.length<NIGHT.minElevated||baseline.length<NIGHT.minBaseline)return {...base,status:'insufficient_data'};
   const baselineW=mid(baseline),elevated=recent.filter(n=>n.watts-baselineW>=NIGHT.riseW);
   const risen=elevated.length>=NIGHT.minElevated;
-  return {...base,baselineW,status:risen?'risen':'stable',riseW:risen?mid(elevated)-baselineW:null,elevatedNights:elevated.length};
+  return {...base,baselineW,status:risen?'risen':'stable',riseW:risen?base.currentW-baselineW:null,elevatedNights:elevated.length};
 }
 function analyzePatterns(history,powerW,now){
   return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),standby:standbyReport(history,now),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};

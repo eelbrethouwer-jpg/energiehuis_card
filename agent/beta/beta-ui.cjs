@@ -122,7 +122,7 @@ function client(){
     const SB=st?.latest?.patterns?.standby,night=el('section');night.append(el('h2','Sluipverbruik (nacht)'));
     if(!SB||!ok(SB.currentW))night.append(el('p','Nog geen bruikbare nachten gemeten.','muted'));
     else night.append(el('div',pw(SB.currentW),'big '+(SB.status==='risen'?'warn':'')),el('p',SB.status==='risen'?'Gestegen: ongeveer '+pw(SB.riseW)+' meer dan de weken ervoor.':SB.status==='stable'?'Geen blijvende stijging.':'Nog te weinig nachten om te vergelijken.',SB.status==='risen'?'warn':'muted'),
-      ...SB.weeks.filter(w=>ok(w.watts)).reverse().map(w=>row(w.from+' t/m '+w.to,pw(w.watts)+' · '+w.nights+' nacht(en)')),el('small','Laag huisverbruik tussen 00:00 en 05:00. Nachten waarin de auto laadt tellen niet mee.'));
+      ...SB.weeks.filter(w=>ok(w.watts)).reverse().map(w=>row(w.from+' t/m '+w.to,pw(w.watts)+' · '+w.nights+' nacht(en)')),el('small','Laag huisverbruik tussen 00:00 en 05:00. Nachten waarin de auto laadt of de laadpaalmeting ontbreekt, tellen niet mee.'));
     fill('t-overzicht',adv,now,bud,kans,night);
     // ---- Slim laden
     const veh=el('section');veh.append(el('h2','Cupra Born en Alfen'),...vehicleBlock(d));

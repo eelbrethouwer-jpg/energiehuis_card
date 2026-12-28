@@ -60,3 +60,37 @@ test('vastgehouden recorderwaarden, lopende nacht en korte historie tellen niet'
   const short=new History(null);fill(short,0,9,{extra:d=>d>=5?50:0});
   assert.equal(standbyReport(short,morning(8)).status,'insufficient_data');
 });
+test('een nacht zonder volledige laadpaalmeting telt niet mee',()=>{
+  // Laadpaalsensor valt weg tijdens het laden, de huissensor meet door en ligt hoger.
+  const h=make({extra:(d,q)=>d>=28&&q>=4?300:0,charger:(d,q)=>d>=28&&q>=4?null:0});
+  const report=standbyReport(h,morning(34));
+  assert.equal(report.nights,0);
+  assert.equal(report.status,'insufficient_data');
+  assert.equal(advice(h,34).length,0);
+  // Eén ontbrekend kwartier is al genoeg: laden is dan niet uit te sluiten.
+  const one=make({charger:(d,q)=>d===34&&q===7?null:0});
+  assert.equal(standbyReport(one,morning(34)).nights,6);
+  // Een doorgetrokken laadpaalwaarde is geen meting.
+  const held=make();held.setQuarter('charger',nightStart(34),0,{origin:'recorder_held'});
+  assert.equal(standbyReport(held,morning(34)).nights,6);
+});
+test('rond middernacht eindigen de weken op de laatst afgeronde nacht',()=>{
+  const h=make({extra:d=>d>=28&&d<32?50:0});
+  const before=standbyReport(h,nightStart(32)-QUARTER);
+  assert.equal(before.status,'risen');
+  for(const at of [nightStart(32),nightStart(32)+4*HOUR]){
+    const report=standbyReport(h,at);
+    assert.equal(report.nights,7);
+    assert.equal(report.status,'risen');
+    assert.deepEqual(report.weeks,before.weeks);
+  }
+  assert.equal(standbyReport(h,morning(32)).weeks.at(-1).to,'2026-12-03');
+});
+test('de gemelde stijging hoort bij het getoonde weekverbruik',()=>{
+  const recent=[0,0,0,50,100,100,100];
+  const h=make({extra:d=>d>=28?recent[d-28]:0});
+  const report=standbyReport(h,morning(34));
+  assert.equal(report.status,'risen');
+  assert.equal(report.riseW,report.currentW-report.baselineW);
+  assert.ok(Math.abs(report.riseW-50)<=8,String(report.riseW));
+});
