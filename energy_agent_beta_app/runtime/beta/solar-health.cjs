@@ -52,9 +52,22 @@ function survivesAnyWeek(days,periods,measure){
   }
   return true;
 }
-// Een daling is blijvend als ook het gewone niveau lager is, of als de beste dagen laag blijven zonder de eigen zonnigste week van elk jaar (bijvoorbeeld een begrensde omvormer).
-// Beide wegen moeten het weglaten van één willekeurige week doorstaan.
+// Zijn zonnige, gewone en sombere dagen allemaal evenveel lager? Dit vergelijkt per jaar de gesorteerde dagen, los van de datum, zodat verschoven zonnige dagen
+// niets verbergen. Een bewolkte week maakt alleen enkele dagen somber en laat de rest van de verdeling staan.
+const LEVELS=Object.freeze([0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9]);
+function levels(days,from,to){
+  const values=[];for(let t=from;t<to;t+=DAY){const v=days.get(date(t));if(v!==undefined)values.push(v);}
+  values.sort((a,b)=>a-b);
+  return LEVELS.map(q=>values.length<MIN_DAYS?null:values[Math.round(q*(values.length-1))]);
+}
+function lowAtEveryLevel(days,{from,to,years}){
+  const current=levels(days,from,to),refs=years.map(k=>levels(days,shift(from,k),shift(to,k)));
+  return current.every((v,i)=>isLow(v,refs.map(r=>r[i])));
+}
+// Een daling is blijvend als de hele verdeling van dagen in beide blokken lager ligt, of als ook het gewone niveau lager is, of als de beste dagen laag blijven zonder de eigen zonnigste week van elk jaar (bijvoorbeeld een begrensde omvormer).
+// De laatste twee wegen moeten het weglaten van één willekeurige week doorstaan.
 function persists(days,periods){
+  if(periods.every(period=>lowAtEveryLevel(days,period)))return true;
   if(survivesAnyWeek(days,periods,typical))return true;
   const bestDays=(d,from,to,skip)=>best(d,from,to,skip,BEST_DAYS).kwh;
   return periods.every(({from,to,years})=>isLow(withoutSunniestWeek(days,from,to),years.map(k=>withoutSunniestWeek(days,shift(from,k),shift(to,k)))))

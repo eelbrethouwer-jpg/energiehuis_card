@@ -64,6 +64,11 @@ test('anders verspreide zonnige dagen filteren een daling van 20% niet weg', asy
     assert.equal(r.status,'drop',`${spread} / ${together}`);assert.equal(r.dropPct,20);
   }
 });
+test('verschoven zonnige dagen met verder gelijke dagen verbergen een daling van 20% niet', async () => {
+  // Per blok zes zonnige dagen van 10 (eerdere jaren: eerste week; dit jaar: tweede week, 8), verder 5 (dit jaar 4).
+  const r=await read(stats(t=>new Date(t).getUTCFullYear()<2027?(inBlock(t,[0,1,2,3,4,5])?1:0.5):(inBlock(t,[7,8,9,10,11,12])?0.8:0.4)));
+  assert.deepEqual(r.blocks.map(b=>b.diffPct),[-20,-20]);assert.equal(r.status,'drop');assert.equal(r.dropPct,20);
+});
 test('een begrenzing die alleen de zonnigste dagen raakt wordt nog gemeld', async () => {
   const r=await read(stats(t=>Math.min(weather(t),t>=NOW-60*DAY?0.8:1)));
   assert.equal(r.status,'drop');assert.equal(r.dropPct,20);
