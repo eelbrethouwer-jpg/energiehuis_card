@@ -40,6 +40,8 @@ async function backfill({reader,history,config,states,finite,now,days}){
       if(!item)continue;
       const unit=String(states[item.id].attributes?.unit_of_measurement||'').toLowerCase();
       const convert=state=>{const n=finite(state);if(n===null)return null;return item.channel==='price'?n:unit==='kw'?n*1000:unit==='w'?n:null;};
+      // Een korte laadbeurt tussen twee kwartiermiddens zit niet in de kwartierwaarden.
+      if(item.channel==='charger')for(const row of rows){const watts=convert(row.state);if(watts>0)history.notePeak(stampOf(row),watts);}
       for(const q of quarterValues(rows,start,end,convert,{maxHoldMs,heartbeats})){history.setQuarter(item.channel,q.t,q.value,{overwrite:false,origin:q.held?'recorder_held':'recorder'});samples++;}
     }
   }

@@ -136,7 +136,12 @@ function client(){
     if(a.predicted)kans.append(row('Wachten op goedkopere uren (verwacht)',euro(a.predicted.expectedSavingEur)+' · minimaal '+euro(a.predicted.pessimisticSavingEur),'warn'),el('small','Gebaseerd op verwachte prijzen; niet bevestigd.'));
     feas.forEach(x=>kans.append(row('Sessie '+x.kwh+' kWh op de goedkoopste bevestigde uren',euro(x.costEur)+' · '+eur3(x.avgEurKwh)+' €/kWh')));
     if(!feas.length&&!a.predicted)kans.append(el('p','Nog geen kansen te tonen: '+(Object.values(a.sessions||{})[0]?.reason?nice(Object.values(a.sessions)[0].reason):'ontbrekende gegevens')+'.','muted'));
-    fill('t-overzicht',adv,now,bud,kans);
+    const SB=st?.latest?.patterns?.standby,night=el('section');night.append(el('h2','Sluipverbruik (nacht)'));
+    const measured=SB?SB.weeks.filter(w=>ok(w.watts)):[];
+    if(!measured.length)night.append(el('p','Nog geen bruikbare nachten gemeten.','muted'));
+    else night.append(...(ok(SB.currentW)?[el('div',pw(SB.currentW),'big '+(SB.status==='risen'?'warn':'')),el('p',SB.status==='risen'?'Gestegen: ongeveer '+pw(SB.riseW)+' meer dan de weken ervoor.':SB.status==='stable'?'Geen blijvende stijging.':'Nog te weinig nachten om te vergelijken.',SB.status==='risen'?'warn':'muted')]:[el('p','Onvoldoende gegevens voor de laatste week.','muted')]),
+      ...measured.reverse().map(w=>row(w.from+' t/m '+w.to,pw(w.watts)+' · '+w.nights+' nacht(en)')),el('small','Laag huisverbruik tussen 00:00 en 05:00. Nachten waarin de auto laadt of de laadpaalmeting ontbreekt, tellen niet mee.'));
+    fill('t-overzicht',adv,now,bud,kans,night);
     // ---- Slim laden
     const veh=el('section');veh.append(el('h2','Cupra Born en Alfen'),...vehicleBlock(d));
     const need=el('section');need.append(el('h2','Laadbehoefte'));const ne=sn.neededEnergy;

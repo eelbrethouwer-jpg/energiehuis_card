@@ -36,6 +36,12 @@ function adviceFrom(result,config){
   if(solar?.typicalKwhPerDay>=3&&solar.surplusHours.length>=2)note(`solar-${week}`,'solar',7,'Terugkerend zonneoverschot',`Rond ${solar.surplusHours.map(h=>h+':00').join(', ')} lever je doorgaans samen ongeveer ${nl(solar.typicalKwhPerDay)} kWh per dag terug.`,'Overweeg verbruik of laden naar deze uren te verplaatsen.');
   const practice=patterns?.practice;
   if(practice?.changeFraction>=0.2&&practice.averageKwhPerDay-practice.previousAverageKwhPerDay>=1)note(`practice-up-${week}`,'practice',7,'Praktijkruimte verbruikt meer',`Gemiddeld ${nl(practice.averageKwhPerDay)} kWh per dag tegen ${nl(practice.previousAverageKwhPerDay)} kWh de week ervoor.`,'Vergelijk verwarming en apparatuur met de vorige week.');
+  const standby=patterns?.standby;
+  if(standby?.status==='risen'){
+    note(`standby-${week}`,'standby',7,'Sluipverbruik is gestegen',`Het laagste huisverbruik in de nacht is nu ongeveer ${Math.round(standby.baselineW+standby.riseW)} W tegen ${Math.round(standby.baselineW)} W in de weken ervoor (${standby.elevatedNights} van de laatste ${standby.nights} nachten hoger). Staat dat verschil de hele dag aan, dan is dat ongeveer ${Math.round(standby.riseW*8.76)} kWh per jaar.`,'Zoek een apparaat dat sinds kort aan blijft staan.');
+    // Een nieuwere week vervangt de vorige melding.
+    items.at(-1).slotKey='standby';
+  }
   const forecast=result.monthForecast;
   if(forecast?.status==='over_target'||forecast?.status==='at_risk')note(`goal-${day.slice(0,7)}-${forecast.status}`,'goal',7,forecast.status==='over_target'?'Maanddoel wordt waarschijnlijk overschreden':'Maanddoel staat onder druk',`Prognose € ${forecast.rangeEur[0].toFixed(0)}–€ ${forecast.rangeEur[1].toFixed(0)} bij een doel van € ${forecast.targetEur.toFixed(0)}.`,'Bekijk de laadplanning en de grootste verbruikers.');
   return items;
