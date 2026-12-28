@@ -10,7 +10,7 @@ De aparte, alleen lezende achtergrondruntime staat in [`agent/`](agent/README.md
 
 ## Hoe dicht zit je tegen de 40 A?
 
-Onderaan Energie › Batterij staat per week (8 weken) de hoogste netbelasting uit de Recorder-statistiek van `net`, met wat er op dat moment liep: auto (`laden`), praktijkruimte (`praktijk`), zonopwek en overig huis. Ampère is een schatting bij 230 V. Is de 5-minutenstatistiek van de piek niet meer bewaard, dan staat er het gemiddelde over het hele uur. Ontbrekende uren en bronnen staan als ontbrekend. Alleen lezen.
+Onderaan Energie › Batterij staat per week (8 weken) de hoogste netbelasting uit de Recorder-statistiek van `net`, met wat er op dat moment liep: auto (`laden`), praktijkruimte (`praktijk`), zonopwek en overig huis. Ampère is een schatting bij 230 V. De combinatie komt uit de ruwe Recorder-historie op het piekmoment; wisselt een apparaat binnen een minuut rond de piek, dan staat het als onzeker. Is die historie niet meer bewaard, dan is de combinatie op het piekmoment onbekend en staan er alleen gemiddelden (5 minuten of het hele uur). Ontbrekende en gedeeltelijk gemeten uren en bronnen staan als zodanig vermeld; voor oudere uren zonder 5-minutenstatistiek is volledige dekking niet vast te stellen. Zonder gekoppelde `zonnepanelen`-sensor is overig huis een ondergrens; heb je geen zonnepanelen, zet dan `geen_zonnepanelen: true`. Alleen lezen.
 
 Apparaten met een eigen vermogenssensor (W of kW, met `state_class`) kun je bij naam laten tonen:
 
