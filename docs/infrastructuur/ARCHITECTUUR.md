@@ -50,6 +50,7 @@ Ongewijzigd overgenomen: `agent/lib.cjs` (HA-leesclient, alleen GET), `agent/bet
 | `trends.cjs` | groei, avondvenster, afwijking van hetzelfde uur |
 | `events.cjs` | geheugen voor herstarts, uitval en mislukte taken |
 | `analysis.cjs` | feiten, voorspellingen, advies, capaciteit |
+| `meters.cjs` | onthoudt wanneer een stroommeter aantoonbaar meldde |
 | `energy.cjs` | gemeten en geschat verbruik, strikt gescheiden |
 | `contract.cjs` | gesloten statusdocument `infra-status/1` |
 | `agent.cjs`, `run.cjs`, `server.cjs`, `ui.cjs` | uitvoering en pagina |
@@ -83,7 +84,12 @@ Cloudbouw draait bij Anthropic en gebruikt deze server alleen om te starten. De 
 | Aandeel AI-platform | rustverbruik naar toegewezen geheugen, extra verbruik naar processorgebruik | altijd geschat |
 | Kosten per opdracht | alleen een bovengrens per uur review; cloudbouw geen verbruik van betekenis hier | bovengrens |
 
-Een meter die langer dan 10 minuten niets meldt (prijs en kWh-teller: 2 uur) geeft geen waarde voor "nu", en de uren na zijn laatste melding tellen niet mee. Een eerdere storing van de meter midden in de maand is achteraf niet altijd te herkennen, omdat Home Assistant de laatste waarde doortrekt.
+Voor "nu" telt alleen een verse waarde: vermogen hooguit 10 minuten oud, prijs en kWh-teller 2 uur. Voor dag en maand houdt de agent zelf bij wanneer de meter aantoonbaar meldde:
+
+- Bij uitval (onbereikbaar, of langer dan 2 uur stil) tellen alleen hele uren tot de laatste melding.
+- Ook na herstel blijven de uren van de uitval buiten de telling. Het verbruik kan daardoor te laag zijn, nooit verzonnen; onder 95 % gemeten uren staat dat erbij.
+- Heeft de agent de meter nog nooit zien melden en is hij nu onbereikbaar, dan is er geen gemeten verbruik.
+- Uren van vóór de agent, of terwijl de agent uit stond, komen uit de historie van Home Assistant. Een meter die toen stilviel zonder "onbereikbaar" te worden, is achteraf niet te herkennen.
 
 Een bedrag verschijnt alleen als voor minstens 90 % van de uren een prijs bekend is. De stekker komt in het bestaande HA Energiedashboard onder **Individuele apparaten**. Een regel "Server" op de Energiehuis-kaart is een kleine vervolgstap; de kaart is nu niet gewijzigd. Een server hoort alleen achter een stekker die niet per ongeluk uit kan.
 

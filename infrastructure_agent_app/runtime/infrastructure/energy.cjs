@@ -8,7 +8,7 @@ function period(kwhByHour,price,inside,elapsed){
   const hours=[...kwhByHour].filter(([t])=>inside(t));if(!hours.length)return {kwh:null,eur:null,hours:0,coverage:0,priceCoverage:null};
   const priced=hours.filter(([t])=>price.has(t)),coverage=priced.length/hours.length;
   // Bij te veel ontbrekende prijzen is een bedrag misleidend: dan geen bedrag.
-  return {kwh:round(sum(hours.map(([,v])=>v))),eur:coverage>=0.9?round(sum(priced.map(([t,v])=>v*price.get(t)))):null,hours:hours.length,coverage:elapsed>0?round(Math.min(1,hours.length/elapsed)):1,priceCoverage:round(coverage)};
+  return {kwh:round(sum(hours.map(([,v])=>v))),eur:coverage>=0.9?round(sum(priced.map(([t,v])=>v*price.get(t)))):null,hours:hours.length,coverage:elapsed>0?Math.floor(Math.min(1,hours.length/elapsed)*100)/100:1,priceCoverage:round(coverage)};
 }
 // coverage = welk deel van de verstreken uren gemeten is; een meter die halverwege de maand begint geeft geen volledige maand.
 const summary=(hours,price,now)=>{const p=localParts(now),today=dateKey(now),month=today.slice(0,7),since=(d)=>Math.floor((now-zonedToUtc(p.year,p.month,d,0,0))/HOUR);
@@ -24,17 +24,17 @@ function relation(cpu,watts){
   if(slope<=0||r2<0.3)return {available:false,reason:`geen betrouwbaar verband (R² ${round(r2)})`};
   return {available:true,idleW:round(my-slope*mx,1),wattPerPercent:round(slope,2),r2:round(r2),hours:pairs.length};
 }
-function energyReport({now,power,rows={},model={},hostCpuNow=null,aiGuests=[],guests=[],hostMemoryMib=null,priceNow=null}){
+function energyReport({now,power,rows={},model={},hostCpuNow=null,aiGuests=[],guests=[],hostMemoryMib=null,priceNow=null,meterSet=false}){
   const price=byHour(rows.price,'mean'),cpu=byHour(rows.cpu,'mean'),watts=byHour(rows.power,'mean'),change=byHour(rows.energy,'change');
   // Zonder kWh-teller is het uurgemiddelde vermogen ook een meting: 1 uur x gemiddeld W.
   const measuredHours=change.size?change:new Map([...watts].map(([t,w])=>[t,w/1000]));
   const hasMeter=measuredHours.size>0||finite(power);
-  const measured=hasMeter?{available:true,nowW:finite(power)?round(power,1):null,source:change.size?'kWh-teller':'gemeten vermogen',...summary(measuredHours,price,now)}:{available:false,reason:'geen vermogens- of energiemeter ingesteld'};
+  const measured=hasMeter?{available:true,nowW:finite(power)?round(power,1):null,source:change.size?'kWh-teller':'gemeten vermogen',...summary(measuredHours,price,now)}:{available:false,reason:meterSet?'de meter meldt niet en er zijn geen aantoonbaar gemeten uren':'geen vermogens- of energiemeter ingesteld'};
   const known=finite(model.idleW)&&finite(model.maxW)&&model.maxW>=model.idleW&&model.idleW>0;
   const at=c=>model.idleW+Math.min(100,Math.max(0,c))/100*(model.maxW-model.idleW);
   const estimated=known?{available:true,method:`${model.idleW} W in rust tot ${model.maxW} W bij volle belasting (ingevuld, niet gemeten)`,nowW:finite(hostCpuNow)?round(at(hostCpuNow),1):null,...summary(new Map([...cpu].map(([t,c])=>[t,at(c)/1000])),price,now)}
     :{available:false,reason:'geen rust- en maximumvermogen ingevuld'};
-  const link=hasMeter?relation(cpu,watts):{available:false,reason:'geen meter'};
+  const link=hasMeter?relation(cpu,watts):{available:false,reason:'geen gemeten uren'};
   // Aandeel van het AI-platform: altijd een verdeling, dus altijd een schatting. Rustverbruik naar toegewezen geheugen, extra verbruik naar processorgebruik.
   let share={available:false,reason:'vereist een gemeten verband tussen belasting en vermogen'};
   if(link.available&&finite(hostCpuNow)&&hostMemoryMib){

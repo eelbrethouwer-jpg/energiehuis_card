@@ -3,7 +3,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http'),{spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),A=path.join(root,'agent','infrastructure');
 const {readInventory,fresh}=require(A+'/inventory.cjs'),{trend,evening,anomaly}=require(A+'/trends.cjs'),{observe,recurring}=require(A+'/events.cjs'),{analyse}=require(A+'/analysis.cjs'),{energyReport}=require(A+'/energy.cjs');
-const {toStatus,validateStatus}=require(A+'/contract.cjs'),{InfrastructureAgent,validateConfig}=require(A+'/agent.cjs'),{createServer}=require(A+'/server.cjs');
+const {toStatus,validateStatus}=require(A+'/contract.cjs'),{InfrastructureAgent,validateConfig}=require(A+'/agent.cjs'),{createServer,createHandler}=require(A+'/server.cjs'),{observeMeters,provenRows}=require(A+'/meters.cjs');
 const {HomeAssistantReader}=require('../agent/lib.cjs');
 const FIX=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures-agent','infrastructure-states.json'),'utf8')),NOW=Date.parse(FIX.now),H=3600000,D=24*H;
 const states=()=>Object.fromEntries(structuredClone(FIX.states).map(s=>[s.entity_id,s]));
@@ -106,6 +106,8 @@ test('stroom: gemeten en geschat blijven gescheiden; zonder meter geen gemeten w
 // Een nagebootste Home Assistant die elk verzoek bijhoudt.
 function fakeHa(rows=[]){const seen=[],s=states(),reader=new HomeAssistantReader('http://ha.test','geheim-token',async(url,o)=>{seen.push(['http',o.method,new URL(url).pathname]);return {ok:true,status:200,json:async()=>Object.values(s)};});
   return {seen,s,reader,openStats:async()=>({request:async(type,p)=>{seen.push(['ws',type]);return Object.fromEntries(p.statistic_ids.map(id=>[id,rows]));},close(){}})};}
+// Sommige testomgevingen staan geen netwerkpoort toe; die twee tests worden dan zichtbaar overgeslagen, niet goedgekeurd.
+const noPort=()=>new Promise(r=>{const x=http.createServer().once('error',e=>r(e.code==='EPERM'||e.code==='EACCES'?'netwerkpoort niet toegestaan in deze omgeving ('+e.code+')':false));x.listen(0,'127.0.0.1',()=>x.close(()=>r(false)));});
 const tmp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'infra-'));
 test('agent: leest alleen, publiceert een geldig en klein document en onthoudt adviezen',async()=>{
   const dir=tmp(),ha=fakeHa(),config=cfg({stateFile:path.join(dir,'s.json'),statusFile:path.join(dir,'uit','status.json')});let now=NOW;
@@ -131,6 +133,48 @@ test('verouderde meter of prijs is nooit "nu", en doorgetrokken uren tellen niet
   const long=await go(300,30);assert.ok(long.doc.today_kwh<ok.doc.today_kwh,'uren na de laatste melding tellen niet');assert.ok(long.e.measured.today.coverage<1);
   assert.equal((await go(1,300)).e.measured.today.priceCoverage<1,true);assert.equal((await go(1,30,'unavailable')).doc.now_w,null);
 });
+// Eén vermogensmeter door de tijd: de historie bevat elk uur een (mogelijk doorgetrokken) waarde.
+function meterRun(kind='power'){
+  const P='sensor.stekker',s=states();let now=NOW;const file=path.join(tmp(),'s.json'),from=Math.floor(NOW/H)*H-24*H;
+  const openStats=async()=>({request:async(t,p)=>{const rows=[];for(let h=from;h+H<=now;h+=H)rows.push({start:h,mean:30,max:30,change:.03});return Object.fromEntries(p.statistic_ids.map(id=>[id,rows]));},close(){}});
+  const reader={states:async()=>s},make=()=>new InfrastructureAgent({config:cfg({stateFile:file,entities:{[kind]:P}}),reader,openStats,clock:()=>now});let agent=make();
+  return {file,restart(){agent=make();},async at(minutes,state,silent=0){now=NOW+minutes*60000;agent.statsAt=0;if(state===null)delete s[P];else s[P]={entity_id:P,state,attributes:{unit_of_measurement:'W'},last_reported:new Date(now-silent*60000).toISOString()};
+    const r=await agent.refresh(),doc=agent.status();assert.deepEqual(validateStatus(doc),[]);return {m:r.energy.measured,doc:doc.energy.measured,relation:r.energy.relation};}};
+}
+test('onbereikbare meter zonder eerdere melding: geen enkel verbruik als gemeten (bevinding Codex, kandidaat 2)',async()=>{
+  for(const kind of ['power','energy'])for(const state of ['unavailable','unknown','',null]){
+    const r=await meterRun(kind).at(0,state);assert.deepEqual(r.doc,{available:false,now_w:null,today_kwh:null,month_kwh:null,month_eur:null,month_hours_percent:null},`${kind} ${state}`);
+    assert.match(r.m.reason,/meldt niet/);assert.equal(r.relation.available,false);
+  }
+});
+test('uitval van de meter: alleen aantoonbaar gemeten uren tellen, ook na herstel en na een herstart van de agent',async()=>{
+  for(const kind of ['power','energy']){
+    const x=meterRun(kind),kwh=async(...a)=>(await x.at(...a)).doc.month_kwh,start=await kwh(0,'30');assert.ok(start>0);
+    // Uit om +5 min; vijf uur later zijn er doorgetrokken uren bij gekomen, maar het verbruik blijft staan.
+    const cut=await kwh(5,'unavailable');assert.ok(cut<=start);assert.equal(await kwh(300,'unavailable'),cut);x.restart();assert.equal(await kwh(360,'unavailable'),cut);
+    const back=await x.at(365,'30');assert.equal(back.doc.month_kwh,cut,'na herstel tellen de uren van de uitval niet alsnog mee');assert.ok(back.m.month.coverage<1);
+    assert.equal(back.doc.now_w,kind==='power'?30:null);
+    const later=await kwh(365+180,'30');assert.ok(later>cut&&later<=cut+.03*3+1e-9,'daarna telt hij weer gewoon mee');
+  }
+});
+test('stille meter: korte stilte telt na herstel weer mee, lange stilte niet',async()=>{
+  const short=meterRun(),a=(await short.at(0,'30')).doc.month_kwh;await short.at(60,'30',55);assert.ok((await short.at(125,'30')).doc.month_kwh>=a+.03*2-1e-9);
+  const long=meterRun(),b=(await long.at(0,'30')).doc.month_kwh;await long.at(240,'30',240);assert.ok((await long.at(245,'30')).doc.month_kwh<=b);
+});
+test('uitvallen worden samengevoegd, begrensd bewaard en per uur streng toegepast',()=>{
+  const m=(quality,at)=>({p:{quality,at:new Date(at).toISOString()}}),t0=Math.floor(NOW/H)*H;let mem={};
+  for(let i=0;i<4000;i++){const t=t0+i*15*60000;mem=observeMeters(mem,m(i%2?'unknown':'measured',t),t);}
+  assert.ok(mem.p.gaps.length<=2);const t=t0+4000*15*60000;assert.deepEqual(provenRows([{t:t-6*H},{t:t-2*H}],mem.p,{quality:'measured'}),[]);
+  let one=observeMeters({},m('measured',t0+30*60000),t0+30*60000);one=observeMeters(one,m('unknown',t0+40*60000),t0+40*60000);one=observeMeters(one,m('measured',t0+90*60000),t0+90*60000);
+  assert.deepEqual(provenRows([-1,0,1,2].map(i=>({t:t0+i*H})),one.p,{quality:'measured'}).map(r=>(r.t-t0)/H),[-1,2]);
+  assert.deepEqual(observeMeters(one,m('measured',t0+42*D),t0+42*D).p.gaps,[]);assert.deepEqual(observeMeters(one,{},t0),{},'meter uit de instellingen: geheugen weg');
+});
+test('pagina zonder netwerkpoort: alleen GET, alleen via Ingress, geen onbekende adressen',()=>{
+  const call=(method,url,peer,allowedPeer)=>{const out={};createHandler({getView:()=>({latest:null}),allowedPeer})({method,url,socket:{remoteAddress:peer}},{writeHead(c,h){out.code=c;out.head=h;},end(b){out.body=b;}});return out;};
+  assert.equal(call('GET','/status','127.0.0.1').code,200);assert.match(call('GET','/','::ffff:172.30.32.2','172.30.32.2').body,/Infrastructure Agent/);assert.match(call('GET','/','127.0.0.1').head['content-security-policy'],/default-src 'none'/);
+  for(const method of ['POST','PUT','DELETE','PATCH'])assert.equal(call(method,'/status','127.0.0.1').code,405);assert.equal(call('GET','/x','127.0.0.1').code,404);
+  for(const url of ['/','/status'])assert.equal(call('GET',url,'192.0.2.9','172.30.32.2').code,403);
+});
 test('aandeel AI-platform vraagt een verse meting van elke draaiende VM',()=>{
   const cpu=hours(10,(t,i)=>10+i%30),rows={cpu,power:cpu.map(r=>({t:r.t,mean:20+.5*r.mean}))},g=q=>[{id:101,running:true,memoryTotalMib:4096,cpuOfHost:{value:5,quality:q}}],r=q=>energyReport({now:NOW,power:30,hostCpuNow:20,hostMemoryMib:11391,rows,aiGuests:[101],guests:g(q)}).aiShare.available;
   assert.equal(r('measured'),true);assert.equal(r('stale'),false);
@@ -146,8 +190,8 @@ test('ongeldige instellingen worden geweigerd',()=>{for(const c of [{homeAssista
 test('de code bevat geen uitvoeringspad',()=>{
   for(const f of fs.readdirSync(A)){const t=fs.readFileSync(path.join(A,f),'utf8');assert.doesNotMatch(t,/child_process|call_service|api2\/json|\/api\/services|method:\s*'(POST|PUT|DELETE)'/,f);}
 });
-test('pagina: alleen GET en alleen via Ingress of dit apparaat',async()=>{
-  assert.throws(()=>createServer({getView:()=>({}),port:0,host:'0.0.0.0'}),/Ingress/);
+test('pagina: alleen GET en alleen via Ingress of dit apparaat',async t=>{
+  assert.throws(()=>createServer({getView:()=>({}),port:0,host:'0.0.0.0'}),/Ingress/);const blocked=await noPort();if(blocked)return t.skip(blocked);
   const s=createServer({getView:()=>({latest:null,error:null}),port:0,host:'127.0.0.1'});await new Promise(r=>s.once('listening',r));const base=`http://127.0.0.1:${s.address().port}`;
   try{assert.equal((await fetch(base+'/status')).status,200);assert.match(await (await fetch(base+'/')).text(),/Infrastructure Agent/);assert.equal((await fetch(base+'/status',{method:'POST'})).status,405);assert.equal((await fetch(base+'/x')).status,404);}finally{s.close();}
 });
@@ -161,7 +205,8 @@ test('elke entiteit van het dashboard bestaat in de echte integratie',()=>{
   const used=[...new Set([...y.matchAll(/"((?:binary_)?sensor\.pve_[a-z0-9_]+)"/g)].map(m=>m[1]).concat([...y.matchAll(/'(sensor\.pve_[a-z0-9_]+)'/g)].map(m=>m[1])))];
   assert.ok(used.length>60);assert.deepEqual(used.filter(e=>!have.has(e)&&!/104_planner_recovery_ip_address/.test(e)),[]);
 });
-test('app start met opties, haalt gegevens op en zet het token niet op schijf',async()=>{
+test('app start met opties, haalt gegevens op en zet het token niet op schijf',async t=>{
+  const blocked=await noPort();if(blocked)return t.skip(blocked);
   const dir=tmp(),ha=http.createServer((q,r)=>{r.setHeader('content-type','application/json');const s=states();for(const x of Object.values(s))x.last_reported=new Date().toISOString();r.end(JSON.stringify(Object.values(s)));});await new Promise(r=>ha.listen(0,'127.0.0.1',r));
   const options=JSON.parse(spawnSync('node',['-e',`const y=require('fs').readFileSync(process.argv[1],'utf8'),v=y.match(/vms_json: '(.*)'/)[1];console.log(JSON.stringify({vms_json:v}))`,path.join(root,'infrastructure_agent_app/config.yaml')],{encoding:'utf8'}).stdout);
   fs.writeFileSync(path.join(dir,'options.json'),JSON.stringify({...options,home_assistant_url:`http://127.0.0.1:${ha.address().port}`,ha_token:'proef-token-123',proxmox_node:'pve',publish_status:true,evening_start:'23:40',backup_max_age_hours:48,ignored_advice:'memory.overcommit'}));

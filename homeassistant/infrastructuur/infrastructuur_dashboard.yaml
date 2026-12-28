@@ -420,7 +420,7 @@ views:
             grid_options:
               columns: "full"
             content: |-
-              {% set e=(state_attr('sensor.infrastructure_agent','energy') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% macro geld(v) %}{{ '€ ' ~ ('%.2f'|format(v))|replace('.',',') if v is not none else 'kosten onbekend' }}{% endmacro %}{% if e %}**Gemeten:** {% if e.measured.available %}{{ e.measured.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.measured.month_eur) }}{% else %}nog geen meter{% endif %}
+              {% set e=(state_attr('sensor.infrastructure_agent','energy') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% macro geld(v) %}{{ '€ ' ~ ('%.2f'|format(v))|replace('.',',') if v is not none else 'kosten onbekend' }}{% endmacro %}{% if e %}**Gemeten:** {% if e.measured.available and e.measured.month_kwh is not none %}{{ e.measured.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.measured.month_eur) }}{% if (e.measured.month_hours_percent or 0) < 95 %} (niet compleet: {{ e.measured.month_hours_percent }} % van de uren gemeten){% endif %}{% else %}geen bruikbare meting{% endif %}
 
               **Geschat:** {% if e.estimated.available %}{{ e.estimated.now_w|string|replace('.',',') }} W nu, {{ e.estimated.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.estimated.month_eur) }}{% else %}geen schatting ingesteld{% endif %}{% else %}Geen actuele gegevens van de agent.{% endif %}
   - title: "VM 100 · Home Assistant"

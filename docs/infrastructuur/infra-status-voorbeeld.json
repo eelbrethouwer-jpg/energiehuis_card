@@ -1,6 +1,6 @@
 {
  "schema": "infra-status/1",
- "as_of": "2026-12-28T05:48:20.896Z",
+ "as_of": "2026-12-28T06:19:23.151Z",
  "verdict": "ok",
  "line": "Alles in orde",
  "facts": {
@@ -11,7 +11,7 @@
   "allocated_percent": 108,
   "storage_percent": 74.6,
   "failed_tasks_24h": 0,
-  "last_backup_at": "2026-12-27T10:03:11.000Z",
+  "last_backup_at": "2026-12-27T10:33:44.000Z",
   "last_backup_ok": true
  },
  "vms": [
@@ -54,7 +54,7 @@
    },
    "review": {
     "verdict": "tight",
-    "reason": "Past nu, maar krap (2,2 GB vrij, tot 2 GB nodig): er blijft minder dan 10 % over; als alle VM’s tegelijk groeien is er te weinig (108 % uitgedeeld); binnen VM 101 AI Development is mogelijk te weinig geheugen vrij."
+    "reason": "Past nu, maar krap (2,2 GB vrij, tot 2 GB nodig): er blijft minder dan 10 % over; als alle VM’s tegelijk groeien is er te weinig (108 % uitgedeeld)."
    },
    "extra_vm": {
     "verdict": "tight",
@@ -99,7 +99,7 @@
   },
   {
    "id": "forecast.evening.cpu",
-   "text": "Processor server 23:40: Normaal 33 %, op een drukke avond 36 %.",
+   "text": "Processor server 23:40: Normaal 34 %, op een drukke avond 36 %.",
    "based_on": "14 avonden"
   }
  ],
@@ -110,7 +110,7 @@
    "title": "Er is meer geheugen uitgedeeld dan de server heeft (108 %)",
    "why": "Draaiende VM’s mogen samen 12 GB gebruiken; de server heeft 11,1 GB. Nu in gebruik: 8,9 GB (80 %). Dit gaat goed zolang niet alle VM’s tegelijk druk zijn.",
    "effect": "Maakt tot 4 GB vrij en brengt de uitgifte op 72 %.",
-   "since": "2026-12-27T19:40:01.992Z"
+   "since": "2026-12-28T06:19:14.876Z"
   },
   {
    "id": "storage.local-lvm.growth",
@@ -118,7 +118,7 @@
    "title": "Opslag local-lvm raakt vol als de groei doorgaat",
    "why": "Verwacht 90 % over ongeveer 36 dagen (3,2 procentpunt per week).",
    "effect": "Geen verrassing met een volle schijf.",
-   "since": "2026-12-27T19:40:01.992Z"
+   "since": "2026-12-28T06:19:14.876Z"
   },
   {
    "id": "share.vm-105",
@@ -126,23 +126,25 @@
    "title": "VM 105 AI Acceptance heeft waarschijnlijk te veel geheugen",
    "why": "Hoogste gebruik in 35 dagen: 49 % van 4 GB.",
    "effect": "Maakt 1.024 MiB vrij voor andere VM’s.",
-   "since": "2026-12-27T19:40:01.992Z"
+   "since": "2026-12-28T06:19:14.876Z"
   }
  ],
  "energy": {
   "measured": {
    "available": true,
    "now_w": 27.4,
-   "today_kwh": 0.18,
-   "month_kwh": 18.61,
-   "month_eur": 4.76
+   "today_kwh": 0.21,
+   "month_kwh": 18.64,
+   "month_eur": 4.77,
+   "month_hours_percent": 100
   },
   "estimated": {
    "available": true,
    "now_w": 25.4,
-   "today_kwh": 0.17,
-   "month_kwh": 17.31,
-   "month_eur": 4.43
+   "today_kwh": 0.19,
+   "month_kwh": 17.33,
+   "month_eur": 4.44,
+   "month_hours_percent": 100
   }
  }
 }

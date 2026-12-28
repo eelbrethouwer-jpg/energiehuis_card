@@ -3,6 +3,7 @@
 const path=require('node:path');
 const {loadState,writeJsonAtomic,list,map}=require('../core/store.cjs');
 const {nextLocalTime}=require('../energy/time.cjs');
+const {observeMeters,provenRows,isMeter}=require('./meters.cjs');
 const {readInventory,measure,fresh}=require('./inventory.cjs');
 const {observe}=require('./events.cjs');
 const {analyse}=require('./analysis.cjs');
@@ -30,7 +31,7 @@ class InfrastructureAgent{
   constructor({config,reader,openStats,clock=()=>Date.now(),logger=console}){
     this.config=config;this.reader=reader;this.openStats=openStats;this.clock=clock;this.logger=logger;this.series={};this.statsAt=0;this.statsError=null;this.latest=null;this.lastError=null;
     this.file=path.resolve(config.stateFile);
-    const loaded=loadState(this.file,{schema:1,label:'infrastructure',clock,shape:{events:list(e=>isObj(e)&&typeof e.key==='string'&&Number.isFinite(e.at)),vms:map(),backups:map(b=>isObj(b)&&Number.isFinite(b.at)),advice:map(a=>isObj(a)&&Number.isFinite(a.since))}});
+    const loaded=loadState(this.file,{schema:1,label:'infrastructure',clock,shape:{events:list(e=>isObj(e)&&typeof e.key==='string'&&Number.isFinite(e.at)),vms:map(),backups:map(b=>isObj(b)&&Number.isFinite(b.at)),advice:map(a=>isObj(a)&&Number.isFinite(a.since)),meters:map(isMeter)}});
     this.memory=loaded.data;if(loaded.recovered)logger.error('Infrastructure Agent: geheugen hersteld ('+loaded.recovered+'); het origineel is bewaard.');
   }
   // Uurstatistieken van 35 dagen, hooguit één keer per uur. Alleen de sensoren die de analyse nodig heeft.
@@ -57,12 +58,13 @@ class InfrastructureAgent{
       const result=analyse({inventory,series:this.series,memory:this.memory,config,now});
       const seen={};for(const a of result.advice){a.since=new Date(this.memory.advice[a.id]?.since??now).toISOString();seen[a.id]={since:Date.parse(a.since)};}
       this.memory.advice=seen;
-      // Een meter die niet meer meldt telt niet als actueel; de uren na zijn laatste melding vallen ook uit de historie, want Home Assistant trekt de laatste waarde door.
+      // Een meter die niet meer meldt telt niet als actueel, en van zijn historie tellen alleen aantoonbaar gemeten uren (zie meters.cjs).
       const live=(id,maxAge)=>measure(states,id,now,maxAge),power=live(c.entities.power,10*60000),price=live(c.entities.price,2*HOUR),counter=live(c.entities.energy,2*HOUR);
-      const until=(id,m)=>{const rows=this.series[id]||[],at=Date.parse(m.at||'');return m.quality==='measured'?rows:Number.isFinite(at)&&m.quality==='stale'?rows.filter(r=>r.t+HOUR<=at):rows;};
+      this.memory.meters=observeMeters(this.memory.meters,Object.fromEntries([[c.entities.power,power],[c.entities.price,price],[c.entities.energy,counter]].filter(([id])=>id)),now);
+      const until=(id,m)=>id?provenRows(this.series[id],this.memory.meters[id],m):[];
       const kw=power.attributes.unit_of_measurement==='kW'?1000:1,watts=fresh(power),powerRows=until(c.entities.power,power).map(r=>({...r,mean:r.mean===null?null:r.mean*kw}));
       const energy=energyReport({now,power:watts===null?null:watts*kw,rows:{power:powerRows,energy:until(c.entities.energy,counter),price:until(c.entities.price,price),cpu:this.series[inventory.host.cpu.entity]},
-        model:{idleW:c.idleW,maxW:c.maxW,reviewCpuPercent:c.reviewCpuPercent},hostCpuNow:fresh(inventory.host.cpu),aiGuests:c.aiVms,guests:inventory.guests,hostMemoryMib:inventory.host.memoryTotalMib,priceNow:fresh(price)});
+        model:{idleW:c.idleW,maxW:c.maxW,reviewCpuPercent:c.reviewCpuPercent},hostCpuNow:fresh(inventory.host.cpu),aiGuests:c.aiVms,guests:inventory.guests,hostMemoryMib:inventory.host.memoryTotalMib,priceNow:fresh(price),meterSet:!!(c.entities.power||c.entities.energy)});
       energy.measured.meter={quality:c.entities.power?power.quality:'unknown',at:power.at};
       const b=inventory.host.backup;
       this.latest={schema:'infrastructure-agent/1',version:VERSION,readOnly:true,autonomy:'Niveau 3: analyseren en voorbereiden. Uitvoeren alleen na akkoord, met de hand.',asOf:new Date(now).toISOString(),...result,energy,

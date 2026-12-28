@@ -1,25 +1,26 @@
-# Herbeoordeling door Codex — kandidaat 2
+# Herbeoordeling door Codex — kandidaat 3
 
-**Vraag:** zijn de twee bevindingen op kandidaat 1 hersteld, zonder nieuwe fout met gevolgen in de praktijk? Beperk de review tot fase B en C. Fase A hield een voorwaardelijk GO; de integratie, het dashboard-ontwerp en het token zijn niet gewijzigd. Fase D is een voorstel en staat niet ter beoordeling.
+**Vraag:** is de bevinding op fase C hersteld, zonder nieuwe fout met gevolgen in de praktijk? Beperk de review tot fase C. Fase A (voorwaardelijk) en fase B hadden GO; `analysis.cjs` en het installatieplan zijn niet gewijzigd.
 
-**Los te draaien vanuit deze zip** (Node 22, geen installatie nodig):
 ```
 cd broncode
 node --test tests/infrastructure-agent.test.cjs
 ```
 
-| Bevinding | Herstel | Test |
+**Bevinding (MIDDEL):** bij een onbereikbare meter kwam de hele uurhistorie nog door als gemeten.
+
+**Herstel:** nieuw bestand `agent/infrastructure/meters.cjs`. De agent onthoudt per meter de laatste echte melding en elke uitval. Alleen hele uren daarbuiten tellen, voor vermogen, kWh-teller en prijs.
+
+| Situatie | Uitkomst | Test |
 |---|---|---|
-| HOOG: avondreview te gunstig | `capacityCheck` in `analysis.cjs`: review altijd bovenop de krapste stand; `yes` alleen als alle draaiende VM's samen ook op hun maximum passen | "avondreview: telt de review altijd bij…" bevat jullie situatie (84 %, 108 %): nu `no` |
-| MIDDEL: oude energiemeting als actueel | `refresh` in `agent.cjs`: vermogen, prijs en teller met tijdcontrole; uren na de laatste melding vervallen | "verouderde meter of prijs is nooit nu" |
+| Jullie voorbeeld: onbereikbaar, nooit eerder gezien, uurwaarde 30 W | `available: false`, geen kWh | "onbereikbare meter zonder eerdere melding" |
+| Meldde eerst, daarna onbereikbaar | verbruik blijft staan op de laatste melding | "uitval van de meter" |
+| Daarna hersteld, of agent herstart | uren van de uitval blijven buiten de telling | idem |
 
-**Zelf gevonden in dezelfde soort, ook hersteld:**
-- dezelfde te gunstige uitkomst bij "review nu" en "extra VM nu"
-- een VM met onbekende status telde niet mee in het uitgedeelde geheugen
-- het advies om VM 101 kleiner te maken hield geen ruimte vrij voor een volledige review
-- het aandeel van het AI-platform kon een verouderde processormeting gebruiken
-- het dashboard bleef bij een verouderd oordeel de laatste "ja" tonen
+Verder gewijzigd: het statusdocument heeft per meter `month_hours_percent`, zodat een onvolledige maand zichtbaar is; `server.cjs` is gesplitst zodat de pagina zonder netwerkpoort te testen is.
 
-**Al bekend:** niet getest op de echte server; geen Docker-build; `build-beta-channel.cjs` laat één app toe; de integratie gebruikt een HA-functie die in 2027.12 vervalt; de capaciteitsuitkomst kan te streng zijn.
+**Jullie EPERM:** de inhoud van de paginatest draait nu ook zonder poort. De twee tests die echt een poort openen, worden in jullie omgeving zichtbaar overgeslagen. Verwacht daar 30 geslaagd en 2 overgeslagen; bij de bouwer 32 geslaagd. De starttest van de app blijft bij jullie dus ongeverifieerd.
 
-**Oordeel:** GO of NO-GO voor fase B en voor fase C, met reproduceerbaar voorbeeld per bevinding. Niets installeren, pushen of mergen.
+**Al bekend:** niet getest op de echte server of met een echte stekker; geen Docker-build; uren van vóór de agent komen ongetoetst uit Home Assistant; verbruik kan na uitval te laag zijn.
+
+**Oordeel:** GO of NO-GO voor fase C, en of fase B GO blijft. Niets installeren, pushen of mergen.
