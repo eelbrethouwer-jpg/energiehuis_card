@@ -136,7 +136,10 @@ function client(){
     if(a.predicted)kans.append(row('Wachten op goedkopere uren (verwacht)',euro(a.predicted.expectedSavingEur)+' · minimaal '+euro(a.predicted.pessimisticSavingEur),'warn'),el('small','Gebaseerd op verwachte prijzen; niet bevestigd.'));
     feas.forEach(x=>kans.append(row('Sessie '+x.kwh+' kWh op de goedkoopste bevestigde uren',euro(x.costEur)+' · '+eur3(x.avgEurKwh)+' €/kWh')));
     if(!feas.length&&!a.predicted)kans.append(el('p','Nog geen kansen te tonen: '+(Object.values(a.sessions||{})[0]?.reason?nice(Object.values(a.sessions)[0].reason):'ontbrekende gegevens')+'.','muted'));
-    fill('t-overzicht',adv,now,bud,kans);
+    const SH=d.solarHealth,solarAlert=el('section',null,'wide');
+    const solarDrop=SH&&SH.status==='drop'&&!SH.stale;
+    if(solarDrop)solarAlert.append(el('h2','Zonnepanelen leveren minder'),el('p',SH.text,'warn'));
+    fill('t-overzicht',...(solarDrop?[solarAlert]:[]),adv,now,bud,kans);
     // ---- Slim laden
     const veh=el('section');veh.append(el('h2','Cupra Born en Alfen'),...vehicleBlock(d));
     const need=el('section');need.append(el('h2','Laadbehoefte'));const ne=sn.neededEnergy;
@@ -167,7 +170,12 @@ function client(){
       ycs.append(el('small','Water: '+YC.comparison.water.reason+'. Alleen uren die in beide periodes bekend zijn tellen mee; ontbrekende metingen blijven onbekend. Berekend '+when(YC.at)+'.'),el('small','Alleen advies: er wordt niets automatisch bediend.'));}
     const co=el('section');co.append(el('h2','Kostenprognose (bestaande Energy Agent)'));const mf=st?.latest?.monthForecast,c=st?.latest?.costs||{};
     co.append(row('Kosten deze maand',euro(c.knownMonthly??c.electricityMonth)),row('Prognose einde maand',mf&&ok(mf.monthlyForecast)?euro(mf.monthlyForecast):'nog niet beschikbaar'),...(Array.isArray(mf?.accuracy)&&mf.accuracy.length?mf.accuracy.slice(-3).reverse().map(e=>row('Prognose '+e.month,ok(e.actualEur)?euro(e.forecastEur)+' vs '+euro(e.actualEur):euro(e.forecastEur)+' · wacht op maandeinde')):[row('Eerdere prognoses','nog geen vastgelegd')]));
-    fill('t-prognose',pb,bs,ycs,co);priceChart($('chart2'),sn,'tip2',state.session);if(bu&&bu.status==='ok')budgetChart($('chart3'),bu);
+    const shs=el('section',null,'wide');shs.append(el('h2','Gezondheid zonnepanelen'));
+    if(!SH)shs.append(el('p','Wordt kort na de start berekend uit de statistieken (alleen met historie-import aan).','muted'));
+    else if(SH.stale)shs.append(el('p','Verouderde beoordeling van '+when(SH.at)+': '+SH.staleReason+'. Dit zegt niets over de huidige toestand.','muted'));
+    else if(SH.status==='insufficient')shs.append(el('p','Actuele beoordeling ontbreekt: '+SH.reason+'.','muted'));
+    else shs.append(el('p',SH.text,SH.status==='drop'?'warn':'good'),...SH.blocks.map(b=>row(b.from+' t/m '+b.to,'beste dagen '+String(b.bestKwh).replace('.',',')+' kWh, eerder '+String(b.referenceKwh).replace('.',',')+' kWh ('+(b.diffPct>0?'+':'')+String(b.diffPct).replace('.',',')+'%) · vergeleken met '+b.years.join(', '),b.diffPct<=-15?'warn':'')),el('small','Beste 3 dagen per 3 weken, opbrengst tussen 08:00 en 15:00 UTC. Er is geen weerbron: een uitzonderlijk sombere periode kan toch een melding geven.'));
+    fill('t-prognose',pb,bs,ycs,shs,co);priceChart($('chart2'),sn,'tip2',state.session);if(bu&&bu.status==='ok')budgetChart($('chart3'),bu);
     // ---- Leren
     const L=d.learning,lr=el('section');lr.append(el('h2','Voorspelkwaliteit'),row('Beoordeelde adviezen',String(L.evaluatedDecisions)),row('Gemiddelde afwijking',ok(L.meanAbsErrorEurKwh)?eur3(L.meanAbsErrorEurKwh)+' €/kWh':'—'),row('Gemiddelde bias',ok(L.meanBiasEurKwh)?eur3(L.meanBiasEurKwh)+' €/kWh':'—'),row('Binnen bandbreedte',ok(L.meanWithinBand)?Math.round(L.meanWithinBand*100)+'%':'—'),
       row('Backtest tegen eenvoudige baseline',L.backtest?(L.backtest.status==='ok'?L.backtest.verdict+' · '+L.backtest.folds+' dagen':nice(L.backtest.verdict||L.backtest.status)):'—'),el('small',L.note));
