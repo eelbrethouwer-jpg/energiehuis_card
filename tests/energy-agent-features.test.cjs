@@ -77,6 +77,39 @@ test('solar is only counted when an export value is configured',()=>{
   const withValue=planSessions({priceEntity:entity,settings:{...settings,exportValueEurKwh:0.05},solar,now}).sessions[0];
   assert.ok(withValue.solarKwh>0&&withValue.costEur<30/0.9*0.3);
 });
+test('charge plans are compared on departure, cheap hours and solar surplus',()=>{
+  const prices=Array.from({length:30},(_,i)=>i>=12&&i<20?0.10:0.35),entity=priceEntity(now,prices);
+  // Zon alleen in de twee uren na de start (lokale uren verschillen per tijdzone niet van het aantal).
+  const {localParts}=require('../agent/energy/time.cjs');
+  const sunny=[localParts(now+HOUR).hour,localParts(now+2*HOUR).hour];
+  const solar={hours:Array.from({length:24},(_,h)=>({surplusW:sunny.includes(h)?4000:0}))};
+  const session=planSessions({priceEntity:entity,settings:{...settings,exportValueEurKwh:0.05},solar,now}).sessions[0];
+  const by=Object.fromEntries(session.comparison.map(p=>[p.key,p]));
+  assert.deepEqual(Object.keys(by),['direct','cheapest','solar','combined']);
+  assert.equal(by.direct.savingEur,0);
+  assert.ok(by.cheapest.costEur<by.direct.costEur&&by.direct.marginMinutes>by.cheapest.marginMinutes);
+  assert.ok(by.solar.solarKwh>by.direct.solarKwh-1e-9&&by.solar.solarKwh>0);
+  const chosen=session.comparison.filter(p=>p.chosen);
+  assert.equal(chosen.length,1);assert.equal(chosen[0].key,session.strategy);assert.equal(chosen[0].costEur,session.costEur);
+  for(const p of session.comparison)assert.ok(p.marginMinutes>=0&&p.blocks.at(-1).end===p.readyAt);
+  // Zonder terugleverwaarde of zonder zonoverschot wordt het zonplan niet als vergelijking voorgedaan.
+  for(const [value,hours,reason] of [[null,solar.hours,/terugleverwaarde/],[0.05,[],/geen zonneoverschot/]]){
+    const list=planSessions({priceEntity:entity,settings:{...settings,exportValueEurKwh:value},solar:{hours},now}).sessions[0].comparison;
+    assert.deepEqual(list.map(p=>p.key),['direct','cheapest','solar']);
+    assert.equal(list[2].available,false);assert.match(list[2].reason,reason);
+  }
+});
+test('the price slot containing departure counts until departure',()=>{
+  const {nextLocalTime}=require('../agent/energy/time.cjs');
+  // Start om 04.00 uur lokale tijd, vertrek om 07.30 uur: 3,5 uur laden op uurprijzen.
+  const at=nextLocalTime(now,'04:00'),entity=priceEntity(at,Array.from({length:10},()=>0.2));
+  const plan=planSessions({priceEntity:entity,settings:{...settings,departureTime:'07:30',maxChargeKw:11},now:at});
+  assert.equal(plan.completeHorizon,true);
+  const [session]=plan.sessions;
+  assert.equal(session.feasible,true);
+  assert.ok(Math.abs(session.gridKwh-30/0.9)<1e-6);
+  for(const p of session.comparison)if(p.available){assert.ok(p.marginMinutes>=0);assert.ok(Date.parse(p.readyAt)<=Date.parse(plan.departAt));}
+});
 test('history persists across restart and never turns missing data into zero',()=>{
   const dir=temp();
   try{

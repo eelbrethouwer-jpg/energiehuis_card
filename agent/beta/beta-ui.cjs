@@ -98,6 +98,23 @@ function client(){
       else box.append(el('small',nice(s.reason),c));
       return box;});
   }
+  // Laadplannen van de basisanalyse naast elkaar. Die rekent tot de vertrektijd zelf, zonder de marge van het advies.
+  function compare(plan){
+    if(!plan||plan.status!=='ready')return [el('p',nice(plan&&plan.reason)||'Nog geen vergelijking beschikbaar.','muted')];
+    const out=[el('small','Vertrek '+when(plan.departAt)+(plan.completeHorizon?'':' · niet alle prijzen tot vertrek zijn bekend'),plan.completeHorizon?'':'warn')];
+    for(const s of plan.sessions){
+      const box=el('div');box.append(el('h2',s.kwh+' kWh'));
+      if(!s.feasible)box.append(el('small','Niet haalbaar binnen de bekende prijzen: '+kwh(s.shortfallKwh)+' tekort.','warn'));
+      for(const p of s.comparison||[]){
+        if(!p.available){box.append(row(p.label,'niet te vergelijken','grey'),el('small',p.reason));continue;}
+        const h=Math.floor(p.marginMinutes/60);
+        box.append(row(p.label+(p.chosen?' (laagste kosten)':''),euro(p.costEur),p.chosen?'good':''),el('small','Klaar '+when(p.readyAt)+', '+h+' u '+(p.marginMinutes-h*60)+' min vóór vertrek · zon '+kwh(p.solarKwh)),el('small',p.blocks.map(b=>when(b.start)+' – '+when(b.end)).join(', ')));
+      }
+      out.push(box);
+    }
+    out.push(el('small','Simulatie op bekende prijzen, zonder de veiligheidsmarge van het advies hierboven. '+plan.assumptions.join(' ')));
+    return out;
+  }
   function render(d,st){
     state.data=d;const sn=d.snapshot,bu=d.budget,m=d.management||{};
     $('state').textContent='v'+d.version+' · alleen lezen';
@@ -130,7 +147,8 @@ function client(){
     const ch=el('section',null,'wide');ch.append(el('h2','Prijzen en laadplanning'));
     const seg=el('div',null,'seg');for(const k of Object.keys(a.sessions||{})){const b=el('button',k+' kWh');b.className=k===state.session?'on':'';b.onclick=()=>{state.session=k;render(state.data,state.st);};seg.append(b);}
     const box=el('div');box.id='chart1';const tip=el('div','Tik op een balk voor details.','tip muted');tip.id='tip1';ch.append(seg,box,tip);
-    fill('t-laden',veh,need,ses,ch);priceChart($('chart1'),sn,'tip1',state.session);
+    const cmpPlans=el('section',null,'wide');cmpPlans.append(el('h2','Laadplannen vergelijken'),...compare(st?.latest?.chargingPlan));
+    fill('t-laden',veh,need,ses,cmpPlans,ch);priceChart($('chart1'),sn,'tip1',state.session);
     // ---- Prognose
     const pb=el('section',null,'wide');pb.append(el('h2','Stroomprijzen: bevestigd en verwacht'));const box2=el('div');box2.id='chart2';const tip2=el('div','Tik op een balk voor details.','tip muted');tip2.id='tip2';
     const pr=sn.prices;pb.append(box2,tip2,row('Bevestigde uren',String((pr.knownHours||[]).length)),row('Verwachte uren',String((pr.forecastHours||[]).length)+' · horizon '+pr.horizonHours+' uur'),el('small',pr.explanation||''),...(pr.forecastNotes||[]).map(n=>el('small',n)),
