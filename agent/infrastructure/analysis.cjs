@@ -33,7 +33,7 @@ function analyse({inventory,series={},memory,config,now=Date.now()}){
   for(const s of storages)fact(`storage.${s.name}`,`Opslag ${s.name}`,s.used,'%',level(fresh(s.used),LIMITS.storage));
   for(const d of disks){if(d.temperature.entity)fact(`disk.${d.name}.temperature`,`Temperatuur ${d.name}`,d.temperature,'°C',level(fresh(d.temperature),LIMITS.temperature));
     if(d.wear.entity)fact(`disk.${d.name}.wear`,`Slijtage ${d.name}`,d.wear,'%',level(fresh(d.wear),LIMITS.wear));}
-  const running=guests.filter(g=>g.running),allocated=running.every(g=>finite(g.memoryTotalMib))?running.reduce((a,g)=>a+g.memoryTotalMib,0):null;
+  const running=guests.filter(g=>g.running),allocated=guests.every(g=>g.running!==null)&&running.every(g=>finite(g.memoryTotalMib))?running.reduce((a,g)=>a+g.memoryTotalMib,0):null;
   const over=finite(allocated)&&finite(total)?allocated/total*100:null;
   facts.push({id:'host.allocated',label:'Toegewezen geheugen aan draaiende VM’s',value:finite(over)?Math.round(over):null,unit:'%',quality:finite(over)?'measured':'unknown',level:!finite(over)?'unknown':over>100?'warning':'ok',source:'berekend uit de sensoren van de VM’s',at:host.memory.at});
   for(const g of guests){
@@ -104,7 +104,8 @@ function analyse({inventory,series={},memory,config,now=Date.now()}){
   // 6. Verdeling tussen VM's (pas na minstens twee weken meten)
   for(const g of running){
     const p=peak(series[g.memory.entity]),mb=g.memoryTotalMib;if(!p||!finite(mb))continue;
-    const needed=Math.max(1024,Math.ceil(p.highest/100*mb*1.3/512)*512),saves=Math.round(mb/512)*512-needed;
+    // De review-VM houdt altijd ruimte voor een volledige review, ook als die in de meetperiode weinig gebruikte.
+    const work=g.id===config.reviewVm?peak(series[g.memory.entity],0.5).value/100*mb+config.reviewMemoryMib:0,needed=Math.max(1024,Math.ceil(Math.max(p.highest/100*mb*1.3,work)/512)*512),saves=Math.round(mb/512)*512-needed;
     const id=`share.vm-${g.id}`;
     if(p.highest<60&&saves>=512)advise(id,'tip',`${g.label} heeft waarschijnlijk te veel geheugen`,[`Hoogste gebruik in ${nl(p.hours/24)} dagen: ${nl(p.highest)} % van ${gib(mb)}.`],[`vm-${g.id}.memory`],
       {steps:['Controleer eerst binnen de VM met “free -m” of dit klopt.',`Verlaag het geheugen naar ${nl(needed)} MiB en herstart de VM op een rustig moment.`],effect:`Maakt ${nl(saves)} MiB vrij voor andere VM’s.`,risk:'Zware taken kunnen later alsnog meer vragen; de VM is kort weg.',undo:`Terug naar ${nl(Math.round(mb))} MiB en opnieuw starten.`});
@@ -121,32 +122,39 @@ function analyse({inventory,series={},memory,config,now=Date.now()}){
     advise(`repeat.${r.kind}.${r.subject}`,'warning',`${r.label} ${what} (${r.count}× in ${r.days} dagen)`,[`Laatste keer: ${when(r.last)}.`,...(r.sameHour===null?[]:[`Telkens rond ${r.sameHour}:00 uur; dat wijst op een geplande taak.`]),...(r.detail?[`Laatste melding: “${r.detail}”.`]:[])],[],
       {steps:['Open in Proxmox het taaklogboek rond dat tijdstip.','Laat de oorzaak onderzoeken voordat er iets opnieuw wordt gestart.'],effect:'De oorzaak wordt opgelost in plaats van het gevolg.',risk:'Geen.',undo:'Niet nodig.'});}
 
-  const capacity=capacityCheck({inventory,window,config,free,reserve,total,used,hostKnown,over,now});
+  const reviewWindow=evening(series[guests.find(g=>g.id===config.reviewVm)?.memory.entity],start,hours);
+  const capacity=capacityCheck({inventory,window,reviewWindow,config,free,reserve,total,hostKnown,over});
   const shown=advice.filter(a=>!config.ignoredAdvice.includes(a.id)).sort((a,b)=>RANK[a.severity]-RANK[b.severity]);
   const verdict=!hostKnown?'unknown':shown.some(a=>a.severity==='critical')?'action':shown.some(a=>a.severity==='warning')?'attention':'ok';
   return {verdict,facts,predictions,advice:shown,ignored:advice.filter(a=>config.ignoredAdvice.includes(a.id)).map(a=>a.id),recurring:repeats,capacity};
 }
 
 // Is er ruimte voor werk? Adviserend: deze uitkomst start, stopt of blokkeert niets.
-function capacityCheck({inventory,window,config,free,reserve,total,used,hostKnown,over,now}){
+// Voorzichtig rekenen: het werk komt met zijn volle grens bovenop het bestaande gebruik, en "ja" mag alleen als ook alle draaiende VM's tegelijk naar hun maximum kunnen groeien.
+function capacityCheck({inventory,window,reviewWindow,config,free,reserve,total,hostKnown,over}){
   const vm=id=>inventory.guests.find(g=>g.id===id),starter=vm(config.starterVm),reviewer=vm(config.reviewVm);
-  const fit=(need,freeMib)=>freeMib-need>=reserve?'yes':freeMib>=need?'tight':'no';
-  const describe=(v,need,mib)=>v==='yes'?`Past: ${gib(mib)} vrij, hooguit ${gib(need)} nodig.`:v==='tight'?`Past, maar krap: ${gib(mib)} vrij, hooguit ${gib(need)} nodig.`:`Past niet: ${gib(mib)} vrij, hooguit ${gib(need)} nodig.`;
-  const memoryJob=(need,mib)=>finite(mib)&&finite(need)?{verdict:fit(need,mib),reason:describe(fit(need,mib),need,mib)}:{verdict:'unknown',reason:'Geen verse geheugenmeting.'};
   const off=(g,id,what)=>g?.running===false?{verdict:'no',reason:`${g.label} staat uit; ${what}.`}:g?.running!==true||!hostKnown?{verdict:'unknown',reason:`Status van VM ${id} is onbekend.`}:null;
   const cloudBuild=off(starter,config.starterVm,'daar start de avondrun')||{verdict:'yes',reason:'Bouwen gebeurt in de cloud; deze server hoeft de opdracht alleen te starten.'};
-  // Een review groeit hooguit tot zijn eigen grens en nooit verder dan het geheugen van zijn VM.
-  const room=reviewer&&finite(reviewer.memoryTotalMib)&&fresh(reviewer.memoryUsed)!==null?reviewer.memoryTotalMib-fresh(reviewer.memoryUsed):null,need=finite(room)?Math.min(config.reviewMemoryMib,room):config.reviewMemoryMib;
-  const review=mib=>off(reviewer,config.reviewVm,'daar draait de review')||memoryJob(need,mib);
-  // De gemeten avonden bevatten het gewone avondwerk al; dat nog eens optellen zou dubbel tellen. Is het nu al drukker dan op die avonden, dan telt de stand van nu.
-  const busy=window.available?window.busy:null,nowPercent=fresh(inventory.host.memory),predicted=busy!==null&&nowPercent!==null&&nowPercent<=busy;
-  const byHistory=()=>{const verdict=busy>=LIMITS.hostMemory[1]?'no':busy>=LIMITS.hostMemory[0]?'tight':'yes';return {verdict,reason:`Op drukke avonden was ${nl(busy)} % van het geheugen in gebruik, het gewone avondwerk meegerekend.`};};
-  const eveningReview=predicted?off(reviewer,config.reviewVm,'daar draait de review')||byHistory():review(free);
-  const eveningNote=nowPercent===null?'Geen verse meting van de server.':predicted?`Vergeleken met ${window.evenings} eerdere avonden.`:busy!==null?'Het is nu al drukker dan op eerdere avonden; beoordeeld op de stand van nu.':`Nog geen voorspelling (${window.reason||'geen meting'}); beoordeeld op de stand van nu.`;
+  // promised = deel van het servergeheugen dat na dit werk aan draaiende VM's is toegezegd (in %).
+  const job=(need,mib,promised,limits=[])=>{
+    if(!finite(mib)||!finite(reserve))return {verdict:'unknown',reason:'Geen verse geheugenmeting.'};
+    const size=`${gib(mib)} vrij, tot ${gib(need)} nodig`;
+    if(mib<need)return {verdict:'no',reason:`Past niet zeker: ${size}.`};
+    const doubts=[...(mib-need<reserve?['er blijft minder dan 10 % over']:[]),...(!finite(promised)?['niet van elke VM is bekend hoeveel geheugen hij mag gebruiken']:promised>100?[`als alle VM’s tegelijk groeien is er te weinig (${nl(promised)} % uitgedeeld)`]:[]),...limits];
+    return doubts.length?{verdict:'tight',reason:`Past nu, maar krap (${size}): ${doubts.join('; ')}.`}:{verdict:'yes',reason:`Past: ${size}.`};
+  };
+  const room=reviewer&&finite(reviewer.memoryTotalMib)&&fresh(reviewer.memoryUsed)!==null?reviewer.memoryTotalMib-fresh(reviewer.memoryUsed):null;
+  const review=(mib,inside,limits=[])=>off(reviewer,config.reviewVm,'daar draait de review')||job(config.reviewMemoryMib,mib,over,[...(finite(inside)&&inside>=config.reviewMemoryMib?[]:[`binnen ${reviewer.label} is mogelijk te weinig geheugen vrij`]),...limits]);
+  // Avond: de krapste van nu en een drukke avond. Of het gewone avondwerk al in de historie zit is niet te bewijzen; daarom telt de review er altijd bij. Dat kan te streng zijn, maar niet te gunstig.
+  const least=(...v)=>v.every(finite)?Math.min(...v):null,known=window.available&&finite(total),eveningFree=known?least(free,total*(1-window.busy/100)):free;
+  const eveningRoom=reviewWindow.available&&finite(reviewer?.memoryTotalMib)?least(room,reviewer.memoryTotalMib*(1-reviewWindow.busy/100)):room;
+  const predicted=known&&finite(free)&&eveningFree<free,spare=inventory.guests.filter(g=>g.running===false&&g.expected==='any');
+  const eveningNote=(!finite(free)?'Geen verse meting van de server.':known?`Rekent met de krapste stand: nu of een drukke avond (${window.evenings} avonden).`:`Nog geen voorspelling: ${window.reason||'geen meting'}.`)+(spare.length&&finite(free)?` Geldt zolang ${spare.map(g=>g.label).join(' en ')} uit blijft.`:'');
+  const extraOver=finite(over)&&finite(total)?over+config.extraVmMib/total*100:null;
   const last=Date.parse(fresh(inventory.host.backup.last)||''),lp=finite(last)?localParts(last):null,[h,m]=config.evening.start.split(':').map(Number);
   const clash=lp?(((lp.hour*60+lp.minute)-(h*60+m)+1440)%1440)<config.evening.hours*60:false;
-  return {now:{cloudBuild,review:review(free),extraVm:{...memoryJob(config.extraVmMib,free),assumedMib:config.extraVmMib}},
-    evening:{start:config.evening.start,at:new Date(config.evening.startMs).toISOString(),basis:predicted?'predicted':'measured',note:eveningNote,cloudBuild,review:eveningReview,
+  return {now:{cloudBuild,review:review(free,room),extraVm:{...job(config.extraVmMib,free,extraOver),assumedMib:config.extraVmMib}},
+    evening:{start:config.evening.start,at:new Date(config.evening.startMs).toISOString(),basis:predicted?'predicted':'measured',note:eveningNote,cloudBuild,review:review(eveningFree,eveningRoom,known?[]:['er zijn nog te weinig avonden gemeten']),
       backupNote:inventory.host.backup.running.value===true&&inventory.host.backup.running.quality==='measured'?'Er loopt nu een back-up.':clash?'De laatste back-up eindigde binnen het avondvenster; ze kunnen elkaar vertragen.':null},
     freeMib:finite(free)?Math.round(free):null,reserveMib:finite(reserve)?Math.round(reserve):null,allocatedPercent:finite(over)?Math.round(over):null,advisoryOnly:true};
 }

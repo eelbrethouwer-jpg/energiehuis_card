@@ -26,7 +26,7 @@ views:
             grid_options:
               columns: "full"
             content: |-
-              {% set c=state_attr('sensor.infrastructure_agent','capacity') %}{% set woord={'yes':'✅ Ja','tight':'🟡 Krap','no':'⛔ Nee','unknown':'❔ Onbekend'} %}{% if c %}**Is er ruimte voor werk?**
+              {% set c=(state_attr('sensor.infrastructure_agent','capacity') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% set woord={'yes':'✅ Ja','tight':'🟡 Krap','no':'⛔ Nee','unknown':'❔ Onbekend'} %}{% if c %}**Is er ruimte voor werk?**
 
               | | |
               |:--|:--|
@@ -35,7 +35,7 @@ views:
               | Avondrun: bouwen | {{ woord[c.evening.cloud_build.verdict] }} |
               | Avondrun: review | {{ woord[c.evening.review.verdict] }} |
 
-              {{ c.evening.review.reason }} {{ c.evening.note }} Stand van {{ as_timestamp(state_attr('sensor.infrastructure_agent','as_of'))|timestamp_custom('%H:%M') }} uur.{% else %}Nog geen gegevens van de agent.{% endif %}
+              {{ c.evening.review.reason }} {{ c.evening.note }} Stand van {{ as_timestamp(state_attr('sensor.infrastructure_agent','as_of'))|timestamp_custom('%H:%M') }} uur.{% else %}Geen actuele gegevens van de agent.{% endif %}
       - type: "grid"
         cards:
           - type: "heading"
@@ -278,7 +278,7 @@ views:
             grid_options:
               columns: "full"
             content: |-
-              {% set a=state_attr('sensor.infrastructure_agent','advice') %}{% if a is none %}Nog geen gegevens van de agent.{% elif not a %}Geen adviezen.{% else %}{% for x in a %}{{ {'critical':'🔴','warning':'🟠','tip':'💡'}[x.severity] }} **{{ x.title }}**
+              {% set a=(state_attr('sensor.infrastructure_agent','advice') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% if a is none %}Geen actuele gegevens van de agent.{% elif not a %}Geen adviezen.{% else %}{% for x in a %}{{ {'critical':'🔴','warning':'🟠','tip':'💡'}[x.severity] }} **{{ x.title }}**
               {{ x.why }}
               *Effect: {{ x.effect }}*
 
@@ -292,8 +292,8 @@ views:
             grid_options:
               columns: "full"
             content: |-
-              {% set p=state_attr('sensor.infrastructure_agent','predictions') %}{% if p %}{% for x in p %}- {{ x.text }} *({{ x.based_on }})*
-              {% endfor %}{% else %}Nog te weinig historie (minstens 7 tot 14 dagen).{% endif %}
+              {% set p=(state_attr('sensor.infrastructure_agent','predictions') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% if p %}{% for x in p %}- {{ x.text }} *({{ x.based_on }})*
+              {% endfor %}{% else %}Geen actuele voorspelling; dat vraagt minstens 7 tot 14 dagen historie.{% endif %}
       - type: "grid"
         cards:
           - type: "heading"
@@ -392,6 +392,9 @@ views:
             icon: "mdi:power-plug"
             grid_options:
               columns: 6
+            state_content:
+              - "state"
+              - "last_updated"
             visibility:
               - condition: "state"
                 entity: "sensor.proxmox_stekker_vermogen"
@@ -417,9 +420,9 @@ views:
             grid_options:
               columns: "full"
             content: |-
-              {% set e=state_attr('sensor.infrastructure_agent','energy') %}{% macro geld(v) %}{{ '€ ' ~ ('%.2f'|format(v))|replace('.',',') if v is not none else 'kosten onbekend' }}{% endmacro %}{% if e %}**Gemeten:** {% if e.measured.available %}{{ e.measured.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.measured.month_eur) }}{% else %}nog geen meter{% endif %}
+              {% set e=(state_attr('sensor.infrastructure_agent','energy') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% macro geld(v) %}{{ '€ ' ~ ('%.2f'|format(v))|replace('.',',') if v is not none else 'kosten onbekend' }}{% endmacro %}{% if e %}**Gemeten:** {% if e.measured.available %}{{ e.measured.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.measured.month_eur) }}{% else %}nog geen meter{% endif %}
 
-              **Geschat:** {% if e.estimated.available %}{{ e.estimated.now_w|string|replace('.',',') }} W nu, {{ e.estimated.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.estimated.month_eur) }}{% else %}geen schatting ingesteld{% endif %}{% else %}Nog geen gegevens van de agent.{% endif %}
+              **Geschat:** {% if e.estimated.available %}{{ e.estimated.now_w|string|replace('.',',') }} W nu, {{ e.estimated.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.estimated.month_eur) }}{% else %}geen schatting ingesteld{% endif %}{% else %}Geen actuele gegevens van de agent.{% endif %}
   - title: "VM 100 · Home Assistant"
     path: "vm-100"
     icon: "mdi:home-assistant"

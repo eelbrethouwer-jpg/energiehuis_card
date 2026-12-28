@@ -1,6 +1,7 @@
 'use strict';
 // Stroomverbruik van de server. "measured" komt uitsluitend van een echte meter (bijvoorbeeld een slimme stekker); "estimated" is een rekenmodel op processorbelasting. Ze worden nooit gemengd.
 const {dateKey,localParts,zonedToUtc}=require('../energy/time.cjs');
+const {fresh}=require('./inventory.cjs');
 const HOUR=3600000,finite=Number.isFinite,sum=v=>v.reduce((a,b)=>a+b,0),round=(v,d=2)=>finite(v)?Math.round(v*10**d)/10**d:null;
 const byHour=(rows,key)=>new Map((rows||[]).filter(r=>finite(r[key])).map(r=>[r.t,r[key]]));
 function period(kwhByHour,price,inside,elapsed){
@@ -37,8 +38,9 @@ function energyReport({now,power,rows={},model={},hostCpuNow=null,aiGuests=[],gu
   // Aandeel van het AI-platform: altijd een verdeling, dus altijd een schatting. Rustverbruik naar toegewezen geheugen, extra verbruik naar processorgebruik.
   let share={available:false,reason:'vereist een gemeten verband tussen belasting en vermogen'};
   if(link.available&&finite(hostCpuNow)&&hostMemoryMib){
-    const on=guests.filter(g=>g.running&&finite(g.memoryTotalMib)&&finite(g.cpuOfHost?.value)),mem=sum(on.map(g=>g.memoryTotalMib)),mine=on.filter(g=>aiGuests.includes(g.id));
-    if(mem>0){const base=link.idleW*sum(mine.map(g=>g.memoryTotalMib))/mem,extra=link.wattPerPercent*sum(mine.map(g=>g.cpuOfHost.value)),all=link.idleW+link.wattPerPercent*hostCpuNow;
+    const on=guests.filter(g=>g.running),complete=on.every(g=>finite(g.memoryTotalMib)&&finite(fresh(g.cpuOfHost))),mem=sum(on.map(g=>g.memoryTotalMib)),mine=on.filter(g=>aiGuests.includes(g.id));
+    if(!complete)share={available:false,reason:'niet van elke draaiende VM is er een verse meting'};
+    else if(mem>0){const base=link.idleW*sum(mine.map(g=>g.memoryTotalMib))/mem,extra=link.wattPerPercent*sum(mine.map(g=>fresh(g.cpuOfHost))),all=link.idleW+link.wattPerPercent*hostCpuNow;
       share={available:true,estimate:true,nowW:round(base+extra,1),percent:round(Math.min(100,(base+extra)/all*100),0),method:'rustverbruik naar toegewezen geheugen, extra verbruik naar processorgebruik'};}
   }
   // Een Codex-review mag hooguit reviewCpuPercent van de server gebruiken; meer kan hij niet kosten. Cloudbouw draait niet op deze server.

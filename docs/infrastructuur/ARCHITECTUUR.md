@@ -68,6 +68,11 @@ Autonomieniveau 3 betekent hier: zelfstandig lezen, rekenen en voorbereiden. Er 
 
 Cloudbouw draait bij Anthropic en gebruikt deze server alleen om te starten. De echte vraag is dus of VM 103 draait. Een Codex-review draait wél hier (VM 101, hooguit 2 GB). Uitkomst: `yes`, `tight`, `no` of `unknown`. De uitkomst is advies en houdt niets tegen.
 
+- Uitgangspunt is de krapste stand: nu, of een drukke avond uit de historie. De review telt daar **altijd met haar volle grens bij op**. Of eerdere reviews al in de historie zitten is niet te bewijzen, dus de uitkomst kan te streng zijn, maar niet te gunstig.
+- `yes` vraagt alles tegelijk: na het werk blijft 10 % vrij, alle draaiende VM's samen passen ook op hun maximum, VM 101 heeft binnenin genoeg ruimte, en er zijn minstens 7 avonden gemeten.
+- Mist een van die gegevens, dan is de uitkomst hooguit `tight`.
+- Zolang VM 101 en VM 105 allebei draaien, is de uitgifte 108 % en is `yes` dus niet mogelijk.
+
 ## Stroom en Energiehuis
 
 | | Bron | Label |
@@ -77,6 +82,8 @@ Cloudbouw draait bij Anthropic en gebruikt deze server alleen om te starten. De 
 | Verband belasting–verbruik | minstens 72 gezamenlijke uren en R² ≥ 0,3; anders "niet beschikbaar" | berekend uit metingen |
 | Aandeel AI-platform | rustverbruik naar toegewezen geheugen, extra verbruik naar processorgebruik | altijd geschat |
 | Kosten per opdracht | alleen een bovengrens per uur review; cloudbouw geen verbruik van betekenis hier | bovengrens |
+
+Een meter die langer dan 10 minuten niets meldt (prijs en kWh-teller: 2 uur) geeft geen waarde voor "nu", en de uren na zijn laatste melding tellen niet mee. Een eerdere storing van de meter midden in de maand is achteraf niet altijd te herkennen, omdat Home Assistant de laatste waarde doortrekt.
 
 Een bedrag verschijnt alleen als voor minstens 90 % van de uren een prijs bekend is. De stekker komt in het bestaande HA Energiedashboard onder **Individuele apparaten**. Een regel "Server" op de Energiehuis-kaart is een kleine vervolgstap; de kaart is nu niet gewijzigd. Een server hoort alleen achter een stekker die niet per ongeluk uit kan.
 

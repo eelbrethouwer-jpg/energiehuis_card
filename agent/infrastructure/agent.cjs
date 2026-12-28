@@ -3,7 +3,7 @@
 const path=require('node:path');
 const {loadState,writeJsonAtomic,list,map}=require('../core/store.cjs');
 const {nextLocalTime}=require('../energy/time.cjs');
-const {readInventory,fresh}=require('./inventory.cjs');
+const {readInventory,measure,fresh}=require('./inventory.cjs');
 const {observe}=require('./events.cjs');
 const {analyse}=require('./analysis.cjs');
 const {energyReport}=require('./energy.cjs');
@@ -57,10 +57,13 @@ class InfrastructureAgent{
       const result=analyse({inventory,series:this.series,memory:this.memory,config,now});
       const seen={};for(const a of result.advice){a.since=new Date(this.memory.advice[a.id]?.since??now).toISOString();seen[a.id]={since:Date.parse(a.since)};}
       this.memory.advice=seen;
-      const one=id=>{const s=id&&states[id],v=Number(s?.state);return s&&String(s.state).trim()!==''&&Number.isFinite(v)?{v,unit:s.attributes?.unit_of_measurement}:null;},power=one(c.entities.power),price=one(c.entities.price);
-      const kw=power?.unit==='kW'?1000:1,powerRows=(this.series[c.entities.power]||[]).map(r=>({...r,mean:r.mean===null?null:r.mean*kw}));
-      const energy=energyReport({now,power:power?power.v*kw:null,rows:{power:powerRows,energy:this.series[c.entities.energy],price:this.series[c.entities.price],cpu:this.series[inventory.host.cpu.entity]},
-        model:{idleW:c.idleW,maxW:c.maxW,reviewCpuPercent:c.reviewCpuPercent},hostCpuNow:fresh(inventory.host.cpu),aiGuests:c.aiVms,guests:inventory.guests,hostMemoryMib:inventory.host.memoryTotalMib,priceNow:price?.v??null});
+      // Een meter die niet meer meldt telt niet als actueel; de uren na zijn laatste melding vallen ook uit de historie, want Home Assistant trekt de laatste waarde door.
+      const live=(id,maxAge)=>measure(states,id,now,maxAge),power=live(c.entities.power,10*60000),price=live(c.entities.price,2*HOUR),counter=live(c.entities.energy,2*HOUR);
+      const until=(id,m)=>{const rows=this.series[id]||[],at=Date.parse(m.at||'');return m.quality==='measured'?rows:Number.isFinite(at)&&m.quality==='stale'?rows.filter(r=>r.t+HOUR<=at):rows;};
+      const kw=power.attributes.unit_of_measurement==='kW'?1000:1,watts=fresh(power),powerRows=until(c.entities.power,power).map(r=>({...r,mean:r.mean===null?null:r.mean*kw}));
+      const energy=energyReport({now,power:watts===null?null:watts*kw,rows:{power:powerRows,energy:until(c.entities.energy,counter),price:until(c.entities.price,price),cpu:this.series[inventory.host.cpu.entity]},
+        model:{idleW:c.idleW,maxW:c.maxW,reviewCpuPercent:c.reviewCpuPercent},hostCpuNow:fresh(inventory.host.cpu),aiGuests:c.aiVms,guests:inventory.guests,hostMemoryMib:inventory.host.memoryTotalMib,priceNow:fresh(price)});
+      energy.measured.meter={quality:c.entities.power?power.quality:'unknown',at:power.at};
       const b=inventory.host.backup;
       this.latest={schema:'infrastructure-agent/1',version:VERSION,readOnly:true,autonomy:'Niveau 3: analyseren en voorbereiden. Uitvoeren alleen na akkoord, met de hand.',asOf:new Date(now).toISOString(),...result,energy,
         guests:inventory.guests.map(g=>({id:g.id,label:g.label,expected:g.expected,running:g.running,cpu:fresh(g.cpu),memory:fresh(g.memory),memoryTotalMib:g.memoryTotalMib===null?null:Math.round(g.memoryTotalMib),disk:fresh(g.disk),boot:fresh(g.boot),agent:fresh(g.agent)})),

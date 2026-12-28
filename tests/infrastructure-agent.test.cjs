@@ -35,17 +35,24 @@ test('te veel uitgedeeld geheugen: noemt de testmachine, met effect en terugweg'
   const a=run().advice.find(a=>a.id==='memory.overcommit');assert.match(a.title,/108 %/);assert.match(a.proposal.steps[0],/qm shutdown 105/);assert.match(a.proposal.undo,/qm start 105/);assert.match(a.proposal.approval,/akkoord van de eigenaar/);
   assert.ok(!ids(run(set(states(),'105_ai_acceptance_status_raw','stopped'))).includes('memory.overcommit'));
 });
-test('capaciteit: ja, krap, nee; en vol geheugen is dringend',()=>{
-  assert.equal(run().capacity.now.review.verdict,'tight');
-  const roomy=set(set(states(),'node_pve_memory_used',6),MEM,50.2);assert.equal(run(roomy).capacity.now.review.verdict,'yes');
+const roomy=(s=states())=>set(set(s,'node_pve_memory_used',6),MEM,50.2),alone=()=>set(roomy(),'105_ai_acceptance_status_raw','stopped');
+test('capaciteit: "ja" alleen als ook alle draaiende VM’s tegelijk mogen groeien',()=>{
+  const now=run().capacity.now;assert.equal(now.review.verdict,'tight');assert.match(now.review.reason,/108 % uitgedeeld/);
+  assert.equal(run(roomy()).capacity.now.review.verdict,'tight','genoeg vrij, maar VM 105 kan nog groeien');
+  assert.equal(run(alone()).capacity.now.review.verdict,'yes');assert.equal(run(alone()).capacity.now.extraVm.verdict,'yes');assert.equal(run(alone(),{config:{extraVmMib:4096}}).capacity.now.extraVm.verdict,'tight','extra VM telt mee in de uitgifte');
+  const inside=set(set(alone(),'101_ai_development_memory_used',3.4),V101,79.2);assert.equal(run(inside).capacity.now.review.verdict,'tight');assert.match(run(inside).capacity.now.review.reason,/binnen VM 101/);
+  const blind=alone();set(blind,'102_agent_runtime_status_raw','unavailable');assert.equal(run(blind).capacity.now.review.verdict,'tight','onbekende VM geeft nooit "ja"');assert.equal(run(blind).capacity.allocatedPercent,null);
   const full=set(set(states(),'node_pve_memory_used',11.6),MEM,97.1),r=run(full);assert.equal(r.capacity.now.review.verdict,'no');assert.ok(ids(r).includes('memory.high'));assert.equal(r.verdict,'action');
 });
-test('avondvenster telt het gewone avondwerk niet dubbel en meldt te weinig historie',()=>{
-  const hour=t=>new Date(t).getUTCHours(),series={[MEM]:hours(20,t=>[22,23,0,1].includes(hour(t))?88:70)};
-  const r=run(states(),{series}).capacity.evening;assert.equal(r.basis,'predicted');assert.equal(r.review.verdict,'tight');assert.match(r.review.reason,/88 %/);
-  assert.equal(run(states(),{series:{[MEM]:hours(20,()=>97)}}).capacity.evening.review.verdict,'no');
-  assert.equal(run(states(),{series:{[MEM]:hours(20,()=>60)}}).capacity.evening.basis,'measured','nu drukker dan ooit: stand van nu telt');
-  const few=run(states(),{series:{[MEM]:hours(3,()=>70)}});assert.equal(few.capacity.evening.basis,'measured');assert.match(few.capacity.evening.note,/te weinig avonden/);
+test('avondreview: telt de review altijd bij een drukke avond op (bevinding Codex)',()=>{
+  const at=(v,s,inside=45)=>run(s,{series:{[MEM]:hours(20,()=>v),[V101]:hours(20,()=>inside)}}).capacity.evening;
+  // Reproductie: 84 % historisch gebruik met 108 % uitgedeeld geheugen gaf "yes".
+  assert.equal(at(84,states()).review.verdict,'no');assert.equal(at(84,alone()).review.verdict,'no');assert.equal(at(60,roomy()).review.verdict,'tight');assert.equal(at(75,alone()).review.verdict,'tight');assert.equal(at(60,alone()).review.verdict,'yes');assert.equal(at(60,alone()).basis,'predicted');
+  assert.equal(at(60,alone(),75).review.verdict,'tight','VM 101 zelf is op drukke avonden vol');
+  assert.equal(at(20,states()).basis,'measured','nu drukker: de stand van nu telt');assert.equal(at(20,states()).review.verdict,'tight');assert.match(at(60,alone()).note,/VM 105 AI Acceptance uit blijft/);
+  const few=run(alone(),{series:{[MEM]:hours(3,()=>50)}}).capacity.evening;assert.equal(few.review.verdict,'tight','zonder historie nooit "ja"');assert.match(few.note,/te weinig avonden/);
+  // Over het hele bereik: nooit gunstiger bij meer gebruik.
+  const rank={no:0,tight:1,yes:2};let last=2;for(let v=40;v<=100;v+=2){const x=rank[at(v,alone()).review.verdict];assert.ok(x<=last,`bij ${v} %`);last=x;}
 });
 test('avondvenster klopt ook rond de wintertijdwissel',()=>{
   const start=Date.parse('2026-10-27T22:40:00Z'),rows=hours(20,t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',hourCycle:'h23'}).format(t)==='23'?90:10,start);
@@ -62,8 +69,9 @@ test('ongewoon druk wordt vergeleken met hetzelfde uur',()=>{
   assert.equal(anomaly(hours(20,()=>10),80,NOW).usual,10);assert.equal(anomaly(hours(20,()=>10),25,NOW),null);assert.equal(anomaly(hours(3,()=>10),80,NOW),null);
 });
 test('verdeling: alleen na twee weken meten, met eerst controleren in de VM',()=>{
-  const low=run(states(),{series:{[V101]:hours(20,()=>40)}}).advice.find(a=>a.id==='share.vm-101');assert.match(low.proposal.steps[0],/free -m/);assert.match(low.proposal.steps[1],/2\.560 MiB/);
-  assert.ok(!ids(run(states(),{series:{[V101]:hours(5,()=>40)}})).includes('share.vm-101'));
+  const V105='sensor.pve_qemu_105_ai_acceptance_memory_used_perc',low=run(states(),{series:{[V105]:hours(20,()=>40)}}).advice.find(a=>a.id==='share.vm-105');assert.match(low.proposal.steps[0],/free -m/);assert.match(low.proposal.steps[1],/2\.560 MiB/);
+  assert.ok(!ids(run(states(),{series:{[V101]:hours(20,()=>40)}})).includes('share.vm-101'),'review-VM houdt ruimte voor een volledige review');
+  assert.ok(!ids(run(states(),{series:{[V105]:hours(5,()=>40)}})).includes('share.vm-105'));
   const high=run(states(),{series:{[V101]:hours(20,()=>94)}}).advice.find(a=>a.id==='share.vm-101');assert.match(high.title,/geheugengrens/);
 });
 test('herstarts: kleine tijdverschillen tellen niet, serverherstart is geen VM-storing, driemaal is terugkerend',()=>{
@@ -114,6 +122,20 @@ test('agent: fout in de historie of in Home Assistant stopt niets en verzint nie
   const b=new InfrastructureAgent({config,reader:{states:async()=>{throw Error('weg');}},openStats:ha.openStats,clock:()=>NOW,logger:quiet});await assert.rejects(b.refresh(),/weg/);assert.equal(b.view().latest,null);assert.equal(b.view().error.message,'weg');
   fs.writeFileSync(config.stateFile,'{kapot');const c=new InfrastructureAgent({config,...ha,clock:()=>NOW,logger:quiet});await c.refresh();assert.ok(fs.readdirSync(dir).some(f=>f.includes('.corrupt-')),'beschadigd geheugen blijft bewaard');
 });
+test('verouderde meter of prijs is nooit "nu", en doorgetrokken uren tellen niet mee (bevinding Codex)',async()=>{
+  const P='sensor.stekker_w',T='sensor.tarief',one=(age,price,state='30')=>{const ha=fakeHa(hours(10,()=>30).map(r=>({start:r.t,mean:r.mean,max:r.max,change:.03})));const at=m=>new Date(NOW-m*60000).toISOString();ha.s[P]={entity_id:P,state,attributes:{unit_of_measurement:'W'},last_reported:at(age)};ha.s[T]={entity_id:T,state:'0.25',attributes:{},last_reported:at(price)};
+    return new InfrastructureAgent({config:cfg({stateFile:path.join(tmp(),'s.json'),entities:{power:P,price:T}}),...ha,clock:()=>NOW});};
+  const go=async(...a)=>{const g=one(...a),r=await g.refresh();assert.deepEqual(validateStatus(g.status()),[]);return {e:r.energy,doc:g.status().energy.measured};};
+  const ok=await go(1,30);assert.equal(ok.doc.now_w,30);assert.ok(ok.doc.today_kwh>0);
+  const old=await go(11,30);assert.equal(old.doc.now_w,null);assert.equal(old.e.measured.meter.quality,'stale');
+  const long=await go(300,30);assert.ok(long.doc.today_kwh<ok.doc.today_kwh,'uren na de laatste melding tellen niet');assert.ok(long.e.measured.today.coverage<1);
+  assert.equal((await go(1,300)).e.measured.today.priceCoverage<1,true);assert.equal((await go(1,30,'unavailable')).doc.now_w,null);
+});
+test('aandeel AI-platform vraagt een verse meting van elke draaiende VM',()=>{
+  const cpu=hours(10,(t,i)=>10+i%30),rows={cpu,power:cpu.map(r=>({t:r.t,mean:20+.5*r.mean}))},g=q=>[{id:101,running:true,memoryTotalMib:4096,cpuOfHost:{value:5,quality:q}}],r=q=>energyReport({now:NOW,power:30,hostCpuNow:20,hostMemoryMib:11391,rows,aiGuests:[101],guests:g(q)}).aiShare.available;
+  assert.equal(r('measured'),true);assert.equal(r('stale'),false);
+});
+test('dashboard toont bij een verouderd oordeel geen "ja" meer',()=>{const y=fs.readFileSync(path.join(root,'homeassistant/infrastructuur/infrastructuur_dashboard.yaml'),'utf8');const uses=y.match(/state_attr\('sensor\.infrastructure_agent','(?!as_of)[a-z]+'\)[^}]*/g);assert.equal(uses.length,4);for(const u of uses)assert.match(u,/not in \['Verouderd'/);});
 test('contract is gesloten: onbekend veld, verkeerde waarde of ontbrekend deel wordt geweigerd',()=>{
   const r=run(),doc=toStatus({...r,asOf:FIX.now,guests:r.inventory.guests,lastBackupAt:null,lastBackupOk:null,advice:r.advice.map(a=>({...a,since:FIX.now})),energy:energyReport({now:NOW})});assert.deepEqual(validateStatus(doc),[]);
   for(const f of [d=>{d.extra=1;},d=>{d.facts.host='pve';},d=>{d.verdict='groen';},d=>{delete d.capacity.evening;},d=>{d.capacity.advisory_only=false;},d=>{d.vms[0].status='up';},d=>{d.as_of='gisteren';},d=>{d.advice[0].title='x'.repeat(500);}]){const d=structuredClone(doc);f(d);assert.notDeepEqual(validateStatus(d),[]);}

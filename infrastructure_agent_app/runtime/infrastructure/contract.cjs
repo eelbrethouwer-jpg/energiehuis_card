@@ -5,7 +5,7 @@ const SCHEMA='infra-status/1';
 const VERDICT=['ok','attention','action','unknown'],FIT=['yes','tight','no','unknown'],SEVERITY=['critical','warning','tip'],RUN=['running','stopped','unknown'],QUALITY=['measured','stale','unknown'],BASIS=['measured','predicted'];
 const LINE={ok:'Alles in orde',attention:'Aandacht nodig',action:'Actie nodig',unknown:'Onbekend: geen verse gegevens'};
 const cut=(s,n)=>{const t=String(s??'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
-const short=(f)=>({verdict:f.verdict,reason:cut(f.reason,160)});
+const short=(f)=>({verdict:f.verdict,reason:cut(f.reason,260)});
 function toStatus(r){
   const fact=id=>r.facts.find(f=>f.id===id),val=id=>{const f=fact(id);return f&&f.quality==='measured'&&typeof f.value==='number'?Math.round(f.value*10)/10:null;},q=id=>fact(id)?.quality||'unknown';
   const first=r.advice.find(a=>a.severity!=='tip');
@@ -24,7 +24,7 @@ const isNum=v=>v===null||(typeof v==='number'&&Number.isFinite(v)),isText=n=>v=>
 const obj=shape=>(v,p='')=>{if(v===null||typeof v!=='object'||Array.isArray(v))return [p||'document'];const extra=Object.keys(v).filter(k=>!Object.hasOwn(shape,k)).map(k=>`${p}.${k} onbekend`);
   return extra.concat(...Object.entries(shape).map(([k,f])=>{if(!Object.hasOwn(v,k))return [`${p}.${k} ontbreekt`];const r=f(v[k],`${p}.${k}`);return Array.isArray(r)?r:r?[]:[`${p}.${k} ongeldig`];}));};
 const listOf=(f,max)=>(v,p)=>!Array.isArray(v)||v.length>max?[p+' ongeldig']:v.flatMap((x,i)=>f(x,`${p}[${i}]`));
-const fits=obj({verdict:oneOf(FIT),reason:isText(160)}),meter=obj({available:bool,now_w:isNum,today_kwh:isNum,month_kwh:isNum,month_eur:isNum});
+const fits=obj({verdict:oneOf(FIT),reason:isText(260)}),meter=obj({available:bool,now_w:isNum,today_kwh:isNum,month_kwh:isNum,month_eur:isNum});
 const check=obj({schema:v=>v===SCHEMA,as_of:isTime,verdict:oneOf(VERDICT),line:isText(200),
   facts:obj({quality:oneOf(QUALITY),cpu_percent:isNum,memory_percent:isNum,memory_free_mib:isNum,allocated_percent:isNum,storage_percent:isNum,failed_tasks_24h:isNum,last_backup_at:maybe(isTime),last_backup_ok:maybe(bool)}),
   vms:listOf(obj({id:v=>/^vm-\d{1,6}$/.test(v),status:oneOf(RUN),expected:oneOf(['on','off','any'])}),20),
