@@ -1,0 +1,44 @@
+name: Infrastructure Agent
+version: 0.1.0-beta.1
+slug: infrastructure_agent
+description: "BETA (alleen lezen): bewaakt de Proxmox-server via Home Assistant, voorspelt en bereidt voorstellen voor"
+stage: experimental
+url: https://github.com/eelbrethouwer-jpg/energiehuis_card
+arch:
+  - amd64
+  - aarch64
+ingress: true
+ingress_port: 8101
+panel_admin: true
+panel_icon: mdi:server-outline
+panel_title: Infrastructure Agent
+map:
+  - type: share
+    read_only: false
+startup: application
+boot: manual
+init: false
+options:
+  home_assistant_url: http://homeassistant:8123
+  ha_token: ""
+  proxmox_node: pve
+  vms_json: '{"100":{"label":"Home Assistant","expected":"on"},"101":{"label":"AI Development","expected":"on"},"102":{"label":"Agent Runtime","expected":"on"},"103":{"label":"App Hosting","expected":"on"},"104":{"label":"Planner Recovery","expected":"off"},"105":{"label":"AI Acceptance","expected":"any"}}'
+  publish_status: true
+  evening_start: "23:40"
+  backup_max_age_hours: 48
+  price_entity: sensor.zonneplan_current_hourly_electricity_tariff
+  ignored_advice: ""
+schema:
+  home_assistant_url: url
+  ha_token: password
+  proxmox_node: str
+  vms_json: str
+  publish_status: bool
+  evening_start: match(^([01]\d|2[0-3]):[0-5]\d$)
+  backup_max_age_hours: int(1,2400)
+  power_entity: str?
+  energy_entity: str?
+  price_entity: str?
+  estimated_idle_watt: int(1,2000)?
+  estimated_max_watt: int(1,3000)?
+  ignored_advice: str?
