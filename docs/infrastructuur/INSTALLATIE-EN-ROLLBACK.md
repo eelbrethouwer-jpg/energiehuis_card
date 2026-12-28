@@ -4,7 +4,7 @@ Niets hiervan is uitgevoerd. Elke fase begint pas na afzonderlijk akkoord. Fase 
 
 ## Vooraf controleren (alleen lezen)
 
-1. Home Assistant → Instellingen → Info: versie **2026.12.1 of nieuwer**. Lager: eerst HA bijwerken, of stoppen.
+1. Home Assistant → Instellingen → Info: versie **2026.12.2 of nieuwer** (die versie dicht kritieke lekken). Lager: eerst HA bijwerken, of stoppen.
 2. Proxmox-shell, vier leescommando's:
    ```
    pveversion
@@ -30,23 +30,47 @@ Niets hiervan is uitgevoerd. Elke fase begint pas na afzonderlijk akkoord. Fase 
 
 Gebruik niet het token van de Cockpit Collector. Zo kan elk token los worden ingetrokken.
 
-**2. Integratie installeren.** Instellingen → Marketplace (HACS) → aangepaste repository `https://github.com/dougiteixeira/proxmoxve` → *Proxmox VE Custom* → versie **7.0.0** → HA herstarten.
+De schermnamen hieronder zijn die van een Nederlandse Home Assistant. De integratie zelf heeft wel een Nederlandse vertaling, maar Home Assistant laadt die niet (bestandsnaam `nl-NL` in plaats van `nl`). Haar eigen velden en sensornamen zijn dus Engels; het dashboard is Nederlands.
 
-**3. Integratie toevoegen.** Instellingen → Apparaten & diensten → toevoegen → *Proxmox VE Custom*.
-- Host: het adres van de Proxmox-server, zonder `https://`. Poort 8006.
-- Gebruiker `homeassistant`, realm `pve`, tokennaam `ha-lezen`, geheim uit stap 1.
-- SSL-controle: het liefst aan, met de inhoud van `/etc/pve/pve-root-ca.pem` bij CA-bundel. Uit kan binnen het eigen netwerk, maar is minder zeker.
-- Server `pve`, alle zes VM's, opslag `local` en `local-lvm`, fysieke schijven aan.
-- Entiteit-ID's: **Extended**, voorvoegsel `pve`. Deze keuze is later niet eenvoudig te wijzigen.
-- Laat *cluster HA administration* leeg.
+**2. Integratie installeren.** Marketplace → menu (⋮) → *Aangepaste repositories* → toevoegen via GitHub-link `https://github.com/dougiteixeira/proxmoxve`, type *Integratie* → *Proxmox VE Custom* → versie **7.0.0** installeren → *Home Assistant herstarten*.
 
-**4. Controle op rechten.** Zoek bij Entiteiten op `button.pve_`: er mag er **geen** zijn. Zijn er knoppen, dan heeft het token te veel rechten of konden de rechten niet worden gelezen. Stop dan en controleer stap 1.
+**3. Integratie toevoegen.** Instellingen → *Apparaten en diensten* → *Integratie toevoegen* → **Proxmox VE Custom** (niet de gewone *Proxmox VE*).
 
-**5. Uitgeschakelde sensoren aanzetten.** Instellingen → Entiteiten → filter "uitgeschakeld", zoek op `pve_`, en zet aan:
+| Veld op het scherm | Invullen |
+|---|---|
+| Host | adres van de Proxmox-server, zonder `https://` |
+| Port | `8006` |
+| Username | `homeassistant` |
+| Realm | `pve - Proxmox VE authentication server` |
+| Token name | `ha-lezen` |
+| Password or token value | het geheim uit stap 1 |
+| Verify SSL certificate | uit |
+| CA bundle for a private CA | leeg |
+
+Met de certificaatcontrole uit is de verbinding wel versleuteld, maar controleert HA niet of het echt de server is. Dat is aanvaardbaar binnen het eigen netwerk. Strenger kan later: zet `/etc/pve/pve-root-ca.pem` als bestand in `/config`, vul bij *CA bundle* het **pad** in en zet de controle aan.
+
+Tweede scherm:
+
+| Veld op het scherm | Invullen |
+|---|---|
+| Nodes | `pve` |
+| Virtual Machines (QEMU) | alle zes |
+| Linux Containers (LXC) | leeg |
+| Storages | `local` en `local-lvm` |
+| Monitor physical disks | **uit** als er een HDD in zit die moet kunnen slapen: het uitlezen kan hem wakker maken. Gevolg: geen schijftemperatuur en slijtage |
+| Track everything automatically | uit |
+| Entity id scheme | **Extended** (later niet eenvoudig te wijzigen) |
+| Prefix for the extended scheme | `pve` |
+
+Het optionele deel *cluster HA administration* blijft leeg.
+
+**4. Controle op rechten.** Zoek bij Instellingen → *Apparaten en diensten* → *Entiteiten* op `button.pve_`: er mag er **geen** zijn. Zijn er knoppen, dan heeft het token te veel rechten of konden de rechten niet worden gelezen. Stop dan en controleer stap 1.
+
+**5. Uitgeschakelde sensoren aanzetten.** Zelfde lijst *Entiteiten*, filter op status *Uitgeschakeld*, zoek op `pve_`, vink aan en kies *Schakel selectie in*. Daarna bij de integratie *Herladen*.
 - `sensor.pve_node_pve_backup_last`, `binary_sensor.pve_node_pve_backup_status`, `sensor.pve_node_pve_swap_used_perc`
 - per VM: `…_memory_total`, `…_cpu_of_host`, `…_network_in`, `…_network_out`
 
-**6. Dashboard.** Instellingen → Dashboards → nieuw leeg dashboard "Infrastructuur" → bewerken → *Ruwe configuratie-editor* → inhoud van `homeassistant/infrastructuur/infrastructuur_dashboard.yaml` plakken. De agentvakken melden nog "geen gegevens"; de rest werkt. Een ongebruikte VM-regel mag weg.
+**6. Dashboard.** Instellingen → *Dashboards* → *Dashboard toevoegen* → *Leeg nieuw dashboard*, naam "Infrastructuur" → openen → *Wijzig dashboard* → menu (⋮) → *Ruwe configuratie-editor* → alles vervangen door de inhoud van `homeassistant/infrastructuur/infrastructuur_dashboard.yaml`. Netwerk en het oordeel van de agent verschijnen pas na fase B; tot die tijd zijn die vakken verborgen of melden ze dat.
 
 **Rollback A:** dashboard verwijderen → integratie verwijderen → in Marketplace verwijderen → HA herstarten → in Proxmox token en gebruiker verwijderen. Proxmox en de VM's zijn dan in de oude staat.
 

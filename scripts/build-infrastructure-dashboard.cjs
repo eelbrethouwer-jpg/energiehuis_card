@@ -18,7 +18,7 @@ const exists=entity=>[{condition:'state',entity,state_not:'unavailable'},{condit
 const attr=n=>`(state_attr('${AGENT}','${n}') if states('${AGENT}') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none)`;
 const FIT="{% set woord={'yes':'✅ Ja','tight':'🟡 Krap','no':'⛔ Nee','unknown':'❔ Onbekend'} %}";
 const overview={title:'Server',path:'server',icon:'mdi:server',type:'sections',max_columns:3,sections:[
-  {type:'grid',cards:[heading('Oordeel','mdi:shield-check-outline'),tile(AGENT,'Infrastructure Agent','mdi:robot-outline',{grid_options:full,tap_action:{action:'more-info'}}),
+  {type:'grid',cards:[heading('Oordeel','mdi:shield-check-outline'),tile(AGENT,'Infrastructure Agent','mdi:robot-outline',{grid_options:full,tap_action:{action:'more-info'},visibility:exists(AGENT)}),
     md(`{% set c=${attr('capacity')} %}${FIT}{% if c %}**Is er ruimte voor werk?**
 
 | | |
@@ -28,13 +28,13 @@ const overview={title:'Server',path:'server',icon:'mdi:server',type:'sections',m
 | Avondrun: bouwen | {{ woord[c.evening.cloud_build.verdict] }} |
 | Avondrun: review | {{ woord[c.evening.review.verdict] }} |
 
-{{ c.evening.review.reason }} {{ c.evening.note }} Stand van {{ as_timestamp(state_attr('${AGENT}','as_of'))|timestamp_custom('%H:%M') }} uur.{% else %}Geen actuele gegevens van de agent.{% endif %}`)]},
+{{ c.evening.review.reason }} {{ c.evening.note }} Stand van {{ as_timestamp(state_attr('${AGENT}','as_of'))|timestamp_custom('%H:%M') }} uur.{% else %}De Infrastructure Agent geeft (nog) geen actuele gegevens.{% endif %}`)]},
   {type:'grid',cards:[heading('Server','mdi:server'),bar(N+'cpu_used','Processor','mdi:cpu-64-bit'),bar(N+'memory_used_perc','Werkgeheugen','mdi:memory'),tile(N+'memory_free','Vrij geheugen','mdi:memory'),tile(N+'uptime','Aan sinds','mdi:clock-outline'),
-    ...STORAGES.map(([id,name])=>bar(`sensor.pve_storage_pve_${id}_disk_used_perc`,name,'mdi:harddisk')),md(`{% set t=states.sensor|selectattr('entity_id','match','sensor.pve_(disk|node)_.*temperature')|selectattr('state','is_number')|list %}{% for x in t %}🌡️ {{ x.name }}: {{ x.state }} °C
-{% else %}Geen temperatuursensor beschikbaar.{% endfor %}`)]},
+    ...STORAGES.map(([id,name])=>bar(`sensor.pve_storage_pve_${id}_disk_used_perc`,name,'mdi:harddisk')),md(`{% set t=states.sensor|selectattr('entity_id','match','sensor.pve_(disk|node)_.*temperature')|selectattr('state','is_number')|list %}{% for x in t %}🌡️ {{ x.name|replace('Disk pve: ','Schijf ')|replace(' Temperature','')|replace(' temperature','') }}: {{ x.state }} °C
+{% else %}Geen temperatuurmeting ingesteld.{% endfor %}`)]},
   {type:'grid',cards:[heading('Virtuele machines','mdi:monitor-multiple'),...VMS.map(([id,slug,label])=>{const h=`pve_qemu_${id}_${slug}_`,nav={tap_action:go(`vm-${id}`)};return {type:'glance',title:`${id} · ${label}`,columns:4,show_icon:false,state_color:true,grid_options:full,
     entities:[{entity:`binary_sensor.${h}status`,name:'Status',...nav},{entity:`sensor.${h}cpu_used`,name:'CPU',...nav},{entity:`sensor.${h}memory_used_perc`,name:'RAM',...nav},{entity:`sensor.${h}disk_used_perc`,name:'Schijf',...nav}]};})]},
-  {type:'grid',cards:[heading('Advies','mdi:lightbulb-on-outline'),md(`{% set a=${attr('advice')} %}{% if a is none %}Geen actuele gegevens van de agent.{% elif not a %}Geen adviezen.{% else %}{% for x in a %}{{ {'critical':'🔴','warning':'🟠','tip':'💡'}[x.severity] }} **{{ x.title }}**
+  {type:'grid',cards:[heading('Advies','mdi:lightbulb-on-outline'),md(`{% set a=${attr('advice')} %}{% if a is none %}De Infrastructure Agent geeft (nog) geen actuele gegevens.{% elif not a %}Geen adviezen.{% else %}{% for x in a %}{{ {'critical':'🔴','warning':'🟠','tip':'💡'}[x.severity] }} **{{ x.title }}**
 {{ x.why }}
 *Effect: {{ x.effect }}*
 
@@ -42,18 +42,18 @@ const overview={title:'Server',path:'server',icon:'mdi:server',type:'sections',m
     heading('Voorspeld','mdi:crystal-ball'),md(`{% set p=${attr('predictions')} %}{% if p %}{% for x in p %}- {{ x.text }} *({{ x.based_on }})*
 {% endfor %}{% else %}Geen actuele voorspelling; dat vraagt minstens 7 tot 14 dagen historie.{% endif %}`)]},
   {type:'grid',cards:[heading('Back-ups en storingen','mdi:backup-restore'),tile(N+'backup_last','Laatste back-up','mdi:backup-restore'),tile(B+'backup_status','Resultaat','mdi:check-decagram-outline'),tile(B+'backup_running','Loopt nu','mdi:progress-clock'),tile(N+'failed_tasks_count','Mislukt (24 uur)','mdi:alert-circle-outline'),
-    md(`{% set f=state_attr('${N}failed_tasks_count','recent_failures') %}{% if f %}{% for x in f[:5] %}- {{ x.starttime[5:16] }} · {{ x.type }}: {{ x.status }}
+    md(`{% set f=state_attr('${N}failed_tasks_count','recent_failures') %}{% if f %}{% for x in f[:5] %}- {{ as_timestamp(x.starttime,0)|timestamp_custom('%d-%m om %H:%M') }} · {{ {'vzdump':'Back-up','qmstart':'VM starten','qmstop':'VM stoppen','qmshutdown':'VM afsluiten','aptupdate':'Updatecontrole'}.get(x.type,x.type) }}: {{ x.status }}
 {% endfor %}{% else %}Geen mislukte taken in de laatste 24 uur.{% endif %}`)]},
   {type:'grid',cards:[heading('Trends (30 dagen)','mdi:chart-line'),stats('Processor (%)',[{entity:N+'cpu_used',name:'Processor'}],30),stats('Werkgeheugen (%)',[{entity:N+'memory_used_perc',name:'Geheugen'}],30),stats('Opslag gebruikt (%)',STORAGES.map(([id,name])=>({entity:`sensor.pve_storage_pve_${id}_disk_used_perc`,name})),30,['mean'])]},
   {type:'grid',cards:[heading('Stroomverbruik','mdi:lightning-bolt'),tile(POWER,'Gemeten: nu','mdi:power-plug',{state_content:['state','last_updated'],visibility:exists(POWER)}),tile(ENERGY,'Gemeten: meterstand','mdi:counter',{visibility:exists(ENERGY)}),
     md(`{% set e=${attr('energy')} %}{% macro geld(v) %}{{ '€ ' ~ ('%.2f'|format(v))|replace('.',',') if v is not none else 'kosten onbekend' }}{% endmacro %}{% if e %}**Gemeten:** {% if e.measured.available and e.measured.month_kwh is not none %}{{ e.measured.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.measured.month_eur) }}{% if (e.measured.month_hours_percent or 0) < 95 %} (niet compleet: {{ e.measured.month_hours_percent }} % van de uren gemeten){% endif %}{% else %}geen bruikbare meting{% endif %}
 
-**Geschat:** {% if e.estimated.available %}{{ e.estimated.now_w|string|replace('.',',') }} W nu, {{ e.estimated.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.estimated.month_eur) }}{% else %}geen schatting ingesteld{% endif %}{% else %}Geen actuele gegevens van de agent.{% endif %}`)]}
+**Geschat:** {% if e.estimated.available %}{{ e.estimated.now_w|string|replace('.',',') }} W nu, {{ e.estimated.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.estimated.month_eur) }}{% else %}geen schatting ingesteld{% endif %}{% else %}De Infrastructure Agent geeft (nog) geen actuele gegevens.{% endif %}`)]}
 ]};
 const detail=([id,slug,label,icon])=>{const s=`sensor.pve_qemu_${id}_${slug}_`,b=`binary_sensor.pve_qemu_${id}_${slug}_`,net=`sensor.vm_${id}_netwerk_`;
   return {title:`VM ${id} · ${label}`,path:`vm-${id}`,icon,type:'sections',max_columns:2,subview:true,back_path:'server',sections:[
-    {type:'grid',cards:[heading(`${id} · ${label}`,icon),tile(b+'status','Status',icon),tile(s+'uptime','Aan sinds','mdi:clock-outline'),bar(s+'cpu_used','Processor','mdi:cpu-64-bit'),bar(s+'memory_used_perc','Geheugen','mdi:memory'),bar(s+'disk_used_perc','Schijf','mdi:harddisk'),tile(s+'memory_total','Toegewezen','mdi:memory'),tile(net+'in','Ontvangen','mdi:download-network-outline'),tile(net+'uit','Verzonden','mdi:upload-network-outline'),tile(b+'guest_agent','Gastagent','mdi:handshake-outline'),tile(s+'ip_address','Adres','mdi:ip-network-outline',{visibility:exists(s+'ip_address')})]},
-    {type:'grid',cards:[heading('Laatste 24 uur','mdi:chart-line'),{type:'history-graph',hours_to_show:24,grid_options:full,entities:[{entity:s+'cpu_used',name:'Processor'},{entity:s+'memory_used_perc',name:'Geheugen'}]},{type:'history-graph',hours_to_show:24,grid_options:full,entities:[{entity:net+'in',name:'Ontvangen'},{entity:net+'uit',name:'Verzonden'}]},
+    {type:'grid',cards:[heading(`${id} · ${label}`,icon),tile(b+'status','Status',icon),tile(s+'uptime','Aan sinds','mdi:clock-outline'),bar(s+'cpu_used','Processor','mdi:cpu-64-bit'),bar(s+'memory_used_perc','Geheugen','mdi:memory'),bar(s+'disk_used_perc','Schijf','mdi:harddisk'),tile(s+'memory_total','Toegewezen','mdi:memory'),tile(net+'in','Ontvangen','mdi:download-network-outline',{visibility:exists(net+'in')}),tile(net+'uit','Verzonden','mdi:upload-network-outline',{visibility:exists(net+'uit')}),tile(b+'guest_agent','Gastagent','mdi:handshake-outline'),tile(s+'ip_address','Adres','mdi:ip-network-outline',{visibility:exists(s+'ip_address')})]},
+    {type:'grid',cards:[heading('Laatste 24 uur','mdi:chart-line'),{type:'history-graph',hours_to_show:24,grid_options:full,entities:[{entity:s+'cpu_used',name:'Processor'},{entity:s+'memory_used_perc',name:'Geheugen'}]},{type:'history-graph',hours_to_show:24,grid_options:full,visibility:exists(net+'in'),entities:[{entity:net+'in',name:'Ontvangen'},{entity:net+'uit',name:'Verzonden'}]},
       heading('Laatste 30 dagen','mdi:chart-timeline-variant'),stats('Geheugen (%)',[{entity:s+'memory_used_perc',name:'Geheugen'}],30),stats('Processor (%)',[{entity:s+'cpu_used',name:'Processor'}],30)]}]};};
 // Kleine YAML-schrijver: genoeg voor deze structuur en leesbaar in de ruwe editor.
 const scalar=v=>typeof v==='string'?JSON.stringify(v):String(v),flat=v=>v===null||typeof v!=='object';

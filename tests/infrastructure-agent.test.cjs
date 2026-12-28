@@ -179,6 +179,12 @@ test('aandeel AI-platform vraagt een verse meting van elke draaiende VM',()=>{
   const cpu=hours(10,(t,i)=>10+i%30),rows={cpu,power:cpu.map(r=>({t:r.t,mean:20+.5*r.mean}))},g=q=>[{id:101,running:true,memoryTotalMib:4096,cpuOfHost:{value:5,quality:q}}],r=q=>energyReport({now:NOW,power:30,hostCpuNow:20,hostMemoryMib:11391,rows,aiGuests:[101],guests:g(q)}).aiShare.available;
   assert.equal(r('measured'),true);assert.equal(r('stale'),false);
 });
+test('dashboard: werkt ook zonder agent, in het Nederlands en in lokale tijd',()=>{
+  const y=fs.readFileSync(path.join(root,'homeassistant/infrastructuur/infrastructuur_dashboard.yaml'),'utf8');
+  // Fase A heeft nog geen agent en geen netwerksensoren: elke kaart daarvan staat achter een zichtbaarheidsvoorwaarde.
+  const cards=y.split(/\n(?= +- type: )/).filter(c=>/entity: "sensor\.(infrastructure_agent|vm_\d+_netwerk)/.test(c));assert.equal(cards.length,19);for(const c of cards)assert.match(c,/visibility:/);
+  assert.match(y,/as_timestamp\(x\.starttime,0\)\|timestamp_custom/);assert.match(y,/'vzdump':'Back-up'/);assert.match(y,/replace\(' Temperature',''\)/);
+});
 test('dashboard toont bij een verouderd oordeel geen "ja" meer',()=>{const y=fs.readFileSync(path.join(root,'homeassistant/infrastructuur/infrastructuur_dashboard.yaml'),'utf8');const uses=y.match(/state_attr\('sensor\.infrastructure_agent','(?!as_of)[a-z]+'\)[^}]*/g);assert.equal(uses.length,4);for(const u of uses)assert.match(u,/not in \['Verouderd'/);});
 test('contract is gesloten: onbekend veld, verkeerde waarde of ontbrekend deel wordt geweigerd',()=>{
   const r=run(),doc=toStatus({...r,asOf:FIX.now,guests:r.inventory.guests,lastBackupAt:null,lastBackupOk:null,advice:r.advice.map(a=>({...a,since:FIX.now})),energy:energyReport({now:NOW})});assert.deepEqual(validateStatus(doc),[]);

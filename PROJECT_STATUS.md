@@ -2,12 +2,20 @@
 
 ## Infrastructure Agent 0.1.0-beta.1 · concept · niet gemerged
 
-- **Basis:** `main` `59e8f44`; branch `feature/infrastructure-agent-20261228`.
+- **Basis:** `main` `59e2a91`; branch `feature/infrastructure-agent-20261228`.
 - **Gebouwd:** alleen-lezen agent, HA-dashboard en installatieplan voor de Proxmox-server; het betakanaal kan nu twee apps bevatten. Kaart, HACS-bundel en bestaande Energy-apps ongewijzigd.
 - **Review:** Codex gaf GO op de code van kandidaat 3 (fase B en C). De kanaaluitbreiding en de eigen leesclient zijn daarna toegevoegd en nog niet onafhankelijk beoordeeld.
 - **Automatisch getest:** aantallen en commit staan in de PR.
 - **Praktisch getest:** alleen in Home Assistant 2026.12.3 met een nagebootste Proxmox. Niet op de echte server; Docker-build niet uitgevoerd.
 - **Gepubliceerd:** nee.
+
+## Energy Agent Beta 0.5.0-beta.12 · releasevoorstel · cockpitopdracht 47
+
+- **Basis:** `main` `59e8f44`; branch `claude/release-47`. Releaseakkoord van de eigenaar in de cockpit (Merge en release) op 2026-12-28.
+- **Gebouwd:** laadplannen per Cupra-sessie naast elkaar vergelijken, en het prijsvak waarin de vertrektijd valt telt mee tot aan vertrek (cockpitopdracht 14, #148, gemerged als `59e8f44`). Alleen advies; geen nieuwe schrijfacties; HACS-kaart ongewijzigd. De code voor de gewone app (kaart "Cupra laadplanning") staat op `main`, maar die app is niet uitgebracht en blijft 0.4.0. Sinds de vorige release is ook het onderzoek naar een eigen AI-provider toegevoegd (cockpitopdracht 32, #149, alleen documentatie; advies: nu nog niet aansluiten).
+- **Automatisch getest:** aantallen en commit staan in de release-PR. Voor #148 faalde de browsertest `agent-savings` op "overloop beta 320" (bekend sinds vóór #150); de controles daarna in die test zijn niet gedraaid. Chromium is gedraaid met Playwright 1.63.0, niet 1.56.1. De live-tarievenvariant van `stroomvergelijker` is bij het herstel niet gedraaid.
+- **Praktisch getest:** niet op een echte Home Assistant of iPhone. #149 heeft geen model gedraaid.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
 
 ## Energy Agent Beta 0.5.0-beta.11 · releasevoorstel · cockpitopdracht 34
 

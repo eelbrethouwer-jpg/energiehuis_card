@@ -21,6 +21,13 @@ views:
               columns: "full"
             tap_action:
               action: "more-info"
+            visibility:
+              - condition: "state"
+                entity: "sensor.infrastructure_agent"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.infrastructure_agent"
+                state_not: "unknown"
           - type: "markdown"
             text_only: true
             grid_options:
@@ -35,7 +42,7 @@ views:
               | Avondrun: bouwen | {{ woord[c.evening.cloud_build.verdict] }} |
               | Avondrun: review | {{ woord[c.evening.review.verdict] }} |
 
-              {{ c.evening.review.reason }} {{ c.evening.note }} Stand van {{ as_timestamp(state_attr('sensor.infrastructure_agent','as_of'))|timestamp_custom('%H:%M') }} uur.{% else %}Geen actuele gegevens van de agent.{% endif %}
+              {{ c.evening.review.reason }} {{ c.evening.note }} Stand van {{ as_timestamp(state_attr('sensor.infrastructure_agent','as_of'))|timestamp_custom('%H:%M') }} uur.{% else %}De Infrastructure Agent geeft (nog) geen actuele gegevens.{% endif %}
       - type: "grid"
         cards:
           - type: "heading"
@@ -91,8 +98,8 @@ views:
             grid_options:
               columns: "full"
             content: |-
-              {% set t=states.sensor|selectattr('entity_id','match','sensor.pve_(disk|node)_.*temperature')|selectattr('state','is_number')|list %}{% for x in t %}🌡️ {{ x.name }}: {{ x.state }} °C
-              {% else %}Geen temperatuursensor beschikbaar.{% endfor %}
+              {% set t=states.sensor|selectattr('entity_id','match','sensor.pve_(disk|node)_.*temperature')|selectattr('state','is_number')|list %}{% for x in t %}🌡️ {{ x.name|replace('Disk pve: ','Schijf ')|replace(' Temperature','')|replace(' temperature','') }}: {{ x.state }} °C
+              {% else %}Geen temperatuurmeting ingesteld.{% endfor %}
       - type: "grid"
         cards:
           - type: "heading"
@@ -278,7 +285,7 @@ views:
             grid_options:
               columns: "full"
             content: |-
-              {% set a=(state_attr('sensor.infrastructure_agent','advice') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% if a is none %}Geen actuele gegevens van de agent.{% elif not a %}Geen adviezen.{% else %}{% for x in a %}{{ {'critical':'🔴','warning':'🟠','tip':'💡'}[x.severity] }} **{{ x.title }}**
+              {% set a=(state_attr('sensor.infrastructure_agent','advice') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% if a is none %}De Infrastructure Agent geeft (nog) geen actuele gegevens.{% elif not a %}Geen adviezen.{% else %}{% for x in a %}{{ {'critical':'🔴','warning':'🟠','tip':'💡'}[x.severity] }} **{{ x.title }}**
               {{ x.why }}
               *Effect: {{ x.effect }}*
 
@@ -329,7 +336,7 @@ views:
             grid_options:
               columns: "full"
             content: |-
-              {% set f=state_attr('sensor.pve_node_pve_failed_tasks_count','recent_failures') %}{% if f %}{% for x in f[:5] %}- {{ x.starttime[5:16] }} · {{ x.type }}: {{ x.status }}
+              {% set f=state_attr('sensor.pve_node_pve_failed_tasks_count','recent_failures') %}{% if f %}{% for x in f[:5] %}- {{ as_timestamp(x.starttime,0)|timestamp_custom('%d-%m om %H:%M') }} · {{ {'vzdump':'Back-up','qmstart':'VM starten','qmstop':'VM stoppen','qmshutdown':'VM afsluiten','aptupdate':'Updatecontrole'}.get(x.type,x.type) }}: {{ x.status }}
               {% endfor %}{% else %}Geen mislukte taken in de laatste 24 uur.{% endif %}
       - type: "grid"
         cards:
@@ -422,7 +429,7 @@ views:
             content: |-
               {% set e=(state_attr('sensor.infrastructure_agent','energy') if states('sensor.infrastructure_agent') not in ['Verouderd','Geen gegevens','unavailable','unknown'] else none) %}{% macro geld(v) %}{{ '€ ' ~ ('%.2f'|format(v))|replace('.',',') if v is not none else 'kosten onbekend' }}{% endmacro %}{% if e %}**Gemeten:** {% if e.measured.available and e.measured.month_kwh is not none %}{{ e.measured.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.measured.month_eur) }}{% if (e.measured.month_hours_percent or 0) < 95 %} (niet compleet: {{ e.measured.month_hours_percent }} % van de uren gemeten){% endif %}{% else %}geen bruikbare meting{% endif %}
 
-              **Geschat:** {% if e.estimated.available %}{{ e.estimated.now_w|string|replace('.',',') }} W nu, {{ e.estimated.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.estimated.month_eur) }}{% else %}geen schatting ingesteld{% endif %}{% else %}Geen actuele gegevens van de agent.{% endif %}
+              **Geschat:** {% if e.estimated.available %}{{ e.estimated.now_w|string|replace('.',',') }} W nu, {{ e.estimated.month_kwh|string|replace('.',',') }} kWh deze maand, {{ geld(e.estimated.month_eur) }}{% else %}geen schatting ingesteld{% endif %}{% else %}De Infrastructure Agent geeft (nog) geen actuele gegevens.{% endif %}
   - title: "VM 100 · Home Assistant"
     path: "vm-100"
     icon: "mdi:home-assistant"
@@ -485,12 +492,26 @@ views:
             icon: "mdi:download-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_100_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_100_netwerk_in"
+                state_not: "unknown"
           - type: "tile"
             entity: "sensor.vm_100_netwerk_uit"
             name: "Verzonden"
             icon: "mdi:upload-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_100_netwerk_uit"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_100_netwerk_uit"
+                state_not: "unknown"
           - type: "tile"
             entity: "binary_sensor.pve_qemu_100_homeassistant_guest_agent"
             name: "Gastagent"
@@ -529,6 +550,13 @@ views:
             hours_to_show: 24
             grid_options:
               columns: "full"
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_100_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_100_netwerk_in"
+                state_not: "unknown"
             entities:
               - entity: "sensor.vm_100_netwerk_in"
                 name: "Ontvangen"
@@ -628,12 +656,26 @@ views:
             icon: "mdi:download-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_101_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_101_netwerk_in"
+                state_not: "unknown"
           - type: "tile"
             entity: "sensor.vm_101_netwerk_uit"
             name: "Verzonden"
             icon: "mdi:upload-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_101_netwerk_uit"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_101_netwerk_uit"
+                state_not: "unknown"
           - type: "tile"
             entity: "binary_sensor.pve_qemu_101_ai_development_guest_agent"
             name: "Gastagent"
@@ -672,6 +714,13 @@ views:
             hours_to_show: 24
             grid_options:
               columns: "full"
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_101_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_101_netwerk_in"
+                state_not: "unknown"
             entities:
               - entity: "sensor.vm_101_netwerk_in"
                 name: "Ontvangen"
@@ -771,12 +820,26 @@ views:
             icon: "mdi:download-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_102_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_102_netwerk_in"
+                state_not: "unknown"
           - type: "tile"
             entity: "sensor.vm_102_netwerk_uit"
             name: "Verzonden"
             icon: "mdi:upload-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_102_netwerk_uit"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_102_netwerk_uit"
+                state_not: "unknown"
           - type: "tile"
             entity: "binary_sensor.pve_qemu_102_agent_runtime_guest_agent"
             name: "Gastagent"
@@ -815,6 +878,13 @@ views:
             hours_to_show: 24
             grid_options:
               columns: "full"
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_102_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_102_netwerk_in"
+                state_not: "unknown"
             entities:
               - entity: "sensor.vm_102_netwerk_in"
                 name: "Ontvangen"
@@ -914,12 +984,26 @@ views:
             icon: "mdi:download-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_103_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_103_netwerk_in"
+                state_not: "unknown"
           - type: "tile"
             entity: "sensor.vm_103_netwerk_uit"
             name: "Verzonden"
             icon: "mdi:upload-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_103_netwerk_uit"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_103_netwerk_uit"
+                state_not: "unknown"
           - type: "tile"
             entity: "binary_sensor.pve_qemu_103_app_hosting_guest_agent"
             name: "Gastagent"
@@ -958,6 +1042,13 @@ views:
             hours_to_show: 24
             grid_options:
               columns: "full"
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_103_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_103_netwerk_in"
+                state_not: "unknown"
             entities:
               - entity: "sensor.vm_103_netwerk_in"
                 name: "Ontvangen"
@@ -1057,12 +1148,26 @@ views:
             icon: "mdi:download-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_104_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_104_netwerk_in"
+                state_not: "unknown"
           - type: "tile"
             entity: "sensor.vm_104_netwerk_uit"
             name: "Verzonden"
             icon: "mdi:upload-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_104_netwerk_uit"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_104_netwerk_uit"
+                state_not: "unknown"
           - type: "tile"
             entity: "binary_sensor.pve_qemu_104_planner_recovery_guest_agent"
             name: "Gastagent"
@@ -1101,6 +1206,13 @@ views:
             hours_to_show: 24
             grid_options:
               columns: "full"
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_104_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_104_netwerk_in"
+                state_not: "unknown"
             entities:
               - entity: "sensor.vm_104_netwerk_in"
                 name: "Ontvangen"
@@ -1200,12 +1312,26 @@ views:
             icon: "mdi:download-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_105_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_105_netwerk_in"
+                state_not: "unknown"
           - type: "tile"
             entity: "sensor.vm_105_netwerk_uit"
             name: "Verzonden"
             icon: "mdi:upload-network-outline"
             grid_options:
               columns: 6
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_105_netwerk_uit"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_105_netwerk_uit"
+                state_not: "unknown"
           - type: "tile"
             entity: "binary_sensor.pve_qemu_105_ai_acceptance_guest_agent"
             name: "Gastagent"
@@ -1244,6 +1370,13 @@ views:
             hours_to_show: 24
             grid_options:
               columns: "full"
+            visibility:
+              - condition: "state"
+                entity: "sensor.vm_105_netwerk_in"
+                state_not: "unavailable"
+              - condition: "state"
+                entity: "sensor.vm_105_netwerk_in"
+                state_not: "unknown"
             entities:
               - entity: "sensor.vm_105_netwerk_in"
                 name: "Ontvangen"
