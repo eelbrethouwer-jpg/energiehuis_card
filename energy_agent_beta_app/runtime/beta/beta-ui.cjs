@@ -155,7 +155,7 @@ function client(){
     const shs=el('section',null,'wide');shs.append(el('h2','Gezondheid zonnepanelen'));
     if(!SH)shs.append(el('p','Wordt kort na de start berekend uit de statistieken (alleen met historie-import aan).','muted'));
     else if(SH.stale)shs.append(el('p','Verouderde beoordeling van '+when(SH.at)+': '+SH.staleReason+'. Dit zegt niets over de huidige toestand.','muted'));
-    else if(SH.status==='insufficient')shs.append(el('p','Niet te beoordelen: '+SH.reason+'.','muted'));
+    else if(SH.status==='insufficient')shs.append(el('p','Actuele beoordeling ontbreekt: '+SH.reason+'.','muted'));
     else shs.append(el('p',SH.text,SH.status==='drop'?'warn':'good'),...SH.blocks.map(b=>row(b.from+' t/m '+b.to,'beste dagen '+String(b.bestKwh).replace('.',',')+' kWh, eerder '+String(b.referenceKwh).replace('.',',')+' kWh ('+(b.diffPct>0?'+':'')+String(b.diffPct).replace('.',',')+'%) · vergeleken met '+b.years.join(', '),b.diffPct<=-15?'warn':'')),el('small','Beste 3 dagen per 3 weken, opbrengst tussen 08:00 en 15:00 UTC. Er is geen weerbron: een uitzonderlijk sombere periode kan toch een melding geven.'));
     fill('t-prognose',pb,bs,ycs,shs,co);priceChart($('chart2'),sn,'tip2',state.session);if(bu&&bu.status==='ok')budgetChart($('chart3'),bu);
     // ---- Leren

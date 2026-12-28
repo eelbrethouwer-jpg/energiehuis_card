@@ -35,14 +35,28 @@ test('één bewolkte week over de grens van de twee periodes geeft geen melding'
     const clearDays=new Set();for(let t=start;t<start+7*DAY;t+=DAY)if(clear(t))clearDays.add(t<boundary?'eerste':'tweede');
     const r=await read(stats(t=>clear(t)&&!(t>=start&&t<start+7*DAY)?1:0.8));
     assert.equal(r.status,'ok',new Date(start).toISOString());
-    if(start===boundary-3*DAY){assert.equal(clearDays.size,2);assert.deepEqual(r.blocks.map(b=>b.diffPct),[-20,-20]);assert.match(r.text,/Zonder één week/);}
+    if(start===boundary-3*DAY){assert.equal(clearDays.size,2);assert.deepEqual(r.blocks.map(b=>b.diffPct),[-20,-20]);assert.match(r.text,/Zonder de zonnigste week/);}
   }
 });
-test('de seizoensbeoordeling houdt gedurende de winter alle vijf referentiejaren', async () => {
-  const rows=stats(weather,{from:Date.UTC(2022,0,1),to:Date.UTC(2028,3,1)});
-  const autumn=await read(rows,Date.parse('2027-10-01T12:00:00Z'));
-  assert.deepEqual(autumn.blocks.map(b=>b.years),[[2026,2025,2024,2023,2022],[2026,2025,2024,2023,2022]]);
-  for(const now of ['2027-12-28T12:00:00Z','2028-03-31T12:00:00Z'])assert.deepEqual((await read(rows,Date.parse(now))).blocks,autumn.blocks,now);
+test('verschoven zonnige dagen verbergen een daling van 20% niet', async () => {
+  // Eerdere jaren: zonnige dagen in de eerste week van elk blok; dit jaar in de tweede week, en alles 20% lager.
+  const first=Date.UTC(2027,6,15)-42*DAY;
+  const sunny=(t,week)=>{const d=new Date(t),o=Math.floor((Date.UTC(2027,d.getUTCMonth(),d.getUTCDate())-first)/DAY);return o>=0&&o<42&&Math.floor((o%21)/7)===week&&o%7<3;};
+  const r=await read(stats(t=>new Date(t).getUTCFullYear()<2027?(sunny(t,0)?1:0.7):(sunny(t,1)?0.8:0.56)));
+  assert.equal(r.status,'drop');assert.equal(r.dropPct,20);
+});
+test('ook buiten het zomerseizoen worden de laatste zes weken beoordeeld', async () => {
+  const now=Date.parse('2027-12-28T12:00:00Z'),span={from:Date.UTC(2025,0,1),to:now};
+  const drop=await read(stats(t=>weather(t)*(t>=now-60*DAY?0.8:1),span),now);
+  assert.equal(drop.status,'drop');assert.equal(drop.to,'2027-12-27');assert.match(drop.text,/minder zeker/);
+  // Uitval vanaf oktober wordt niet verborgen door een goede zomer, en na herstel blijft er geen oude waarschuwing staan.
+  const repaired=await read(stats(t=>weather(t)*(t>=Date.UTC(2027,9,1)&&t<Date.UTC(2027,10,1)?0.8:1),span),now);
+  assert.equal(repaired.status,'ok');assert.equal(repaired.to,'2027-12-27');
+});
+test('zonder recente metingen ontbreekt de actuele beoordeling', async () => {
+  const now=Date.parse('2027-12-28T12:00:00Z');
+  const r=await read(stats(weather,{from:Date.UTC(2025,0,1),to:Date.UTC(2027,9,1)}),now);
+  assert.equal(r.status,'insufficient');assert.match(r.reason,/te weinig volledig gemeten dagen/);
 });
 test('een opgeslagen waarschuwing wordt als verouderd gemarkeerd', t => {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'solar-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -65,11 +79,6 @@ test('zonder eerder jaar, met gaten of met een onbekende eenheid wordt niets bew
   assert.equal(gaps.status,'insufficient');assert.match(gaps.reason,/te weinig volledig gemeten dagen/);
   assert.match((await read(stats(weather),NOW,'Wh')).reason,/verwacht W of kW/);
   assert.equal((await S.readSolarHealth({socket:socket([]),entity:null,now:NOW})).status,'insufficient');
-});
-test('buiten maart t/m september blijft de laatste periode van het seizoen staan', () => {
-  const end=iso=>new Date(S.seasonEnd(Date.parse(iso))).toISOString().slice(0,10);
-  assert.equal(end('2027-12-27T12:00:00Z'),'2027-10-01');assert.equal(end('2027-02-10T12:00:00Z'),'2026-10-01');
-  assert.equal(end('2027-04-11T12:00:00Z'),'2026-10-01');assert.equal(end('2027-04-12T12:00:00Z'),'2027-04-12');
 });
 test('alleen leesopdrachten voor statistieken', async () => {
   const s=socket(stats(weather));await S.readSolarHealth({socket:s,entity:'sensor.pv',now:NOW});

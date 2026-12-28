@@ -1,7 +1,8 @@
 'use strict';
 // Gezondheidscheck zonnepanelen (alleen lezen): vergelijkt de beste (zonnigste) dagen van de laatste weken met dezelfde datums in eerdere jaren, uit de uurstatistieken van het PV-vermogen.
 // Er is geen weerbron: "zonnig" is daarom de gemiddelde opbrengst van de beste dagen in een blok van drie weken, zodat een bewolkte week niets verandert. Een daling telt pas als
-// TWEE opeenvolgende blokken lager zijn, en dat ook blijven als een willekeurige aaneengesloten week (in alle jaren) wordt weggelaten: zo kan één bewolkte week op de blokgrens geen melding geven. Alleen maart t/m september; daarbuiten blijft de laatste beoordeling van het seizoen staan. Ontbrekende uren tellen nooit als nul.
+// TWEE opeenvolgende blokken lager zijn, en dat ook blijven als in elk jaar zijn EIGEN zonnigste week van elk blok wordt weggelaten: zonnige dagen vallen niet elk jaar op dezelfde datums,
+// en zo kan één bewolkte week op de blokgrens geen melding geven. Beoordeeld worden altijd de laatste zes weken, ook in de winter; ontbreken daarvoor metingen, dan is er geen actuele beoordeling. Ontbrekende uren tellen nooit als nul.
 const HOUR=3600e3,DAY=24*HOUR;
 const BLOCK_DAYS=21,MIN_DAYS=14,BEST_DAYS=3,DROP_PCT=15,YEARS=5,WEEK_DAYS=7;
 // Vast venster rond de zonnemiddag in UTC (onafhankelijk van zomertijd). Een dag telt alleen als al deze uren gemeten zijn.
@@ -15,15 +16,11 @@ function dailyYield(rows){
   for(const {t,kw} of rows){const d=new Date(t),h=d.getUTCHours();if(!HOURS.includes(h)||!Number.isFinite(kw))continue;const key=date(t);if(!days.has(key))days.set(key,new Map());days.get(key).set(h,Math.max(0,kw));}
   return new Map([...days].filter(([,v])=>v.size===HOURS.length).map(([k,v])=>[k,[...v.values()].reduce((a,b)=>a+b,0)]));
 }
-// Einde (exclusief) van de laatste periode die volledig binnen maart t/m september valt.
-function seasonEnd(now){
-  const today=Math.floor(now/DAY)*DAY,y=new Date(today).getUTCFullYear();
-  if(today>=Date.UTC(y,9,1))return Date.UTC(y,9,1);
-  return today-2*BLOCK_DAYS*DAY>=Date.UTC(y,2,1)?today:Date.UTC(y-1,9,1);
-}
 const shift=(t,years)=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear()-years,d.getUTCMonth(),d.getUTCDate());};
-// Begin van de historie die nodig is: het oudste referentieblok van de beoordeelde periode (buiten het seizoen ligt dat verder terug dan vanaf vandaag gerekend).
-const historyStart=now=>shift(seasonEnd(now)-2*BLOCK_DAYS*DAY,YEARS);
+// Einde (exclusief) van de beoordeelde periode: vandaag telt nog niet mee.
+const periodEnd=now=>Math.floor(now/DAY)*DAY;
+// Begin van de historie die nodig is: het oudste referentieblok.
+const historyStart=now=>shift(periodEnd(now)-2*BLOCK_DAYS*DAY,YEARS);
 // skip: [van, tot) die niet meetelt; min: minimaal aantal gemeten dagen.
 function best(days,from,to,skip=null,min=MIN_DAYS){
   const values=[];for(let t=from;t<to;t+=DAY){if(skip&&t>=skip[0]&&t<skip[1])continue;const v=days.get(date(t));if(v!==undefined)values.push(v);}
@@ -32,23 +29,22 @@ function best(days,from,to,skip=null,min=MIN_DAYS){
 }
 const median=list=>{const s=[...list].sort((a,b)=>a-b),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;};
 const r1=x=>Math.round(x*10)/10,nl=x=>String(x).replace('.',',');
-// Verschil van een blok met de eerdere jaren als dezelfde kalenderweek overal wordt weggelaten.
-function diffWithout(days,from,to,years,week){
-  const current=best(days,from,to,week,BEST_DAYS).kwh;
-  const refs=years.map(k=>best(days,shift(from,k),shift(to,k),[shift(week[0],k),shift(week[1],k)],BEST_DAYS).kwh).filter(v=>v!==null&&v>0);
-  return current===null||!refs.length?null:(current/median(refs)-1)*100;
+// Beste dagen van een blok zonder de eigen zonnigste week: de aaneengesloten week waarvan het weglaten de uitkomst het meest verlaagt.
+function withoutSunniestWeek(days,from,to){
+  const values=[];
+  for(let t=from;t+WEEK_DAYS*DAY<=to;t+=DAY){const v=best(days,from,to,[t,t+WEEK_DAYS*DAY],BEST_DAYS).kwh;if(v!==null)values.push(v);}
+  return values.length?Math.min(...values):null;
 }
-// Een daling is pas blijvend als beide blokken laag blijven, welke aaneengesloten week ook wordt weggelaten.
+// Een daling is pas blijvend als beide blokken ook zonder de zonnigste week van elk jaar laag zijn.
 function persists(days,periods){
-  const first=periods[0].from,last=periods.at(-1).to;
-  for(let t=first;t+WEEK_DAYS*DAY<=last;t+=DAY){
-    const week=[t,t+WEEK_DAYS*DAY];
-    if(periods.some(p=>{const d=diffWithout(days,p.from,p.to,p.years,week);return d===null||r1(d)>-DROP_PCT;}))return false;
-  }
-  return true;
+  return periods.every(({from,to,years})=>{
+    const current=withoutSunniestWeek(days,from,to);
+    const refs=years.map(k=>withoutSunniestWeek(days,shift(from,k),shift(to,k))).filter(v=>v!==null&&v>0);
+    return current!==null&&refs.length>0&&r1((current/median(refs)-1)*100)<=-DROP_PCT;
+  });
 }
 function assess(days,now){
-  const end=seasonEnd(now),blocks=[],periods=[];
+  const end=periodEnd(now),blocks=[],periods=[];
   const base={at:new Date(now).toISOString(),from:date(end-2*BLOCK_DAYS*DAY),to:date(end-DAY),blocks};
   for(const i of [1,0]){
     const to=end-i*BLOCK_DAYS*DAY,from=to-BLOCK_DAYS*DAY,current=best(days,from,to);
@@ -61,8 +57,10 @@ function assess(days,now){
   }
   const low=blocks.filter(b=>b.diffPct<=-DROP_PCT),dropPct=r1(-(blocks[0].diffPct+blocks[1].diffPct)/2);
   const span=`${base.from} t/m ${base.to}`;
-  if(low.length===2&&!persists(days,periods))return {...base,status:'ok',text:`Zonder één week is de opbrengst niet in beide periodes ${DROP_PCT}% of meer lager (${span}); dat is nog geen blijvende daling.`};
-  if(low.length===2)return {...base,status:'drop',dropPct,text:`De zonnepanelen leveren op zonnige dagen ongeveer ${nl(dropPct)}% minder dan in dezelfde periode in eerdere jaren (${span}). Controleer op vuil, nieuwe schaduw, een uitgevallen streng of een begrensde omvormer.`};
+  if(low.length===2&&!persists(days,periods))return {...base,status:'ok',text:`Zonder de zonnigste week van elk jaar is de opbrengst niet in beide periodes ${DROP_PCT}% of meer lager (${span}); dat is nog geen blijvende daling.`};
+  // Oktober t/m maart: lage zon en sneeuw maken de uitkomst minder zeker.
+  const month=new Date(end-DAY).getUTCMonth(),caveat=month>=9||month<=2?' In de herfst en winter is dit minder zeker: sneeuw of een lange sombere periode kan hetzelfde beeld geven.':'';
+  if(low.length===2)return {...base,status:'drop',dropPct,text:`De zonnepanelen leveren op zonnige dagen ongeveer ${nl(dropPct)}% minder dan in dezelfde periode in eerdere jaren (${span}). Controleer op vuil, nieuwe schaduw, een uitgevallen streng of een begrensde omvormer.${caveat}`};
   return {...base,status:'ok',text:low.length?`Eén van de twee periodes ligt ${DROP_PCT}% of meer lager (${span}); dat is nog geen blijvende daling.`:`Geen blijvende daling op zonnige dagen (${span}).`};
 }
 async function readSolarHealth({socket,entity,now}){
@@ -76,4 +74,4 @@ async function readSolarHealth({socket,entity,now}){
   const rows=(res?.[entity]||[]).filter(r=>typeof r.mean==='number').map(r=>({t:ms(r.start),kw:r.mean*factor})).filter(r=>Number.isFinite(r.t));
   return {...assess(dailyYield(rows),now),entity};
 }
-module.exports={dailyYield,seasonEnd,assess,readSolarHealth,BLOCK_DAYS,DROP_PCT};
+module.exports={dailyYield,assess,readSolarHealth,BLOCK_DAYS,DROP_PCT};
