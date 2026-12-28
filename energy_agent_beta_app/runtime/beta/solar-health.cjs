@@ -1,8 +1,8 @@
 'use strict';
 // Gezondheidscheck zonnepanelen (alleen lezen): vergelijkt de beste (zonnigste) dagen van de laatste weken met dezelfde datums in eerdere jaren, uit de uurstatistieken van het PV-vermogen.
 // Er is geen weerbron: "zonnig" is daarom de gemiddelde opbrengst van de beste dagen in een blok van drie weken, zodat een bewolkte week niets verandert. Een daling telt pas als
-// TWEE opeenvolgende blokken lager zijn, en dat ook blijven als in elk jaar zijn EIGEN zonnigste week van elk blok wordt weggelaten: zonnige dagen vallen niet elk jaar op dezelfde datums,
-// en zo kan één bewolkte week op de blokgrens geen melding geven. Beoordeeld worden altijd de laatste zes weken, ook in de winter; ontbreken daarvoor metingen, dan is er geen actuele beoordeling. Ontbrekende uren tellen nooit als nul.
+// TWEE opeenvolgende blokken lager zijn en niet door één week te verklaren zijn (zie persists): zonnige dagen vallen niet elk jaar op dezelfde datums,
+// en een bewolkte week, ook op de blokgrens, mag geen melding geven. Beoordeeld worden altijd de laatste zes weken, ook in de winter; ontbreken daarvoor metingen, dan is er geen actuele beoordeling. Ontbrekende uren tellen nooit als nul.
 const HOUR=3600e3,DAY=24*HOUR;
 const BLOCK_DAYS=21,MIN_DAYS=14,BEST_DAYS=3,DROP_PCT=15,YEARS=5,WEEK_DAYS=7;
 // Vast venster rond de zonnemiddag in UTC (onafhankelijk van zomertijd). Een dag telt alleen als al deze uren gemeten zijn.
@@ -35,13 +35,30 @@ function withoutSunniestWeek(days,from,to){
   for(let t=from;t+WEEK_DAYS*DAY<=to;t+=DAY){const v=best(days,from,to,[t,t+WEEK_DAYS*DAY],BEST_DAYS).kwh;if(v!==null)values.push(v);}
   return values.length?Math.min(...values):null;
 }
-// Een daling is pas blijvend als beide blokken ook zonder de zonnigste week van elk jaar laag zijn.
+// Gemiddelde van de middelste helft van de dagen: het gewone niveau, ongevoelig voor een paar heel zonnige of sombere dagen.
+function typical(days,from,to,skip){
+  const values=[];for(let t=from;t<to;t+=DAY){if(t>=skip[0]&&t<skip[1])continue;const v=days.get(date(t));if(v!==undefined)values.push(v);}
+  if(values.length<BEST_DAYS)return null;
+  const trim=Math.floor(values.length/4),middle=values.sort((a,b)=>a-b).slice(trim,values.length-trim);
+  return middle.reduce((a,b)=>a+b,0)/middle.length;
+}
+const isLow=(current,refs)=>{const known=refs.filter(v=>v!==null&&v>0);return current!==null&&known.length>0&&r1((current/median(known)-1)*100)<=-DROP_PCT;};
+// Kan één aaneengesloten week het verschil verklaren? Elke week (ook over de blokgrens) wordt om de beurt in álle jaren op dezelfde datums weggelaten; de maat moet dan in beide blokken laag blijven.
+function survivesAnyWeek(days,periods,measure){
+  const first=periods[0].from,last=periods[periods.length-1].to;
+  for(let start=first;start+WEEK_DAYS*DAY<=last;start+=DAY){
+    const week=[start,start+WEEK_DAYS*DAY];
+    if(!periods.every(({from,to,years})=>isLow(measure(days,from,to,week),years.map(k=>measure(days,shift(from,k),shift(to,k),week.map(t=>shift(t,k)))))))return false;
+  }
+  return true;
+}
+// Een daling is blijvend als ook het gewone niveau lager is, of als de beste dagen laag blijven zonder de eigen zonnigste week van elk jaar (bijvoorbeeld een begrensde omvormer).
+// Beide wegen moeten het weglaten van één willekeurige week doorstaan.
 function persists(days,periods){
-  return periods.every(({from,to,years})=>{
-    const current=withoutSunniestWeek(days,from,to);
-    const refs=years.map(k=>withoutSunniestWeek(days,shift(from,k),shift(to,k))).filter(v=>v!==null&&v>0);
-    return current!==null&&refs.length>0&&r1((current/median(refs)-1)*100)<=-DROP_PCT;
-  });
+  if(survivesAnyWeek(days,periods,typical))return true;
+  const bestDays=(d,from,to,skip)=>best(d,from,to,skip,BEST_DAYS).kwh;
+  return periods.every(({from,to,years})=>isLow(withoutSunniestWeek(days,from,to),years.map(k=>withoutSunniestWeek(days,shift(from,k),shift(to,k)))))
+    &&survivesAnyWeek(days,periods,bestDays);
 }
 function assess(days,now){
   const end=periodEnd(now),blocks=[],periods=[];
@@ -57,7 +74,7 @@ function assess(days,now){
   }
   const low=blocks.filter(b=>b.diffPct<=-DROP_PCT),dropPct=r1(-(blocks[0].diffPct+blocks[1].diffPct)/2);
   const span=`${base.from} t/m ${base.to}`;
-  if(low.length===2&&!persists(days,periods))return {...base,status:'ok',text:`Zonder de zonnigste week van elk jaar is de opbrengst niet in beide periodes ${DROP_PCT}% of meer lager (${span}); dat is nog geen blijvende daling.`};
+  if(low.length===2&&!persists(days,periods))return {...base,status:'ok',text:`De zonnigste dagen liggen lager, maar dat kan door één week weer komen (${span}); dat is nog geen blijvende daling.`};
   // Oktober t/m maart: lage zon en sneeuw maken de uitkomst minder zeker.
   const month=new Date(end-DAY).getUTCMonth(),caveat=month>=9||month<=2?' In de herfst en winter is dit minder zeker: sneeuw of een lange sombere periode kan hetzelfde beeld geven.':'';
   if(low.length===2)return {...base,status:'drop',dropPct,text:`De zonnepanelen leveren op zonnige dagen ongeveer ${nl(dropPct)}% minder dan in dezelfde periode in eerdere jaren (${span}). Controleer op vuil, nieuwe schaduw, een uitgevallen streng of een begrensde omvormer.${caveat}`};

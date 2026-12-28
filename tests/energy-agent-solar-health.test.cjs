@@ -35,7 +35,7 @@ test('één bewolkte week over de grens van de twee periodes geeft geen melding'
     const clearDays=new Set();for(let t=start;t<start+7*DAY;t+=DAY)if(clear(t))clearDays.add(t<boundary?'eerste':'tweede');
     const r=await read(stats(t=>clear(t)&&!(t>=start&&t<start+7*DAY)?1:0.8));
     assert.equal(r.status,'ok',new Date(start).toISOString());
-    if(start===boundary-3*DAY){assert.equal(clearDays.size,2);assert.deepEqual(r.blocks.map(b=>b.diffPct),[-20,-20]);assert.match(r.text,/Zonder de zonnigste week/);}
+    if(start===boundary-3*DAY){assert.equal(clearDays.size,2);assert.deepEqual(r.blocks.map(b=>b.diffPct),[-20,-20]);assert.match(r.text,/door één week weer/);}
   }
 });
 test('verschoven zonnige dagen verbergen een daling van 20% niet', async () => {
@@ -43,6 +43,29 @@ test('verschoven zonnige dagen verbergen een daling van 20% niet', async () => {
   const first=Date.UTC(2027,6,15)-42*DAY;
   const sunny=(t,week)=>{const d=new Date(t),o=Math.floor((Date.UTC(2027,d.getUTCMonth(),d.getUTCDate())-first)/DAY);return o>=0&&o<42&&Math.floor((o%21)/7)===week&&o%7<3;};
   const r=await read(stats(t=>new Date(t).getUTCFullYear()<2027?(sunny(t,0)?1:0.7):(sunny(t,1)?0.8:0.56)));
+  assert.equal(r.status,'drop');assert.equal(r.dropPct,20);
+});
+// Dagpatroon per blok van drie weken: o = dag binnen de beoordeelde zes weken (in elk jaar dezelfde datums).
+const offset=t=>{const d=new Date(t);return Math.floor((Date.UTC(2027,d.getUTCMonth(),d.getUTCDate())-(Date.UTC(2027,6,15)-42*DAY))/DAY);};
+const inBlock=(t,list)=>{const o=offset(t);return o>=0&&o<42&&list.includes(o%21);};
+test('een bewolkte week op de blokgrens geeft geen melding, ook niet met bijna zo zonnige dagen elders', async () => {
+  // Per blok 10 kWh rond de grens, 8 kWh minstens een week verderop, verder 5 kWh. Dit jaar is alleen de week rond de grens bewolkt.
+  const cloudy=t=>{const o=offset(t);return o>=18&&o<25;};
+  for(const elsewhere of [[8,9,10],[9,11,13]]){
+    const normal=t=>{const o=offset(t);return o>=0&&o<42&&[18,19,20,21,22,23].includes(o)?1:inBlock(t,elsewhere)?0.8:0.5;};
+    const r=await read(stats(t=>new Date(t).getUTCFullYear()===2027&&cloudy(t)?0.5:normal(t)));
+    assert.deepEqual(r.blocks.map(b=>b.diffPct),[-20,-20]);assert.equal(r.status,'ok');
+  }
+});
+test('anders verspreide zonnige dagen filteren een daling van 20% niet weg', async () => {
+  // Eerdere jaren: drie zonnige dagen in één week per blok; dit jaar verspreid over drie weken. Alles 20% lager.
+  for(const spread of [[2,9,16],[0,10,20],[6,7,14]])for(const together of [[0,1,2],[8,9,10],[18,19,20]]){
+    const r=await read(stats(t=>new Date(t).getUTCFullYear()<2027?(inBlock(t,together)?1:0.5):(inBlock(t,spread)?0.8:0.4)));
+    assert.equal(r.status,'drop',`${spread} / ${together}`);assert.equal(r.dropPct,20);
+  }
+});
+test('een begrenzing die alleen de zonnigste dagen raakt wordt nog gemeld', async () => {
+  const r=await read(stats(t=>Math.min(weather(t),t>=NOW-60*DAY?0.8:1)));
   assert.equal(r.status,'drop');assert.equal(r.dropPct,20);
 });
 test('ook buiten het zomerseizoen worden de laatste zes weken beoordeeld', async () => {
