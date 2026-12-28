@@ -4,7 +4,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'..'),A=path.join(root,'agent','infrastructure');
 const {readInventory,fresh}=require(A+'/inventory.cjs'),{trend,evening,anomaly}=require(A+'/trends.cjs'),{observe,recurring}=require(A+'/events.cjs'),{analyse}=require(A+'/analysis.cjs'),{energyReport}=require(A+'/energy.cjs');
 const {toStatus,validateStatus}=require(A+'/contract.cjs'),{InfrastructureAgent,validateConfig}=require(A+'/agent.cjs'),{createServer,createHandler}=require(A+'/server.cjs'),{observeMeters,provenRows}=require(A+'/meters.cjs');
-const {HomeAssistantReader}=require('../agent/lib.cjs');
+const {HomeAssistantReader}=require('../agent/lib.cjs'),{HaReader}=require(A+'/ha-reader.cjs');
 const FIX=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures-agent','infrastructure-states.json'),'utf8')),NOW=Date.parse(FIX.now),H=3600000,D=24*H;
 const states=()=>Object.fromEntries(structuredClone(FIX.states).map(s=>[s.entity_id,s]));
 const set=(s,part,state,attributes={})=>{const id=Object.keys(s).find(k=>k===part||k.endsWith(part));assert.ok(id,part);s[id].state=String(state);Object.assign(s[id].attributes,attributes);return s;};
@@ -104,7 +104,7 @@ test('stroom: gemeten en geschat blijven gescheiden; zonder meter geen gemeten w
 });
 
 // Een nagebootste Home Assistant die elk verzoek bijhoudt.
-function fakeHa(rows=[]){const seen=[],s=states(),reader=new HomeAssistantReader('http://ha.test','geheim-token',async(url,o)=>{seen.push(['http',o.method,new URL(url).pathname]);return {ok:true,status:200,json:async()=>Object.values(s)};});
+function fakeHa(rows=[]){const seen=[],s=states(),reader=new HaReader('http://ha.test','geheim-token',async(url,o)=>{seen.push(['http',o.method,new URL(url).pathname]);return {ok:true,status:200,json:async()=>Object.values(s)};});
   return {seen,s,reader,openStats:async()=>({request:async(type,p)=>{seen.push(['ws',type]);return Object.fromEntries(p.statistic_ids.map(id=>[id,rows]));},close(){}})};}
 // Sommige testomgevingen staan geen netwerkpoort toe; die twee tests worden dan zichtbaar overgeslagen, niet goedgekeurd.
 const noPort=()=>new Promise(r=>{const x=http.createServer().once('error',e=>r(e.code==='EPERM'||e.code==='EACCES'?'netwerkpoort niet toegestaan in deze omgeving ('+e.code+')':false));x.listen(0,'127.0.0.1',()=>x.close(()=>r(false)));});
@@ -194,6 +194,16 @@ test('pagina: alleen GET en alleen via Ingress of dit apparaat',async t=>{
   assert.throws(()=>createServer({getView:()=>({}),port:0,host:'0.0.0.0'}),/Ingress/);const blocked=await noPort();if(blocked)return t.skip(blocked);
   const s=createServer({getView:()=>({latest:null,error:null}),port:0,host:'127.0.0.1'});await new Promise(r=>s.once('listening',r));const base=`http://127.0.0.1:${s.address().port}`;
   try{assert.equal((await fetch(base+'/status')).status,200);assert.match(await (await fetch(base+'/')).text(),/Infrastructure Agent/);assert.equal((await fetch(base+'/status',{method:'POST'})).status,405);assert.equal((await fetch(base+'/x')).status,404);}finally{s.close();}
+});
+test('leesclient gedraagt zich als die van de Energy Agent: alleen GET, geen doorverwijzing, token nooit in een fout',async()=>{
+  const T='geheim-token-9',cases=[async()=>({ok:true,status:200,json:async()=>[{entity_id:'sensor.a',state:'1'}]}),async()=>({ok:false,status:401}),async()=>({ok:false,status:302}),async()=>({ok:true,status:200,json:async()=>({})}),async()=>({ok:true,status:200,json:async()=>{throw Error('x');}}),async()=>{throw Error('kapot Bearer '+T);}];
+  for(const f of cases){const out=[];for(const C of [HomeAssistantReader,HaReader]){const calls=[],r=new C('http://ha.test/',T,(u,o)=>{calls.push([u,o.method,o.redirect,o.headers.Authorization]);return f();},{retryDelayMs:1});let res;try{res=JSON.stringify(await r.states());}catch(e){res='fout: '+e.message;}out.push([calls,res]);}
+    assert.deepEqual(out[1],out[0]);assert.ok(out[1][0].every(c=>c[0]==='http://ha.test/api/states'&&c[1]==='GET'&&c[2]==='manual'));assert.ok(!out[1][1].includes(T));}
+  for(const bad of ['','a b','a\nb'])await assert.rejects(new HaReader('http://ha.test',bad,()=>assert.fail('geen verzoek')).states(),/HA_TOKEN/);
+});
+test('app hangt niet af van de Energy Agent, en de gedeelde modules zijn een korte vaste lijst',()=>{
+  const dir=path.join(root,'infrastructure_agent_app/runtime'),shared=fs.readdirSync(dir,{recursive:true}).map(f=>f.split(path.sep).join('/')).filter(f=>f.endsWith('.cjs')&&!f.startsWith('infrastructure/')).sort();
+  assert.deepEqual(shared,['beta/ha-ws-readonly.cjs','core/lock.cjs','core/scheduler.cjs','core/store.cjs','energy/time.cjs']);
 });
 test('app en dashboard zijn gelijk aan hun bron; dashboard bevat geen bediening',()=>{
   for(const s of ['build-infrastructure-app.cjs','build-infrastructure-dashboard.cjs']){const r=spawnSync(process.execPath,[path.join(root,'scripts',s),'--check'],{encoding:'utf8'});assert.equal(r.status,0,r.stderr);}

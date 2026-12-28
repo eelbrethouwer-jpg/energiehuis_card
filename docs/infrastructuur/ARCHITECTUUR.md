@@ -42,7 +42,7 @@ Er is bewuste overlap op één punt: aan/uit per VM. Die houden we, omdat de Col
 
 ## Hergebruik binnen de agent
 
-Ongewijzigd overgenomen: `agent/lib.cjs` (HA-leesclient, alleen GET), `agent/beta/ha-ws-readonly.cjs` (alleen twee leesopdrachten), `agent/core/store|lock|scheduler`, `agent/energy/time|patterns`. Nieuw staat in `agent/infrastructure/`:
+Ongewijzigd hergebruikt: `agent/beta/ha-ws-readonly.cjs` (alleen twee leesopdrachten), `agent/core/store|lock|scheduler`, `agent/energy/time`. De HA-leesclient is een klein uittreksel uit `agent/lib.cjs` (`ha-reader.cjs`, alleen GET), zodat wijzigingen aan de Energy Agent deze app niet raken; een test bewaakt gelijk gedrag. Nieuw staat in `agent/infrastructure/`:
 
 | Bestand | Taak |
 |---|---|

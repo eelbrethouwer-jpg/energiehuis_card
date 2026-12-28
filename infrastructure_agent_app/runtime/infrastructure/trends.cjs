@@ -1,8 +1,9 @@
 'use strict';
 // Voorspellingen uit de langetermijnstatistieken van Home Assistant (uurwaarden). Eenvoudige, uitlegbare rekenregels; geen getraind model.
 // Elke functie geeft null of een reden terug als er te weinig gegevens zijn.
-const {median,quantile}=require('../energy/patterns.cjs');
 const {localParts,dateKey,zonedToUtc}=require('../energy/time.cjs');
+function median(values){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function quantile(values,q){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b),i=(s.length-1)*q,lo=Math.floor(i);return s[lo]+(s[Math.ceil(i)]-s[lo])*(i-lo);}
 const HOUR=3600000,DAY=24*HOUR;
 const MIN_TREND_DAYS=14,MIN_EVENINGS=7;
 const usable=rows=>(rows||[]).filter(r=>Number.isFinite(r.t)&&Number.isFinite(r.mean));

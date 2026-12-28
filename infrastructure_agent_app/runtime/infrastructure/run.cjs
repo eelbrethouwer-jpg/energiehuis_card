@@ -1,7 +1,7 @@
 'use strict';
 // Gebruik: node agent/infrastructure/run.cjs once|start <config.json>. Het token komt uitsluitend uit de omgeving (HA_TOKEN).
 const fs=require('node:fs'),path=require('node:path');
-const {HomeAssistantReader}=require('../lib.cjs');
+const {HaReader}=require('./ha-reader.cjs');
 const {StatsSocket,wsUrl}=require('../beta/ha-ws-readonly.cjs');
 const {acquire}=require('../core/lock.cjs');
 const {Scheduler}=require('../core/scheduler.cjs');
@@ -13,7 +13,7 @@ async function main([mode='once',file='infrastructure-config.json']){
   for(const k of ['stateFile','statusFile'])if(config[k])config[k]=path.resolve(path.dirname(full),config[k]);
   const token=process.env.HA_TOKEN,{release}=acquire(config.stateFile+'.lock');
   try{
-    const agent=new InfrastructureAgent({config,reader:new HomeAssistantReader(config.homeAssistantUrl,token),openStats:()=>new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:String(token||'').trim()}).connect()});
+    const agent=new InfrastructureAgent({config,reader:new HaReader(config.homeAssistantUrl,token),openStats:()=>new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:String(token||'').trim()}).connect()});
     if(mode==='once'){process.stdout.write(JSON.stringify(await agent.refresh(),null,1)+'\n');return release();}
     const jobs=new Scheduler(),server=createServer({getView:()=>agent.view(),port:config.statusPort,host:config.statusHost,allowedPeer:config.statusAllowedPeer});
     jobs.every('analyse',config.intervalMinutes*60000,()=>agent.refresh());jobs.trigger('analyse');

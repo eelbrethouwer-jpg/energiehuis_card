@@ -2,9 +2,9 @@
 
 ## Infrastructure Agent 0.1.0-beta.1 · concept · niet gemerged
 
-- **Basis:** `main` `47cb788`; branch `feature/infrastructure-agent-20261228`.
+- **Basis:** `main` `59e8f44`; branch `feature/infrastructure-agent-20261228`.
 - **Gebouwd:** alleen-lezen agent, HA-dashboard en installatieplan voor de Proxmox-server; het betakanaal kan nu twee apps bevatten. Kaart, HACS-bundel en bestaande Energy-apps ongewijzigd.
-- **Review:** Codex gaf GO op de code van kandidaat 3 (fase B en C). De kanaaluitbreiding is nog niet onafhankelijk beoordeeld.
+- **Review:** Codex gaf GO op de code van kandidaat 3 (fase B en C). De kanaaluitbreiding en de eigen leesclient zijn daarna toegevoegd en nog niet onafhankelijk beoordeeld.
 - **Automatisch getest:** aantallen en commit staan in de PR.
 - **Praktisch getest:** alleen in Home Assistant 2026.12.3 met een nagebootste Proxmox. Niet op de echte server; Docker-build niet uitgevoerd.
 - **Gepubliceerd:** nee.
