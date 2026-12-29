@@ -29,7 +29,7 @@ Het maanddoel (`monthly_target_eur`, standaard € 200) is een **gemiddeld jaarb
 De bestaande productie-app rekent ongewijzigd met een maanddoel; die logica is bewust niet aangepast tot de Beta is geaccepteerd.
 
 ## Nieuwe opties in beta.3 (allemaal optioneel)
-`weather_forecast` (standaard aan): verwachte wind en zon in Nederland, van [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), gratis voor niet-commercieel gebruik). De app leert uit je eigen prijzen hoeveel wind en zon de stroom goedkoper maken en gebruikt dat alleen als de fout in de dagelijkse toets aantoonbaar daalt (zie tabblad Leren). Zonder weer werkt de verwachting gewoon door.
+`weather_forecast` (standaard aan, sinds 0.5.0-beta.13): verwachte wind en zon in Nederland, van [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), gratis voor niet-commercieel gebruik). De app leert uit je eigen prijzen hoeveel wind en zon de stroom goedkoper maken en gebruikt dat alleen als de fout in de dagelijkse toets aantoonbaar daalt (zie tabblad Leren). Zonder weer werkt de verwachting gewoon door.
 
 `contract_start_month` (JJJJ-MM, standaard 2026-11: maanden ervoor zijn een ander contract), `budget_year_follows_contract` (standaard aan: het budgetjaar loopt vanaf de contractmaand), `import_history` (standaard aan: historie-import uit de langetermijnstatistieken, alleen lezen). Cupra- en Alfen-sensoren worden automatisch herkend; wat niet of dubbelzinnig is, koppel je in `vehicle_entities_json`.
 

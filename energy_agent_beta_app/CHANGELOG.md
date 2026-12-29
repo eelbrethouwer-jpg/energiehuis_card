@@ -1,4 +1,8 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.13
+- Prijsverwachting leert van recente prijzen, wind en zon. Elke dag worden drie methoden nagerekend; een uitgebreidere methode wordt alleen gebruikt als de fout aantoonbaar kleiner is. Prognose toont de verwachte wind en zon per dag, Leren de fout per methode (#162).
+- Nieuwe internetverbinding, standaard aan: elke zes uur wordt een openbare weersverwachting opgehaald bij Open-Meteo.com (CC BY 4.0). Er gaan alleen vaste punten in Nederland en op de Noordzee mee, geen adres, token of verbruik. Uitzetten kan met `weather_forecast`.
+- De bandbreedte volgt de gemeten fouten en is daardoor meestal breder. Een advies telt pas als beoordeeld als alle verwachte uren voorbij zijn; eerdere beoordelingen worden opnieuw gedaan.
 ## 0.5.0-beta.12
 - Laadplannen vergelijken: op de tab Slim laden staan per sessie (30 en 40 kWh) direct laden, de goedkoopste uren, zonneoverschot eerst en prijs en zon samen naast elkaar, met kosten, laadblokken, zonnestroom en hoe lang vóór vertrek de auto klaar is. Zon telt alleen mee met een ingestelde terugleverwaarde (`export_value_eur_kwh`). De vergelijking rekent tot de vertrektijd zelf, zonder de marge van 60 minuten van het advies. Alleen advies, er wordt niets bediend (#148).
 - Het prijsvak waarin de vertrektijd valt telt nu mee tot aan vertrek (#148).
