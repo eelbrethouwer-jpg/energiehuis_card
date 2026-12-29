@@ -1,7 +1,7 @@
 'use strict';
 // Praktijkverbruik tegenover de buitentemperatuur, en de adviezenlijst. Alle gegevens zijn synthetisch.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawnSync}=require('node:child_process');
-const P=require('../agent/predictive/practice-weather.cjs'),A=require('../agent/beta/advice-list.cjs'),W=require('../agent/predictive/weather-drivers.cjs');
+const P=require('../agent/predictive/usage-weather.cjs'),A=require('../agent/beta/advice-list.cjs'),W=require('../agent/predictive/weather-drivers.cjs');
 const {writeAdviceSnapshot}=require('../agent/beta/year-export.cjs'),{BetaPredictive}=require('../agent/beta/beta-predictive.cjs'),{History}=require('../agent/energy/history.cjs');
 const {zonedToUtc,localParts,dateKey}=require('../agent/energy/time.cjs');
 const H=3600e3,D=24*H,NOW=zonedToUtc(2026,11,30,12,0);                    // maandag
@@ -16,45 +16,46 @@ function make({n=60,now=NOW,factor=()=>1,slope=0.5,noise=0.3,temp=null,seed=7}={
   }
   return {practice,temperature,now,source:'test'};
 }
+const U=({practice,...m},channel='practice')=>P.usageWeather({channel,usage:practice,...m});
 test('gisteren minder dan normaal bij deze temperatuur geeft goed nieuws, met onderbouwing en vervaltijd',()=>{
-  const r=P.practiceWeather(make({factor:(_,b)=>b===1?0.65:1}));
-  assert.equal(r.day.status,'lower');assert.ok(Math.abs(r.day.diffPct+35)<6,String(r.day.diffPct));assert.ok(Math.abs(r.day.kwhPerDegree-0.5)<0.05);
-  const [a,...rest]=P.practiceAdvice(r,NOW);assert.equal(rest.length,0);assert.equal(a.tone,'good');assert.equal(a.action,null);
+  const r=U(make({factor:(_,b)=>b===1?0.65:1}));
+  assert.equal(r.day.status,'lower');assert.ok(Math.abs(r.day.diffPct+35)<6,String(r.day.diffPct));assert.ok(Math.abs(r.day.perDegree-0.5)<0.05);
+  const [a,...rest]=P.weatherAdvice(r,NOW);assert.equal(rest.length,0);assert.equal(a.tone,'good');assert.equal(a.action,null);
   assert.match(a.title,/^Praktijk gebruikte \d+% minder stroom dan normaal$/);assert.match(a.text,/^Gisteren \d+,\d kWh; normaal is ongeveer \d+,\d kWh bij gemiddeld \d+ °C\.$/);
   assert.match(a.basis,/^59 eerdere dagen vergeleken, test$/);assert.equal(Date.parse(a.validUntil),zonedToUtc(2026,12,1,12,0));assert.equal(a.automaticAction,false);
 });
 test('een hele week meer verbruik: één advies over de week, met iets om na te kijken',()=>{
-  const r=P.practiceWeather(make({factor:(_,b)=>b<=7?1.4:1}));assert.equal(r.week.status,'higher');assert.equal(r.week.days,7);
-  const a=P.practiceAdvice(r,NOW);assert.equal(a.length,1);assert.equal(a[0].tone,'watch');assert.match(a[0].text,/^De laatste 7 dagen/);assert.ok(a[0].action);
+  const r=U(make({factor:(_,b)=>b<=7?1.4:1}));assert.equal(r.week.status,'higher');assert.equal(r.week.days,7);
+  const a=P.weatherAdvice(r,NOW);assert.equal(a.length,1);assert.equal(a[0].tone,'watch');assert.match(a[0].text,/^De laatste 7 dagen/);assert.ok(a[0].action);
 });
 test('meer verbruik doordat het kouder is, is geen afwijking; de weekdag telt ook mee',()=>{
-  const r=P.practiceWeather(make({temp:(d,b)=>b===1?2:3+(b*7%10)}));assert.equal(r.day.status,'normal');assert.deepEqual(P.practiceAdvice(r,NOW),[]);
+  const r=U(make({temp:(d,b)=>b===1?2:3+(b*7%10)}));assert.equal(r.day.status,'normal');assert.deepEqual(P.weatherAdvice(r,NOW),[]);
 });
 test('gewone schommeling geeft zelden een advies',()=>{
-  let hits=0;for(let s=1;s<=60;s++)hits+=P.practiceAdvice(P.practiceWeather(make({seed:s*97,noise:1.5})),NOW).length;assert.ok(hits<=5,String(hits));
+  let hits=0;for(let s=1;s<=60;s++)hits+=P.weatherAdvice(U(make({seed:s*97,noise:1.5})),NOW).length;assert.ok(hits<=5,String(hits));
 });
 test('te weinig dagen, geen temperatuurinvloed of ongekende kou: geen advies maar de reden',()=>{
-  const weinig=P.practiceWeather(make({n:12}));assert.equal(weinig.day.status,'learning');assert.match(A.practiceStatus(weinig).text,/^Nog aan het leren: 11 van 21 dagen\.$/);
-  const geen=P.practiceWeather(make({slope:0,noise:1,factor:(_,b)=>b===1?0.4:1}));assert.equal(geen.day.status,'no_temperature_effect');
-  const kou=P.practiceWeather(make({temp:(d,b)=>b===1?-12:3+(b*7%10)}));assert.equal(kou.day.status,'outside_range');
-  for(const r of [weinig,geen,kou])assert.deepEqual(P.practiceAdvice(r,NOW).filter(a=>/day/.test(a.id)),[]);
+  const weinig=U(make({n:12}));assert.equal(weinig.day.status,'learning');assert.match(A.weatherStatus(weinig).text,/^Nog aan het leren: 11 van 21 dagen\.$/);
+  const geen=U(make({slope:0,noise:1,factor:(_,b)=>b===1?0.4:1}));assert.equal(geen.day.status,'no_temperature_effect');
+  const kou=U(make({temp:(d,b)=>b===1?-12:3+(b*7%10)}));assert.equal(kou.day.status,'outside_range');
+  for(const r of [weinig,geen,kou])assert.deepEqual(P.weatherAdvice(r,NOW).filter(a=>/day/.test(a.id)),[]);
 });
 test('ontbrekende uren worden geen nul: een onvolledige dag telt niet, twee gemiste uren worden naar rato aangevuld',()=>{
   const m=make(),p=localParts(NOW),y=zonedToUtc(p.year,p.month,p.day-1,0,0),vol=P.days(m.practice,m.temperature,NOW).at(-1);
-  m.practice.delete(y+3*H);m.practice.delete(y+4*H);const bijna=P.days(m.practice,m.temperature,NOW).at(-1);assert.equal(bijna.date,vol.date);assert.ok(Math.abs(bijna.kwh-vol.kwh)<1e-9);
+  m.practice.delete(y+3*H);m.practice.delete(y+4*H);const bijna=P.days(m.practice,m.temperature,NOW).at(-1);assert.equal(bijna.date,vol.date);assert.ok(Math.abs(bijna.used-vol.used)<1e-9);
   m.practice.delete(y+5*H);assert.notEqual(P.days(m.practice,m.temperature,NOW).at(-1).date,vol.date);
-  assert.equal(P.practiceWeather({...make(),now:NOW+6*D}).status,'unavailable');
-  assert.equal(P.practiceWeather({practice:null,temperature:m.temperature,now:NOW}).status,'unavailable');assert.equal(P.practiceWeather({practice:m.practice,temperature:null,now:NOW}).status,'unavailable');
+  assert.equal(U({...make(),now:NOW+6*D}).status,'unavailable');
+  assert.equal(U({practice:null,temperature:m.temperature,now:NOW}).status,'unavailable');assert.equal(U({practice:m.practice,temperature:null,now:NOW}).status,'unavailable');
 });
 test('zomer- en wintertijd: dagen van 23 en 25 uur tellen volledig mee; kerst telt als zondag',()=>{
-  for(const [now,uren] of [[zonedToUtc(2026,10,26,12,0),25],[zonedToUtc(2026,3,30,12,0),23]]){const m=make({n:5,now}),d=P.days(m.practice,m.temperature,now);assert.equal(d.length,5);const kwh=[...m.practice].filter(([t])=>dateKey(t)===d.at(-1).date);assert.equal(kwh.length,uren);assert.ok(Math.abs(kwh.reduce((s,x)=>s+x[1],0)-d.at(-1).kwh)<1e-9);}
+  for(const [now,uren] of [[zonedToUtc(2026,10,26,12,0),25],[zonedToUtc(2026,3,30,12,0),23]]){const m=make({n:5,now}),d=P.days(m.practice,m.temperature,now);assert.equal(d.length,5);const kwh=[...m.practice].filter(([t])=>dateKey(t)===d.at(-1).date);assert.equal(kwh.length,uren);assert.ok(Math.abs(kwh.reduce((s,x)=>s+x[1],0)-d.at(-1).used)<1e-9);}
   const now=zonedToUtc(2026,12,28,12,0),m=make({now});assert.equal(P.days(m.practice,m.temperature,now).find(d=>d.date==='2026-12-25').dow,0);
 });
 test('de eigen buitensensor gaat voor; de landelijke temperatuur alleen als de eigen te kort loopt',()=>{
   const m=make({factor:(_,b)=>b===1?0.65:1}),kort=new Map([...m.temperature].filter(([t])=>t>NOW-10*D));
-  assert.match(P.bestPracticeWeather({practice:m.practice,own:m.temperature,national:m.temperature,now:NOW}).source,/eigen/);
-  const r=P.bestPracticeWeather({practice:m.practice,own:kort,national:m.temperature,now:NOW});assert.match(r.source,/landelijke/);assert.equal(r.day.status,'lower');
-  assert.match(P.bestPracticeWeather({practice:m.practice,own:kort,national:null,now:NOW}).source,/eigen/);
+  assert.match(P.bestUsageWeather({channel:'practice',usage:m.practice,own:m.temperature,national:m.temperature,now:NOW}).source,/eigen/);
+  const r=P.bestUsageWeather({channel:'practice',usage:m.practice,own:kort,national:m.temperature,now:NOW});assert.match(r.source,/landelijke/);assert.equal(r.day.status,'lower');
+  assert.match(P.bestUsageWeather({channel:'practice',usage:m.practice,own:kort,national:null,now:NOW}).source,/eigen/);
 });
 test('weerantwoord: temperatuur alleen voor verstreken uren en optioneel',()=>{
   const time=[0,1,2,3].map(i=>(NOW+(i-1)*H)/1000),site=()=>({hourly:{time,...Object.fromEntries(W.VARS.map(v=>[v,time.map(()=>5)])),temperature_2m:[4,6,8,9]}}),body=W.POINTS.map(site);
@@ -66,17 +67,28 @@ test('weerantwoord: temperatuur alleen voor verstreken uren en optioneel',()=>{
 const iso=t=>new Date(t).toISOString();
 const year=(channel,unit,diffPct,extra={})=>({at:iso(NOW),advice:[{channel,period:'week'},{channel,period:'month'}],comparison:{channels:{[channel]:{unit,available:true,periods:['week','month'].map(period=>({period,label:period==='week'?'deze week':'deze maand',status:'ok',diffPct,diffValue:diffPct,comparedHours:100,elapsedHours:110,...extra}))}}}});
 test('adviezenlijst: alleen geldig, niet dubbel, begrensd en zonder extra velden',()=>{
-  const practice=P.practiceWeather(make({factor:(_,b)=>b===1?0.65:1})),d=(id,kind,extra={})=>({id,kind,title:'T',reason:'R',action:'A',expiresAt:iso(NOW+D),token:'geheim',...extra});
-  const l=A.adviceList({practice,practiceAt:NOW,now:NOW,yearComparison:year('practiceImportKwh','kWh',30),decisions:[d('practice-up-w','practice'),d('anomaly-house-1','anomaly'),d('anomaly-practice-1','anomaly'),d('oud','anomaly',{expiresAt:iso(NOW-1)}),d('v','solar',{supersededBy:'x'}),d('budget-1','budget'),d('charge-1','charge_plan')]});
+  const practice=U(make({factor:(_,b)=>b===1?0.65:1})),d=(id,kind,extra={})=>({id,kind,title:'T',reason:'R',action:'A',expiresAt:iso(NOW+D),token:'geheim',...extra});
+  const l=A.adviceList({weather:{practice},weatherAt:NOW,now:NOW,yearComparison:year('practiceImportKwh','kWh',30),decisions:[d('practice-up-w','practice'),d('anomaly-house-1','anomaly'),d('anomaly-practice-1','anomaly'),d('oud','anomaly',{expiresAt:iso(NOW-1)}),d('v','solar',{supersededBy:'x'}),d('budget-1','budget'),d('charge-1','charge_plan')]});
   assert.deepEqual(l.map(a=>a.id),['anomaly-house-1','anomaly-practice-1',`practice-weather-day-2026-11-29`]);assert.ok(!JSON.stringify(l).includes('geheim'));
-  assert.deepEqual(A.adviceList({practice,practiceAt:NOW,now:NOW+2*D}),[]);
+  assert.deepEqual(A.adviceList({weather:{practice},weatherAt:NOW,now:NOW+2*D}),[]);
   assert.equal(A.adviceList({now:NOW,decisions:Array.from({length:20},(_,i)=>d('s'+i,'solar'))}).length,A.MAX);
-  assert.deepEqual(A.adviceList({now:NOW}),[]);assert.equal(A.practiceStatus(null).status,'pending');
+  assert.deepEqual(A.adviceList({now:NOW}),[]);assert.equal(A.weatherStatus(null).status,'pending');
 });
 test('adviezenlijst: gas noemt of er voor de kou is gecorrigeerd en het gecorrigeerde cijfer bepaalt goed of let op',()=>{
   const g=x=>A.adviceList({now:NOW,yearComparison:x});
   const [a,...r]=g(year('gasM3','m³',20,{weather:{status:'ok',adjustedDiffPct:-8.2}}));assert.equal(r.length,0);assert.equal(a.tone,'good');assert.match(a.title,/^Gas deze week: 20% meer dan vorig jaar$/);assert.match(a.text,/Gecorrigeerd voor de kou: 8% minder\./);
   assert.match(g(year('gasM3','m³',20,{weather:{status:'insufficient'}}))[0].text,/Niet gecorrigeerd/);assert.deepEqual(A.adviceList({now:NOW+4*H,yearComparison:year('gasM3','m³',20)}),[]);
+});
+test('gas: minder of meer dan andere dagen bij dezelfde temperatuur, in m³ en zonder dubbel jaaradvies',()=>{
+  const g=f=>U(make({factor:(_,b)=>b===1?f:1}),'gas'),[a]=P.weatherAdvice(g(0.7),NOW),[b]=P.weatherAdvice(g(1.4),NOW);
+  assert.match(a.title,/^\d+% minder gas dan normaal bij dit weer$/);assert.match(a.text,/m³; normaal is ongeveer/);assert.equal(a.tone,'good');assert.equal(b.tone,'watch');assert.match(b.action,/thermostaat/);
+  const l=A.adviceList({weather:{gas:g(0.7),practice:U(make({factor:(_,b)=>b===1?0.65:1}))},weatherAt:NOW,now:NOW,yearComparison:year('gasM3','m³',20)});assert.deepEqual(l.map(x=>x.channel),['gas','practice']);
+  assert.deepEqual(A.weatherOverview({gas:g(1)}).map(x=>[x.name,x.status]),[['Gas','normal'],['Praktijk','pending'],['Huis','pending']]);
+});
+test('huisverbruik komt uit het uurgemiddelde van de vermogenssensor; een onbekende eenheid telt niet',async()=>{
+  const {readYearComparison}=require('../agent/beta/year-statistics.cjs');
+  const run=async unit=>{let got;await readYearComparison({now:NOW,houseId:'sensor.huis',onData:d=>{got=d.house;},socket:{request:async(t,q)=>t==='recorder/list_statistic_ids'?[{statistic_id:'sensor.huis',statistics_unit_of_measurement:unit}]:{[q.statistic_ids[0]]:[{start:NOW-H,mean:600}]}}});return got;};
+  assert.deepEqual([...await run('W')],[[NOW-H,0.6]]);assert.deepEqual([...await run('kW')],[[NOW-H,600]]);assert.equal(await run('Wh'),null);
 });
 test('Beta: oordeel uit de uurstatistieken, zonder uurreeksen in de uitkomst',async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'eh-pw-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));

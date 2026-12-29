@@ -139,7 +139,8 @@ function client(){
     const tips=el('section',null,'wide');tips.append(el('h2','Adviezen'));
     for(const x of d.advice||[]){const b=el('div');b.style.marginBottom='12px';b.append(el('b',x.title,x.tone==='good'?'good':x.tone==='watch'?'warn':''),el('small',x.text),...(x.action?[el('small',x.action)]:[]),...(x.basis?[el('small',x.basis,'muted')]:[]));tips.append(b);}
     if(!(d.advice||[]).length)tips.append(el('p','Niets opvallends op dit moment.','muted'));
-    if(d.practiceWeather&&!(d.advice||[]).some(x=>/^practice-weather-/.test(x.id)))tips.append(row('Praktijk en buitentemperatuur',d.practiceWeather.text));
+    const uw=(d.usageWeather||[]).filter(u=>!(d.advice||[]).some(x=>x.id.startsWith(u.channel+'-weather-')));
+    if(uw.length)tips.append(det('Verbruik en buitentemperatuur',...uw.map(u=>row(u.name,u.text))));
     fill('t-overzicht',adv,tips,now,bud,kans);
     // ---- Slim laden
     const veh=el('section');veh.append(el('h2','Cupra Born en Alfen'),...vehicleBlock(d));
