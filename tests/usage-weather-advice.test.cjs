@@ -68,8 +68,10 @@ const iso=t=>new Date(t).toISOString();
 const year=(channel,unit,diffPct,extra={})=>({at:iso(NOW),advice:[{channel,period:'week'},{channel,period:'month'}],comparison:{channels:{[channel]:{unit,available:true,periods:['week','month'].map(period=>({period,label:period==='week'?'deze week':'deze maand',status:'ok',diffPct,diffValue:diffPct,comparedHours:100,elapsedHours:110,...extra}))}}}});
 test('adviezenlijst: alleen geldig, niet dubbel, begrensd en zonder extra velden',()=>{
   const practice=U(make({factor:(_,b)=>b===1?0.65:1})),d=(id,kind,extra={})=>({id,kind,title:'T',reason:'R',action:'A',expiresAt:iso(NOW+D),token:'geheim',...extra});
-  const l=A.adviceList({weather:{practice},weatherAt:NOW,now:NOW,yearComparison:year('practiceImportKwh','kWh',30),decisions:[d('practice-up-w','practice'),d('anomaly-house-1','anomaly'),d('anomaly-practice-1','anomaly'),d('oud','anomaly',{expiresAt:iso(NOW-1)}),d('v','solar',{supersededBy:'x'}),d('budget-1','budget'),d('charge-1','charge_plan')]});
-  assert.deepEqual(l.map(a=>a.id),['anomaly-house-1','anomaly-practice-1',`practice-weather-day-2026-11-29`]);assert.ok(!JSON.stringify(l).includes('geheim'));
+  const latest=(at=NOW)=>({at:iso(at),patterns:{anomalies:[{channel:'house',watts:3000,usualWatts:425,daysCompared:9,practice:'excluded'},{channel:'practice',watts:2200,usualWatts:300,daysCompared:9}]}});
+  const l=A.adviceList({weather:{practice},weatherAt:NOW,now:NOW,latest:latest(),yearComparison:year('practiceImportKwh','kWh',30),decisions:[d('practice-up-w','practice'),d('anomaly-house-1','anomaly'),d('oud','practice',{expiresAt:iso(NOW-1)}),d('v','solar',{supersededBy:'x'}),d('budget-1','budget'),d('charge-1','charge_plan')]});
+  assert.deepEqual(l.map(a=>a.id),['anomaly-house','anomaly-practice',`practice-weather-day-2026-11-29`]);assert.ok(!JSON.stringify(l).includes('geheim'));assert.match(l[0].text,/Zonder de praktijkruimte/);
+  assert.deepEqual(A.adviceList({now:NOW,latest:latest(NOW-2*H),decisions:[d('anomaly-house-1','anomaly')]}),[],'een melding van eerder verdwijnt');
   assert.deepEqual(A.adviceList({weather:{practice},weatherAt:NOW,now:NOW+2*D}),[]);
   assert.equal(A.adviceList({now:NOW,decisions:Array.from({length:20},(_,i)=>d('s'+i,'solar'))}).length,A.MAX);
   assert.deepEqual(A.adviceList({now:NOW}),[]);assert.equal(A.weatherStatus(null).status,'pending');
@@ -89,6 +91,13 @@ test('huisverbruik komt uit het uurgemiddelde van de vermogenssensor; een onbeke
   const {readYearComparison}=require('../agent/beta/year-statistics.cjs');
   const run=async unit=>{let got;await readYearComparison({now:NOW,houseId:'sensor.huis',onData:d=>{got=d.house;},socket:{request:async(t,q)=>t==='recorder/list_statistic_ids'?[{statistic_id:'sensor.huis',statistics_unit_of_measurement:unit}]:{[q.statistic_ids[0]]:[{start:NOW-H,mean:600}]}}});return got;};
   assert.deepEqual([...await run('W')],[[NOW-H,0.6]]);assert.deepEqual([...await run('kW')],[[NOW-H,600]]);assert.equal(await run('Wh'),null);
+});
+test('Beta: praktijk gaat van het huisverbruik af',t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'eh-ph-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const h=make(),p=make({factor:(_,b)=>b===1?3:1}),beta=new BetaPredictive({dir,config:{},history:new History(path.join(dir,'h.json')),clock:()=>NOW}),sum=new Map([...h.practice].map(([t,v])=>[t,v+p.practice.get(t)]));
+  beta.judgeWeather({channels:{practiceImportKwh:p.practice},temperature:h.temperature,house:sum});
+  assert.equal(beta.usageWeather.house.day.status,'normal');assert.equal(beta.usageWeather.practice.day.status,'higher');
+  beta.judgeWeather({channels:{gasM3:h.practice},temperature:h.temperature,house:sum});assert.equal(beta.usageWeather.house.status,'unavailable','zonder praktijkmeting geen oordeel over het huis');
 });
 test('Beta: oordeel uit de uurstatistieken, zonder uurreeksen in de uitkomst',async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'eh-pw-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));

@@ -31,7 +31,7 @@ function adviceFrom(result,config){
   const patterns=result.patterns,day=String(result.at).slice(0,10),week=Math.floor(Date.parse(result.at)/(7*86400000));
   const expires=days=>new Date(Date.parse(result.at)+days*86400000).toISOString();
   const note=(id,kind,days,title,reason,action)=>items.push({id,kind,createdAt:result.at,expiresAt:expires(days),title,reason,estimatedSavingEur:null,savingBasis:'unknown',risk:'low',action});
-  for(const a of patterns?.anomalies||[])note(`anomaly-${a.channel}-${day}`,'anomaly',1,a.channel==='practice'?'Ongewoon verbruik praktijkruimte':'Ongewoon huisverbruik',`Nu ${Math.round(a.watts)} W; op dit uur is ${Math.round(a.usualWatts)} W gebruikelijk (${a.daysCompared} dagen).`,'Controleer welke apparaten aanstaan.');
+  for(const a of patterns?.anomalies||[]){const t=anomalyText(a);note(`anomaly-${a.channel}-${day}`,'anomaly',1,t.title,t.reason,t.action);}
   const solar=patterns?.solar;
   if(solar?.typicalKwhPerDay>=3&&solar.surplusHours.length>=2)note(`solar-${week}`,'solar',7,'Terugkerend zonneoverschot',`Rond ${solar.surplusHours.map(h=>h+':00').join(', ')} lever je doorgaans samen ongeveer ${nl(solar.typicalKwhPerDay)} kWh per dag terug.`,'Overweeg verbruik of laden naar deze uren te verplaatsen.');
   const practice=patterns?.practice;
@@ -47,4 +47,10 @@ function savingsSummary(decisions,outcomes=[]){
   const last=charge.at(-1)||null;
   return {estimatedRealisedEur:measured.length?measured.reduce((s,o)=>s+o.estimatedDifferenceEur,0):null,estimatedCount:measured.length,followedCount:followed,latestSimulatedOpportunityEur:last?.estimatedSavingEur??null,latestAdviceId:last?.id??null,verifiedSavingEur:null,verifiedCount:0,outcomesRecorded:outcomes.length,comparison:compareSavings(outcomes),explanation:'Een advies is geen bewezen besparing. Zonder gemeten uitkomst en betrouwbare vergelijking blijft gerealiseerde besparing onbekend.'};
 }
-module.exports={adviceFrom,savingsSummary};
+// Eén tekst voor de melding, met erbij of de praktijkruimte meetelt.
+function anomalyText(a){
+  const title=a.channel==='practice'?'Ongewoon verbruik praktijkruimte':a.practice==='unknown'?'Ongewoon stroomverbruik':'Ongewoon huisverbruik';
+  const scope=a.practice==='excluded'?' Zonder de praktijkruimte.':a.practice==='unknown'?' Dit kan ook de praktijkruimte zijn; die is niet apart gemeten.':'';
+  return {title,reason:`Nu ${Math.round(a.watts)} W; op dit uur is ${Math.round(a.usualWatts)} W gebruikelijk (${a.daysCompared} dagen).${scope}`,action:'Controleer welke apparaten aanstaan.'};
+}
+module.exports={adviceFrom,savingsSummary,anomalyText};
