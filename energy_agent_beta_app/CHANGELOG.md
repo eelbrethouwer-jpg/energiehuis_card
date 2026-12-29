@@ -1,4 +1,8 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.16
+- Hersteld: verbruik van de praktijkruimte wordt niet meer als ongewoon huisverbruik gemeld. Telt de huissensor de praktijk mee, dan gaat die er eerst af, ook in de vergelijking met de buitentemperatuur (#169).
+- Ontbreekt `practice` in `entities_json`, dan leest de Beta `sensor.praktijkruimte_kwh_meter_vermogen`. Een eigen instelling blijft staan (#169).
+- Een melding over ongewoon verbruik verdwijnt zodra het voorbij is, in plaats van een dag te blijven staan (#169).
 ## 0.5.0-beta.15
 - Ook gas en huisverbruik (zonder auto) worden vergeleken met andere dagen bij dezelfde buitentemperatuur, zowel bij minder als bij meer verbruik. Gas vanaf 12% verschil, stroom vanaf 15%, en alleen als het duidelijk meer is dan de gewone schommeling (#167).
 - Onder Adviezen staat uitklapbaar hoe het ervoor staat met gas, praktijk en huis. De adviezensensor werkt zonder nieuwe versie van de integratie (#167).
