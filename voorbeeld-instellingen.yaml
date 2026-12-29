@@ -1,0 +1,132 @@
+# Alles met VUL_IN moet een echte sensor of een bestaande template uit het huidige dashboard worden.
+# Een waarde mag zijn: sensor.naam, {entity: sensor.naam, attribute: naam} of een template "{{ ... }}".
+views:
+  - title: Vandaag
+    path: vandaag
+    theme: Energie donker
+    type: panel
+    cards:
+      - type: custom:energie-dashboard-card
+        page: vandaag
+        advice_path: VUL_IN            # adres van de pagina Adviezen
+        auto_path: VUL_IN              # adres van de pagina Auto, bijvoorbeeld /energie-nieuw/auto
+        price_ct: VUL_IN               # prijs nu in cent
+        cheap_below: VUL_IN            # dezelfde grenzen als nu, in cent; weglaten = automatisch
+        expensive_from: VUL_IN
+        prices:                        # uurprijzen; factor rekent om naar cent
+          entity: VUL_IN
+          attribute: VUL_IN
+          time: VUL_IN
+          value: VUL_IN
+          factor: 100
+        alerts: [VUL_IN]               # templates; een lege tekst wordt niet getoond
+        car_pct: VUL_IN
+        car_line: VUL_IN               # bijvoorbeeld "laad om 23:15"
+        budget_spent: VUL_IN
+        budget_total: VUL_IN
+        solar_w: VUL_IN                # 's nachts 0 als de zon onder is, anders onbekend
+        grid_w: VUL_IN                 # plus = van het net, min = terug naar het net
+        house_w: VUL_IN
+        car_w: VUL_IN
+        appliances:
+          - {name: Wasmachine, value: VUL_IN}
+          - {name: Vaatwasser, value: VUL_IN}
+        today_cost: VUL_IN
+        today_kwh: VUL_IN
+        today_gas: VUL_IN
+  - title: Auto
+    path: auto
+    theme: Energie donker
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: custom:energie-dashboard-card
+            page: auto
+            car_pct: VUL_IN
+            car_target: VUL_IN
+            charge_start: VUL_IN       # volledige datum en tijd met tijdzone
+            charge_end: VUL_IN
+            departure: VUL_IN
+            charge_kwh: VUL_IN
+            charge_cost: VUL_IN
+            now_cost: VUL_IN
+            charge_note: VUL_IN
+            km_entity: VUL_IN          # kilometerteller
+            month:
+              - {name: geladen, value: VUL_IN, unit: kWh}
+              - {name: per kWh, value: VUL_IN, unit: ct, decimals: 1}
+              - {name: uit eigen zon, value: VUL_IN, unit: "%"}
+              - {name: kosten na vergoeding, value: VUL_IN, unit: "€"}
+            car_info:
+              - {name: actieradius, value: VUL_IN, unit: km}
+              - {name: kilometerstand, value: VUL_IN, unit: km}
+          # De bestaande tegels Laadmodus en Vertrek hieronder ongewijzigd overnemen.
+  - title: Energie
+    path: energie
+    theme: Energie donker
+    type: panel
+    cards:
+      - type: custom:energie-dashboard-card
+        page: energie
+        advice_path: VUL_IN
+        solar_w: VUL_IN
+        grid_w: VUL_IN
+        house_w: VUL_IN
+        car_w: VUL_IN
+        cheap_below: VUL_IN
+        expensive_from: VUL_IN
+        prices: {entity: VUL_IN, attribute: VUL_IN, time: VUL_IN, value: VUL_IN, factor: 100}
+        budget_spent: VUL_IN
+        budget_total: VUL_IN
+        budget_expected: VUL_IN
+        standby_w: VUL_IN              # alleen als dit cijfer klopt en nooit negatief is
+        solar_day_entity: VUL_IN       # oplopende kWh-meter van de zonnepanelen
+        grid_day_entity: VUL_IN        # oplopende kWh-meter van het net
+  - title: Huis
+    path: huis
+    theme: Energie donker
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: custom:energie-dashboard-card
+            page: huis
+            advice_path: VUL_IN
+            thermostat: VUL_IN         # tikken opent het gewone thermostaatvenster
+            room_temp: {entity: VUL_IN, attribute: current_temperature}
+            target_temp: {entity: VUL_IN, attribute: temperature}
+            outdoor_temp: VUL_IN
+            next_change: VUL_IN        # bijvoorbeeld "Om 19:30 naar 20,0 °C"
+            gas_today: VUL_IN
+            gas_month: VUL_IN
+            gas_month_label: VUL_IN    # "gas sinds [datum]" als de maand niet compleet is
+            gas_day_entity: VUL_IN     # oplopende gasmeter
+            practice:
+              - {name: kosten vandaag, value: VUL_IN, unit: "€"}
+              - {name: kosten deze maand, value: VUL_IN, unit: "€"}
+            practice_day_entity: VUL_IN
+            water_pressure: VUL_IN
+            pressure_min: VUL_IN       # grenzen uit de handleiding van de ketel; anders weglaten
+            pressure_max: VUL_IN
+  - title: Meer
+    path: meer
+    theme: Energie donker
+    type: panel
+    cards:
+      - type: custom:energie-dashboard-card
+        page: meer
+        links:                         # iconen: house, tip, chart, tool, book, bolt, sun, car
+          - {name: Live huis, text: Het huis in beeld, icon: house, color: "#34d399", path: VUL_IN}
+          - {name: Adviezen, text: Van de Energy Agent, icon: tip, color: "#fbbf24", path: VUL_IN}
+          - {name: Historie, text: Per maand en per jaar, icon: chart, color: "#a78bfa", path: VUL_IN}
+          - {name: Techniek, text: "Omvormer, laadpaal, updates", icon: tool, path: VUL_IN}
+          - {name: Uitleg, text: "Wat betekent wat?", icon: book, color: "#94a3b8", path: VUL_IN}
+  - title: Adviezen
+    path: adviezen
+    subview: true
+    theme: Energie donker
+    type: panel
+    cards:
+      - type: custom:energie-dashboard-card
+        page: adviezen                 # gebruikt sensor.energiehuis_energy_agent_adviezen

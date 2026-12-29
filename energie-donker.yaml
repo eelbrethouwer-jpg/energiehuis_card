@@ -1,0 +1,13 @@
+Energie donker:
+  primary-background-color: "#0a0f1a"
+  lovelace-background: "#0a0f1a"
+  card-background-color: "#151b28"
+  ha-card-background: "#151b28"
+  ha-card-border-color: "#232a38"
+  ha-card-border-radius: "24px"
+  app-header-background-color: "#0a0f1a"
+  app-header-text-color: "#f1f5f9"
+  primary-text-color: "#f1f5f9"
+  secondary-text-color: "#94a3b8"
+  primary-color: "#38bdf8"
+  divider-color: "#232a38"
