@@ -1,5 +1,5 @@
 'use strict';
-// Opt-in lokale koppeling (alleen een bestand): een klein, begrensd overzicht van de jaarvergelijking voor een HA-sensor.
+// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking en van de adviezen, elk voor een HA-sensor.
 // Alleen vooraf gekozen velden verlaten de app; geen token, geen ruwe metingen, geen uurreeksen.
 const fs=require('node:fs'),path=require('node:path');
 const NAMES={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',gasM3:'Gas',practiceImportKwh:'Praktijkruimte'};
@@ -29,12 +29,14 @@ function yearSnapshot(cmp,now=Date.now()){
   const line=parts.length?`${parts.join(' · ')} ten opzichte van dezelfde uren vorig jaar.`:'';
   return {schema:1,asOf,status:parts.length?'ok':'insufficient',line,items:items.slice(0,24)};
 }
-function writeYearSnapshot(cmp,dest,now=Date.now()){
-  const out=yearSnapshot(cmp,now);
+function writeFile(out,dest){
   fs.mkdirSync(path.dirname(dest),{recursive:true,mode:0o700});
   const tmp=dest+'.tmp-'+process.pid;
   try{fs.writeFileSync(tmp,JSON.stringify(out),{mode:0o600});fs.renameSync(tmp,dest);}
   finally{try{fs.unlinkSync(tmp);}catch{}}
   return out;
 }
-module.exports={yearSnapshot,writeYearSnapshot,YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};
+const writeYearSnapshot=(cmp,dest,now=Date.now())=>writeFile(yearSnapshot(cmp,now),dest);
+// Adviezen: de lijst uit advice-list.cjs is al begrensd tot vaste velden.
+const writeAdviceSnapshot=({advice,practiceWeather},dest,now=Date.now())=>writeFile({schema:1,asOf:new Date(now).toISOString(),practice:practiceWeather,advice},dest);
+module.exports={yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};

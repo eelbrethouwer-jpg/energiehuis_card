@@ -11,7 +11,7 @@ const POINTS=Object.freeze([
 const SOLAR_GW=25;                                  // globaal; 1000 W/m² = vol vermogen
 const VARS=['wind_speed_10m','wind_speed_10m_previous_day2','shortwave_radiation','shortwave_radiation_previous_day2'];
 function weatherUrl({pastDays=60,forecastDays=7}={}){
-  const q=new URLSearchParams({latitude:POINTS.map(p=>p.lat).join(','),longitude:POINTS.map(p=>p.lon).join(','),hourly:VARS.join(','),past_days:String(pastDays),forecast_days:String(forecastDays),wind_speed_unit:'ms',timeformat:'unixtime',timezone:'UTC'});
+  const q=new URLSearchParams({latitude:POINTS.map(p=>p.lat).join(','),longitude:POINTS.map(p=>p.lon).join(','),hourly:[...VARS,'temperature_2m'].join(','),past_days:String(pastDays),forecast_days:String(forecastDays),wind_speed_unit:'ms',timeformat:'unixtime',timezone:'UTC'});
   return `https://${HOST}/v1/forecast?${q}`;
 }
 // Vereenvoudigde vermogenscurve (aandeel van vol vermogen) bij windsnelheid op ashoogte.
@@ -37,6 +37,13 @@ function parseWeather(body,fetchedAt){
   const hours={};
   for(const [t,r] of [...acc].sort((a,b)=>a[0]-b[0]))if(r.windN===POINTS.length&&r.solarN===suns)hours[t]={wind:r.wind,solar:r.solar};
   if(!Object.keys(hours).length)throw Error('weerantwoord bevat geen bruikbare uren');
-  return {fetchedAt,hours};
+  // Landelijke buitentemperatuur (gemiddelde van de punten op land), alleen verstreken uren. Optioneel: ontbreekt ze, dan blijven wind en zon bruikbaar.
+  const temperature={},land=body.filter((_,i)=>POINTS[i].sun);
+  body[0].hourly.time.forEach((sec,k)=>{
+    const t=sec*1000;if(!fin(sec)||t>fetchedAt)return;
+    const v=land.map(s=>s.hourly.time[k]===sec?s.hourly.temperature_2m?.[k]:null);
+    if(v.every(x=>fin(x)&&x>-40&&x<50))temperature[t]=v.reduce((a,b)=>a+b,0)/v.length;
+  });
+  return {fetchedAt,hours,temperature};
 }
 module.exports={HOST,POINTS,VARS,weatherUrl,parseWeather,powerShare};

@@ -6,7 +6,7 @@ const {BetaPredictive,VERSION}=require('./beta-predictive.cjs');
 const {createBetaServer}=require('./beta-server.cjs');
 const {StatsSocket,wsUrl}=require('./ha-ws-readonly.cjs');
 const {fetchWeather}=require('./weather-client.cjs');
-const {writeYearSnapshot,YEAR_SNAPSHOT_PATH}=require('./year-export.cjs');
+const {writeYearSnapshot,YEAR_SNAPSHOT_PATH,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH}=require('./year-export.cjs');
 const OPEN_CHECKS=[
   'Voertuigmeetdefinities (SoC, capaciteit, beschikbare energie) zijn onbewezen: zonder bewijs gebruikt de Beta alleen de handmatig opgegeven laadenergie.',
   'De prijsverwachting toetst dagelijks drie methoden op eigen historie (profiel, prijsniveau, wind en zon) en gebruikt een uitgebreidere methode alleen als die aantoonbaar beter is. De werking met de echte sensoren is nog niet beoordeeld.',
@@ -23,7 +23,10 @@ try{
   const agent=new EnergyAgent({config,store,reader:new HomeAssistantReader(config.homeAssistantUrl,process.env.HA_TOKEN)});
   const beta=new BetaPredictive({dir,config,history:agent.history});
   let cached={schema:'energy-agent-beta/1',version:VERSION,readOnly:true,snapshot:null,decisions:[],learning:{evaluatedDecisions:0,note:'Nog geen berekening.'},errors:[],openChecks:OPEN_CHECKS};
-  const tick=async()=>{try{const states=await agent.reader.states();cached={...beta.tick(states,store.data.latest),openChecks:OPEN_CHECKS};}catch(error){cached={...cached,errors:[String(error.message||error)]};console.error('Energy Agent Beta:',String(error.message||error));}};
+  const advice=()=>beta.advice(store.data.decisions);
+  // Optioneel: adviezen voor een HA-sensor (alleen een bestand in de gedeelde map), elke berekening ververst zodat verlopen adviezen verdwijnen.
+  const publishAdvice=()=>{if(config.publishAdviceSnapshot!==true)return;try{writeAdviceSnapshot(advice(),ADVICE_SNAPSHOT_PATH);}catch{console.error('Energy Agent Beta: adviezen konden niet naar het gedeelde bestand');}};
+  const tick=async()=>{try{const states=await agent.reader.states();cached={...beta.tick(states,store.data.latest),openChecks:OPEN_CHECKS};}catch(error){cached={...cached,errors:[String(error.message||error)]};console.error('Energy Agent Beta:',String(error.message||error));}publishAdvice();};
   // Historie-import (alleen lezen): eerst kort na de start, daarna dagelijks. Een fout blokkeert niets en wordt in Beheer getoond.
   let importing=false;
   const runImport=async()=>{if(importing||config.predictive?.importHistory===false)return;importing=true;let sock=null;
@@ -42,14 +45,14 @@ try{
   // Optioneel: kleine momentopname voor een HA-sensor (alleen een bestand in de gedeelde map; geen token, geen ruwe metingen).
   const publishYear=()=>{if(config.publishYearSnapshot!==true)return;try{writeYearSnapshot(beta.yearCmp,YEAR_SNAPSHOT_PATH);}catch{console.error('Energy Agent Beta: jaarvergelijking kon niet naar het kaartbestand');}};
   const runYear=async()=>{if(comparing||config.predictive?.importHistory===false)return;comparing=true;let sock=null;
-    try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.refreshYearComparison(sock);publishYear();}
+    try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.refreshYearComparison(sock);publishYear();publishAdvice();}
     catch(error){console.error('Energy Agent Beta vergelijking:',String(error.message||error));}
     finally{try{sock?.close();}catch{}comparing=false;}};
   setTimeout(runYear,(Number(config.predictive?.firstImportMs)||45000)+20000);const yearTimer=setInterval(runYear,3600e3);
   setTimeout(runImport,Number(config.predictive?.firstImportMs)||45000);const importTimer=setInterval(runImport,24*3600e3);
   agent.start();
   const interval=Math.max(1,Math.min(60,Number(config.predictive?.intervalMinutes)||5))*60000,timer=setInterval(tick,interval);setTimeout(tick,Number(config.predictive?.firstTickMs)||15000);
-  const server=createBetaServer({store,getBeta:()=>cached,port:config.statusPort,host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,agent});
+  const server=createBetaServer({store,getBeta:()=>({...cached,...advice()}),port:config.statusPort,host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,agent});
   server.on('error',e=>{console.error('Energy Agent Beta status server:',e.message);agent.stop();releaseLock();process.exitCode=1;});
   for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{clearInterval(timer);clearInterval(importTimer);clearInterval(yearTimer);clearInterval(weatherTimer);agent.stop();server.close();releaseLock();process.exit(0);});
   process.stdout.write(`Energy Agent Beta ${VERSION} gestart (alleen lezen).\n`);
