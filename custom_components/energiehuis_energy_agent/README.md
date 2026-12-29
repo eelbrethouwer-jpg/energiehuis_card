@@ -30,7 +30,8 @@ toont dat als `sensor.energiehuis_energy_agent_jaarvergelijking`; het attribuut
 Terugdraaien: optie uitzetten en het bestand verwijderen.
 
 ## Adviezen van de Beta (optioneel)
-Zet in de Energy Agent Beta de optie `publish_advice_snapshot` aan. De Beta
+Zet in de Energy Agent Beta (vanaf 0.5.0-beta.14) de optie
+`publish_advice_snapshot` aan. Nodig: integratie 0.3.0. De Beta
 schrijft dan haar geldige adviezen naar
 `/share/energiehuis_energy_agent/beta-adviezen.json`. De integratie toont ze
 als `sensor.energiehuis_energy_agent_adviezen`: de stand is het aantal

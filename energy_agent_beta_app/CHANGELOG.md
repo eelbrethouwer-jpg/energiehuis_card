@@ -1,4 +1,9 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.14
+- Nieuw advies: gebruikte de praktijkruimte meer of minder stroom dan normaal bij deze buitentemperatuur? De Beta leert uit minstens 21 volledige dagen en meldt alleen duidelijke verschillen. Ontbreken gegevens, dan staat dat er (#165).
+- Het tabblad Overzicht toont een blok Adviezen: praktijk en weer, vergelijking met vorig jaar, ongewoon verbruik en zonneoverschot. Verlopen en dubbele adviezen vallen weg (#165).
+- Nieuwe optie `publish_advice_snapshot` (standaard uit): dezelfde adviezen als `sensor.energiehuis_energy_agent_adviezen`. Daarvoor is integratie `energiehuis_energy_agent` 0.3.0 nodig (#165).
+- De bestaande aanvraag bij Open-Meteo vraagt ook de buitentemperatuur op. Er gaan nog steeds geen eigen gegevens mee.
 ## 0.5.0-beta.13
 - Prijsverwachting leert van recente prijzen, wind en zon. Elke dag worden drie methoden nagerekend; een uitgebreidere methode wordt alleen gebruikt als de fout aantoonbaar kleiner is. Prognose toont de verwachte wind en zon per dag, Leren de fout per methode (#162).
 - Nieuwe internetverbinding, standaard aan: elke zes uur wordt een openbare weersverwachting opgehaald bij Open-Meteo.com (CC BY 4.0). Er gaan alleen vaste punten in Nederland en op de Noordzee mee, geen adres, token of verbruik. Uitzetten kan met `weather_forecast`.
