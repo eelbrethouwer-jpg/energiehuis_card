@@ -1,4 +1,7 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.15
+- Ook gas en huisverbruik (zonder auto) worden vergeleken met andere dagen bij dezelfde buitentemperatuur, zowel bij minder als bij meer verbruik. Gas vanaf 12% verschil, stroom vanaf 15%, en alleen als het duidelijk meer is dan de gewone schommeling (#167).
+- Onder Adviezen staat uitklapbaar hoe het ervoor staat met gas, praktijk en huis. De adviezensensor werkt zonder nieuwe versie van de integratie (#167).
 ## 0.5.0-beta.14
 - Nieuw advies: gebruikte de praktijkruimte meer of minder stroom dan normaal bij deze buitentemperatuur? De Beta leert uit minstens 21 volledige dagen en meldt alleen duidelijke verschillen. Ontbreken gegevens, dan staat dat er (#165).
 - Het tabblad Overzicht toont een blok Adviezen: praktijk en weer, vergelijking met vorig jaar, ongewoon verbruik en zonneoverschot. Verlopen en dubbele adviezen vallen weg (#165).
