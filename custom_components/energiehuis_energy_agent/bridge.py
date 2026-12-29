@@ -1,5 +1,6 @@
 """Read a bounded local snapshot. No network or service calls."""
 import json
+import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -47,6 +48,43 @@ def read_advice_snapshot(path=ADVICE_SNAPSHOT, now=None):
             advice.append({key: item.get(key) for key in ADVICE_FIELDS})
     practice = data.get("practice")
     return {"as_of": data["asOf"], "practice": practice if isinstance(practice, dict) else {}, "advice": advice}
+
+PRICE_SNAPSHOT = Path("/share/energiehuis_energy_agent/beta-prijsverwachting.json")
+PRICE_FIELDS = ("price", "low", "high")
+ACCURACY_FIELDS = ("days", "maeEurKwh", "biasEurKwh")
+
+def _number(value):
+    """Een getal of None; nooit een verzonnen nul."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+        return value
+    return None
+
+def read_price_snapshot(path=PRICE_SNAPSHOT, now=None):
+    """Alleen verwachte uren die nog niet voorbij zijn; een oud bestand telt niet mee."""
+    now = now or datetime.now(timezone.utc)
+    with path.open("rb") as f:
+        raw = f.read(32769)
+    if len(raw) > 32768:
+        raise ValueError("snapshot too large")
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("schema") != 1 or not isinstance(data.get("hours"), list):
+        raise ValueError("invalid snapshot")
+    if now - _moment(data.get("asOf")) > ADVICE_MAX_AGE:
+        raise ValueError("snapshot too old")
+    hours = []
+    for item in data["hours"][:120]:
+        if not isinstance(item, dict) or _number(item.get("price")) is None:
+            raise ValueError("invalid snapshot")
+        if _moment(item.get("start")) + timedelta(hours=1) > now:
+            hours.append({"start": item["start"], **{key: _number(item.get(key)) for key in PRICE_FIELDS}})
+    accuracy = data.get("accuracy")
+    accuracy = accuracy if isinstance(accuracy, dict) else {}
+    return {
+        "as_of": data["asOf"],
+        "method": str(data.get("method") or "")[:40],
+        "accuracy": {key: _number(accuracy.get(key)) for key in ACCURACY_FIELDS},
+        "hours": hours,
+    }
 
 def read_snapshot(path=SNAPSHOT):
     with path.open("rb") as f:
