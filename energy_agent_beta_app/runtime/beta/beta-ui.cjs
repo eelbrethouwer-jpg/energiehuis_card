@@ -136,7 +136,11 @@ function client(){
     if(a.predicted)kans.append(row('Wachten op goedkopere uren (verwacht)',euro(a.predicted.expectedSavingEur)+' · minimaal '+euro(a.predicted.pessimisticSavingEur),'warn'),el('small','Gebaseerd op verwachte prijzen; niet bevestigd.'));
     feas.forEach(x=>kans.append(row('Sessie '+x.kwh+' kWh op de goedkoopste bevestigde uren',euro(x.costEur)+' · '+eur3(x.avgEurKwh)+' €/kWh')));
     if(!feas.length&&!a.predicted)kans.append(el('p','Nog geen kansen te tonen: '+(Object.values(a.sessions||{})[0]?.reason?nice(Object.values(a.sessions)[0].reason):'ontbrekende gegevens')+'.','muted'));
-    fill('t-overzicht',adv,now,bud,kans);
+    const tips=el('section',null,'wide');tips.append(el('h2','Adviezen'));
+    for(const x of d.advice||[]){const b=el('div');b.style.marginBottom='12px';b.append(el('b',x.title,x.tone==='good'?'good':x.tone==='watch'?'warn':''),el('small',x.text),...(x.action?[el('small',x.action)]:[]),...(x.basis?[el('small',x.basis,'muted')]:[]));tips.append(b);}
+    if(!(d.advice||[]).length)tips.append(el('p','Niets opvallends op dit moment.','muted'));
+    if(d.practiceWeather&&!(d.advice||[]).some(x=>/^practice-weather-/.test(x.id)))tips.append(row('Praktijk en buitentemperatuur',d.practiceWeather.text));
+    fill('t-overzicht',adv,tips,now,bud,kans);
     // ---- Slim laden
     const veh=el('section');veh.append(el('h2','Cupra Born en Alfen'),...vehicleBlock(d));
     const need=el('section');need.append(el('h2','Laadbehoefte'));const ne=sn.neededEnergy;

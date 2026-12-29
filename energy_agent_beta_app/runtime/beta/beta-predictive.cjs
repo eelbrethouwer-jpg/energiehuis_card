@@ -6,6 +6,8 @@ const {readJson,writeJsonAtomic}=require('../core/store.cjs');
 const {buildSnapshot}=require('../predictive/snapshot.cjs');
 const E=require('../predictive/forecast-evaluation.cjs');
 const {evaluateMethods}=require('../predictive/price-learning.cjs');
+const {bestPracticeWeather}=require('../predictive/practice-weather.cjs');
+const {adviceList,practiceStatus}=require('./advice-list.cjs');
 const {seasonalBudget}=require('../predictive/seasonal-budget.cjs');
 const {nextLocalTime,dateKey}=require('../energy/time.cjs');
 const {discover,effectiveMapping}=require('./entity-discovery.cjs');
@@ -16,7 +18,7 @@ const {summarize:summarizeUsage,usageProfile}=require('./historical-usage.cjs');
 const {readYearComparison}=require('./year-statistics.cjs');
 const {readUsageStatistics}=require('./usage-statistics.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
-const VERSION='0.5.0-beta.13';
+const VERSION='0.5.0-beta.14';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,priceLearning:null,evaluationRule:2,imports:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;
@@ -31,7 +33,7 @@ class BetaPredictive{
     if(!Array.isArray(this.state.decisions))this.state.decisions=[];if(!Array.isArray(this.state.outcomes))this.state.outcomes=[];
     // Tot en met beta.12 gold een advies al als beoordeeld na het eerste verwachte uur. Die uitkomsten vervallen; de vastgelegde adviezen worden opnieuw en volledig beoordeeld.
     if(!fresh&&stored.evaluationRule!==2){this.state.outcomes=[];for(const d of this.state.decisions)d.evaluated=false;this.state.evaluationRule=2;}
-    this.last=null;this.weather=null;this.weatherError=null;
+    this.last=null;this.practiceWeather=null;this.practiceAt=null;this.weather=null;this.weatherError=null;
   }
   setWeather(weather){this.weather=weather;this.weatherError=null;this.state.priceLearning=null;}      // nieuwe verwachting: opnieuw toetsen
   // Voertuigrollen: automatische herkenning (entity-discovery.cjs) aangevuld/overschreven door vehicle_entities_json. Een handmatige koppeling gaat altijd voor.
@@ -108,8 +110,15 @@ class BetaPredictive{
     try{const u=this.state.usageStats?.usage||this.config.historicalUsage||null;return usageProfile(u,this.config.budget?.historyPrices||{})?.shares||null;}catch{return null;}
   }
   // Vergelijking met vorig jaar (alleen lezen). Een fout laat de vorige uitkomst staan en wordt getoond; er wordt niets verzonnen.
+  // Praktijkverbruik tegenover normaal bij deze buitentemperatuur. Zonder nieuwe gegevens blijft het vorige oordeel staan tot het verloopt.
+  judgePractice({channels,temperature}){
+    const now=this.clock(),practice=channels?.practiceImportKwh;if(!practice)return;
+    const national=this.weather?.temperature?new Map(Object.entries(this.weather.temperature).map(([t,v])=>[Number(t),v])):null;
+    this.practiceWeather=bestPracticeWeather({practice,own:temperature,national,now});this.practiceAt=now;
+  }
+  advice(decisions,now=this.clock()){return {advice:adviceList({practice:this.practiceWeather,practiceAt:this.practiceAt,yearComparison:this.yearCmp,decisions,now}),practiceWeather:practiceStatus(this.practiceWeather)};}
   async refreshYearComparison(socket){
-    try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{})});this.yearCmp=r;}
+    try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{}),onData:d=>this.judgePractice(d)});this.yearCmp=r;}
     catch(error){this.yearCmp={...(this.yearCmp||{comparison:null,advice:[],inventory:[]}),errors:[String(error.message||error)],at:new Date(this.clock()).toISOString()};}
     return this.yearCmp;
   }
