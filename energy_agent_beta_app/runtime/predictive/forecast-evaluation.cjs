@@ -28,7 +28,7 @@ function snapshotDecision({id,decidedAt,advice,forecast:fc,knownSlots,alternativ
 function evaluateDecision(rec,actual,now){
   const by=new Map((actual||[]).filter(r=>fin(r.t)&&fin(r.p)).map(r=>[r.t,r.p]));
   const rows=rec.forecastHours.filter(h=>h.start+HOUR<=now);
-  if(!rows.length)return {id:rec.id,status:'pending',reason:'verwachte uren zijn nog niet verstreken'};
+  if(!rows.length||rows.length<rec.forecastHours.length)return {id:rec.id,status:'pending',reason:'verwachte uren zijn nog niet (allemaal) verstreken'};
   const matched=rows.filter(h=>by.has(h.start)).map(h=>({start:h.start,expected:h.price,actual:by.get(h.start),inBand:by.get(h.start)>=h.low&&by.get(h.start)<=h.high}));
   if(matched.length<0.8*rows.length)return {id:rec.id,status:'insufficient_actuals',reason:'werkelijke prijzen ontbreken voor te veel uren',matched:matched.length,expectedHours:rows.length};
   const err=matched.map(m=>m.actual-m.expected),mae=err.reduce((s,e)=>s+Math.abs(e),0)/err.length,bias=err.reduce((s,e)=>s+e,0)/err.length;
