@@ -1,5 +1,5 @@
 'use strict';
-// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking en van de adviezen, elk voor een HA-sensor.
+// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking van de adviezen en van de prijsverwachting, elk voor een HA-sensor.
 // Alleen vooraf gekozen velden verlaten de app; geen token, geen ruwe metingen, geen uurreeksen.
 const fs=require('node:fs'),path=require('node:path');
 const NAMES={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',gasM3:'Gas',practiceImportKwh:'Praktijkruimte'};
@@ -39,4 +39,13 @@ function writeFile(out,dest){
 const writeYearSnapshot=(cmp,dest,now=Date.now())=>writeFile(yearSnapshot(cmp,now),dest);
 // Adviezen: de lijst uit advice-list.cjs is al begrensd tot vaste velden.
 const writeAdviceSnapshot=({advice,practiceWeather},dest,now=Date.now())=>writeFile({schema:1,asOf:new Date(now).toISOString(),practice:practiceWeather,advice},dest);
-module.exports={yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};
+// Prijsverwachting: alleen uren zonder bekend tarief, met de gemeten fout van de gebruikte methode. asOf is het moment van de berekening zelf, zodat een storing het bestand laat verouderen.
+const r4=v=>num(v)===null?null:Math.round(v*1e4)/1e4;
+function priceSnapshot(payload,now=Date.now()){
+  const p=payload?.snapshot?.prices,method=p?.forecastMethod||null,measured=(payload?.learning?.prices?.daily||[]).map(d=>d.methods?.[method]).filter(m=>num(m?.maeEurKwh)!==null&&num(m?.biasEurKwh)!==null).slice(0,7);
+  const avg=f=>measured.length?r4(measured.reduce((s,m)=>s+m[f],0)/measured.length):null;
+  const hours=(p?.forecastHours||[]).filter(h=>num(h.priceEurKwh)!==null&&Date.parse(h.start)+3600e3>now).slice(0,120).map(h=>({start:h.start,price:r4(h.priceEurKwh),low:r4(h.low),high:r4(h.high)}));
+  return {schema:1,asOf:payload?.snapshot?.generatedAt||new Date(now).toISOString(),method,accuracy:{days:measured.length,maeEurKwh:avg('maeEurKwh'),biasEurKwh:avg('biasEurKwh')},hours};
+}
+const writePriceSnapshot=(payload,dest,now=Date.now())=>writeFile(priceSnapshot(payload,now),dest);
+module.exports={priceSnapshot,writePriceSnapshot,PRICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-prijsverwachting.json',yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};

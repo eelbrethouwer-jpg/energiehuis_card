@@ -1,5 +1,5 @@
 name: Energiehuis Energy Agent Beta
-version: 0.5.0-beta.16
+version: 0.5.0-beta.17
 slug: energy_agent_beta
 description: "BETA (alleen lezen): bekende en verwachte stroomprijzen, laadadvies, jaarbudget, kostenprognose en leren"
 stage: experimental
@@ -37,6 +37,7 @@ options:
   weather_forecast: true
   publish_year_snapshot: false
   publish_advice_snapshot: false
+  publish_price_snapshot: false
   charging_max_kw: 11
   departure_time: "07:00"
   history_backfill_days: 28
@@ -63,6 +64,7 @@ schema:
   weather_forecast: bool?
   publish_year_snapshot: bool?
   publish_advice_snapshot: bool?
+  publish_price_snapshot: bool?
   fixed_monthly_eur: float(0,)?
   fixed_costs_included: bool?
   charging_max_kw: float(0,22)?
