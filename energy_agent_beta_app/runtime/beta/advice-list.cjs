@@ -1,7 +1,7 @@
 'use strict';
-// Eén korte lijst met geldige adviezen uit de bestaande bronnen (praktijk en weer, vorig jaar, patronen). Zuivere functies.
+// Eén korte lijst met geldige adviezen uit de bestaande bronnen (verbruik en weer, vorig jaar, patronen). Zuivere functies.
 // Alleen vooraf gekozen velden; geen token, geen uurreeksen, geen bediening. Budget- en laadmeldingen staan elders en komen hier niet in.
-const {practiceAdvice}=require('../predictive/practice-weather.cjs');
+const {CHANNELS,weatherAdvice}=require('../predictive/usage-weather.cjs');
 const MAX=8,HOUR=3600e3,TONE={watch:0,good:1,info:2};
 const YEAR_NAMES={gasM3:'Gas',gridImportKwh:'Stroom van het net',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte'},PERIODS=['week','month','year'];
 const cut=(v,n)=>v===null||v===undefined?null:String(v).slice(0,n);
@@ -21,21 +21,24 @@ function yearItems(cmp){
   return out;
 }
 const patternItems=decisions=>(decisions||[]).filter(d=>['anomaly','practice','solar'].includes(d.kind)&&!d.supersededBy).map(d=>({id:d.id,channel:d.kind==='practice'||/^anomaly-practice/.test(d.id)?'practice':d.kind,tone:d.kind==='solar'?'info':'watch',title:d.title,text:d.reason,action:d.action,basis:null,validUntil:d.expiresAt}));
-function adviceList({practice=null,practiceAt=null,yearComparison=null,decisions=[],now}){
-  const weather=practiceAt?practiceAdvice(practice,practiceAt):[];
-  // Over het totale praktijkverbruik hooguit één oordeel: met buitentemperatuur gaat voor. Ongewoon verbruik van dit moment blijft wel staan.
-  const rest=[...yearItems(yearComparison),...patternItems(decisions)].filter(a=>!(weather.length&&(/^(year-practiceImportKwh|practice-up)-/.test(a.id)))),seen=new Set();
-  return [...weather,...rest].filter(a=>Date.parse(a.validUntil)>now&&!seen.has(a.id)&&seen.add(a.id)).sort((a,b)=>TONE[a.tone]-TONE[b.tone]).slice(0,MAX)
+// Per kanaal hooguit één oordeel over het totale verbruik: de vergelijking met de buitentemperatuur gaat voor.
+const REPLACES={practice:/^(year-practiceImportKwh|practice-up)-/,gas:/^year-gasM3-/};
+function adviceList({weather={},weatherAt=null,yearComparison=null,decisions=[],now}){
+  const own=weatherAt?Object.values(weather).flatMap(r=>weatherAdvice(r,weatherAt)):[];         // ongewoon verbruik van dit moment blijft er gewoon naast staan
+  const rest=[...yearItems(yearComparison),...patternItems(decisions)].filter(a=>!own.some(o=>REPLACES[o.channel]?.test(a.id))),seen=new Set();
+  return [...own,...rest].filter(a=>Date.parse(a.validUntil)>now&&!seen.has(a.id)&&seen.add(a.id)).sort((a,b)=>TONE[a.tone]-TONE[b.tone]).slice(0,MAX)
     .map(a=>({id:cut(a.id,80),channel:cut(a.channel,30),tone:a.tone,title:cut(a.title,120),text:cut(a.text,240),action:cut(a.action,160),basis:cut(a.basis,120),validUntil:a.validUntil}));
 }
-// Eén regel over de stand van het praktijkmodel, ook als er geen advies is.
-function practiceStatus(practice){
-  if(!practice)return {status:'pending',text:'Wordt kort na de start berekend.'};
-  if(practice.status!=='ok')return {status:'unavailable',text:`Niet te beoordelen: ${practice.reason}.`};
-  const r=[practice.week,practice.day].find(x=>['lower','higher'].includes(x.status))||[practice.week,practice.day].find(x=>x.status==='normal')||[practice.day,practice.week].find(x=>x.status!=='learning')||practice.day;
+// Eén regel over de stand van een kanaal, ook als er geen advies is.
+function weatherStatus(result){
+  if(!result)return {status:'pending',text:'Wordt kort na de start berekend.'};
+  if(result.status!=='ok')return {status:'unavailable',text:`Niet te beoordelen: ${result.reason}.`};
+  const r=[result.week,result.day].find(x=>['lower','higher'].includes(x.status))||[result.week,result.day].find(x=>x.status==='normal')||[result.day,result.week].find(x=>x.status!=='learning')||result.day;
   if(r.status==='learning')return {status:'learning',text:r.daysUsed<r.daysNeeded?`Nog aan het leren: ${r.daysUsed} van ${r.daysNeeded} dagen.`:`Nog aan het leren: ${r.reason}.`};
   if(r.status==='normal')return {status:'normal',text:'Normaal verbruik voor deze buitentemperatuur.'};
   if(r.status==='lower'||r.status==='higher')return {status:r.status,text:r.status==='lower'?'Lager dan normaal bij deze buitentemperatuur.':'Hoger dan normaal bij deze buitentemperatuur.'};
   return {status:r.status,text:`Niet te beoordelen: ${r.reason}.`};
 }
-module.exports={MAX,adviceList,practiceStatus};
+// Alle kanalen voor de Beta-pagina.
+const weatherOverview=weather=>Object.entries(CHANNELS).map(([channel,c])=>({channel,name:c.name,...weatherStatus(weather[channel])}));
+module.exports={MAX,adviceList,weatherStatus,weatherOverview};
