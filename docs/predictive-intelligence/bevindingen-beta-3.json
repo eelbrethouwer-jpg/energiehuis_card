@@ -176,14 +176,16 @@
       "id": "PB-07",
       "origin": "praktijk beta.2",
       "title": "Prijsintelligentie: wind- en zonverwachting",
-      "description": "Niet geïntegreerd: de weerverwachting vereist een servicecall (weather.get_forecasts) of een extra sensor, en de Beta doet geen servicecalls. Het model gebruikt dag- en weekpatronen uit eigen prijshistorie en meldt dat weer niet is meegenomen.",
-      "priority": "laag",
-      "testInstruction": "Geef aan of er een weersensor met windverwachting beschikbaar is die zonder servicecall te lezen is.",
-      "expected": "Pas daarna beoordelen of wind/zon aantoonbaar iets toevoegt aan de voorspelkwaliteit.",
-      "technical": "niet gebouwd (bewust)",
+      "description": "De Beta haalt een openbare wind- en zonverwachting op (Open-Meteo, uit te zetten met weather_forecast) en leert uit de eigen prijshistorie hoeveel die de prijs verlaagt. Dagelijks worden drie methoden nagerekend; weer telt alleen mee als de fout aantoonbaar daalt.",
+      "priority": "hoog",
+      "testInstruction": "Open Prognose en kijk bij \"Verwachte wind en zon\". Open daarna Leren en kijk welke methode nu wordt gebruikt en wat de gemiddelde fout per methode is.",
+      "expected": "Wind en zon staan per dag in beeld; na minstens 10 meetdagen staat er of weer wordt gebruikt en waarom.",
+      "technical": "lokaal getest (synthetisch weer en openbare marktprijzen); echte sensor niet gezien",
       "practice": "open",
-      "evidence": [],
-      "blocker": "Geen toegestane, leesbare bron voor wind- en zonverwachting bekend.",
+      "evidence": [
+        "tests/price-weather-learning.test.cjs"
+      ],
+      "blocker": null,
       "preserved": false
     },
     {

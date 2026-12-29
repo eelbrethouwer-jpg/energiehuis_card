@@ -90,7 +90,7 @@ function horizonHours(profile,driverUsed,cfg=CONFIG){
 }
 // ---- Hoofdfunctie. known: tariefvakken {start,durationMinutes,priceEurKwh} (bevestigd). drivers: {wind:{[hourStartMs]:waarde}, reliable:bool}.
 // Uitkomst: `segments` (bevestigde vakken kind 'known' + verwachte vakken kind 'forecast', nooit overlappend), `hours` (weergave) en herkomst `generatedAt`/`asOf`.
-function forecast({known,history,now,drivers=null,driverHistory=null,config={}}){
+function forecast({known,history,now,drivers=null,driverHistory=null,learned=null,config={}}){
   const cfg={...CONFIG,...config};
   if(!Number.isFinite(now))return {status:'uncertain',reason:'huidige tijd onbekend',hours:[],segments:[],generatedAt:null,asOf:null};
   const prov={generatedAt:now,asOf:now};
@@ -106,15 +106,17 @@ function forecast({known,history,now,drivers=null,driverHistory=null,config={}})
   const out=knownHours.map(h=>({start:h.t,price:h.p,low:h.p,high:h.p,kind:'known'}));
   for(const [h,r] of cov)if(!full.has(h)&&h+HOUR>now)out.push({start:h,kind:'partial',knownMinutes:r.w/60000,knownPrice:r.sum/r.w,unknownMinutes:60-r.w/60000});
   const segments=knownSegs.map(s=>({...s,kind:'known',price:s.priceEurKwh,low:s.priceEurKwh,high:s.priceEurKwh}));
-  const hz=horizonHours(profile,!!sens,cfg);
+  const hz=horizonHours(profile,!!sens||learned?.method==='weer',cfg);
   if(!profile.ok)return {status:out.length?'known_only':'uncertain',reason:profile.reason,hours:out.sort((a,b)=>a.start-b.start),segments,notes,horizonHours:0,knownUntil:knownEnd,profile:{ok:false,days:profile.days},...prov};
   const from=knownEnd<now?Math.ceil(now/HOUR)*HOUR:knownEnd;     // een verlopen bekende reeks wordt niet aangevuld met 'bekend'
   for(let t=from;t<now+hz*HOUR;){
     const hourStart=Math.floor(t/HOUR)*HOUR,next=hourStart+HOUR,b=profile.table[dayType(hourStart)+'|'+localParts(hourStart).hour];
-    if(b){
-      let price=b.median,adj=0;
-      if(sens&&Number.isFinite(drivers.wind?.[hourStart])){adj=sens.slope*(drivers.wind[hourStart]-sens.mean);price+=adj;}
-      const lead=(hourStart-now)/DAY,widen=1+cfg.bandLeadGrowthPerDay*Math.max(0,lead),spread=Math.max(0.005,(b.p75-b.p25)/2),minutes=(next-t)/60000;
+    // Geleerde methode (price-learning.cjs). Zonder weer voor dat uur geldt binnen 48 uur het gewone profiel; daarna blijft het een gat.
+    const lp=learned?learned.predict(hourStart):null,useLearned=Number.isFinite(lp);
+    if(b&&(!learned||useLearned||hourStart<now+48*HOUR)){
+      let price=useLearned?lp:b.median,adj=useLearned?lp-b.median:0;
+      if(!useLearned&&sens&&Number.isFinite(drivers.wind?.[hourStart])){adj=sens.slope*(drivers.wind[hourStart]-sens.mean);price+=adj;}
+      const lead=(hourStart-now)/DAY,widen=1+cfg.bandLeadGrowthPerDay*Math.max(0,lead),spread=Math.max(0.005,(b.p75-b.p25)/2,Number.isFinite(learned?.halfWidth)?learned.halfWidth:0),minutes=(next-t)/60000;
       const row={start:t,durationMinutes:minutes,priceEurKwh:price,price,low:price-spread*widen,high:price+spread*widen,kind:'forecast',driverAdjustment:adj};
       segments.push(row);
       if(t===hourStart)out.push({start:hourStart,price,low:row.low,high:row.high,kind:'forecast',basis:`mediaan ${dayType(hourStart)==='weekday'?'werkdag':'weekend/feestdag'} uur ${localParts(hourStart).hour} (n=${b.n})`,driverAdjustment:adj});
@@ -124,6 +126,6 @@ function forecast({known,history,now,drivers=null,driverHistory=null,config={}})
   }
   const fc=segments.filter(s=>s.kind==='forecast').length;
   return {status:fc?'ok':(out.length?'known_only':'uncertain'),hours:out.sort((a,b)=>a.start-b.start),segments:segments.sort((a,b)=>a.start-b.start),notes,horizonHours:hz,knownUntil:knownEnd,profile:{ok:true,days:profile.days},sensitivity:sens?{slope:sens.slope,r:sens.r,n:sens.n}:null,
-    explanation:'Verwachting = mediaan van de afgelopen '+cfg.profileDays+' dagen voor hetzelfde dagtype en uur'+(sens?', gecorrigeerd voor de windverwachting':'')+'. Bekende prijzen gaan altijd voor.',...prov};
+    explanation:'Verwachting = mediaan van de afgelopen '+cfg.profileDays+' dagen voor hetzelfde dagtype en uur'+(sens?', gecorrigeerd voor de windverwachting':'')+(learned&&learned.method!=='profiel'?', bijgesteld met '+(learned.method==='weer'?'de verwachte wind en zon en ':'')+'het prijsniveau van de laatste twee dagen':'')+'. Bekende prijzen gaan altijd voor.',method:learned?.method||'profiel',...prov};
 }
 module.exports={CONFIG,HOUR,num,normalize,coverage,hourly,dayType,holidays,easter,buildProfile,fitSensitivity,horizonHours,forecast,median,quantile};

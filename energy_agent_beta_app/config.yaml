@@ -34,6 +34,7 @@ options:
   contract_start_month: '2026-11'
   budget_year_follows_contract: true
   import_history: true
+  weather_forecast: true
   publish_year_snapshot: false
   charging_max_kw: 11
   departure_time: "07:00"
@@ -58,6 +59,7 @@ schema:
   contract_start_month: str?
   budget_year_follows_contract: bool?
   import_history: bool?
+  weather_forecast: bool?
   publish_year_snapshot: bool?
   fixed_monthly_eur: float(0,)?
   fixed_costs_included: bool?

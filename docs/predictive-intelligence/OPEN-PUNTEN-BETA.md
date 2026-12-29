@@ -84,14 +84,14 @@ De tekst van R2-01 t/m R2-05 is **niet aanwezig** in de repository, in de review
 
 ### PB-07 · Prijsintelligentie: wind- en zonverwachting
 
-- **Prioriteit:** laag
-- **Omschrijving:** Niet geïntegreerd: de weerverwachting vereist een servicecall (weather.get_forecasts) of een extra sensor, en de Beta doet geen servicecalls. Het model gebruikt dag- en weekpatronen uit eigen prijshistorie en meldt dat weer niet is meegenomen.
-- **Testinstructie voor Eelco:** Geef aan of er een weersensor met windverwachting beschikbaar is die zonder servicecall te lezen is.
-- **Verwachte uitkomst:** Pas daarna beoordelen of wind/zon aantoonbaar iets toevoegt aan de voorspelkwaliteit.
-- **Technische teststatus:** niet gebouwd (bewust)
+- **Prioriteit:** hoog
+- **Omschrijving:** De Beta haalt een openbare wind- en zonverwachting op (Open-Meteo, uit te zetten met weather_forecast) en leert uit de eigen prijshistorie hoeveel die de prijs verlaagt. Dagelijks worden drie methoden nagerekend; weer telt alleen mee als de fout aantoonbaar daalt.
+- **Testinstructie voor Eelco:** Open Prognose en kijk bij "Verwachte wind en zon". Open daarna Leren en kijk welke methode nu wordt gebruikt en wat de gemiddelde fout per methode is.
+- **Verwachte uitkomst:** Wind en zon staan per dag in beeld; na minstens 10 meetdagen staat er of weer wordt gebruikt en waarom.
+- **Technische teststatus:** lokaal getest (synthetisch weer en openbare marktprijzen); echte sensor niet gezien
 - **Praktijkacceptatie:** open
-- **Bewijs:** —
-- **Blokkade:** Geen toegestane, leesbare bron voor wind- en zonverwachting bekend.
+- **Bewijs:** tests/price-weather-learning.test.cjs
+- **Blokkade:** —
 
 ### PB-08 · Voorspelkwaliteit en leren
 
