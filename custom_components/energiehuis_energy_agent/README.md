@@ -28,3 +28,13 @@ percentages en uren, geen tokens en geen ruwe metingen). De integratie (0.2.0)
 toont dat als `sensor.energiehuis_energy_agent_jaarvergelijking`; het attribuut
 `line` bevat de korte regel. Zonder bestand is de sensor niet beschikbaar.
 Terugdraaien: optie uitzetten en het bestand verwijderen.
+
+## Adviezen van de Beta (optioneel)
+Zet in de Energy Agent Beta de optie `publish_advice_snapshot` aan. De Beta
+schrijft dan haar geldige adviezen naar
+`/share/energiehuis_energy_agent/beta-adviezen.json`. De integratie toont ze
+als `sensor.energiehuis_energy_agent_adviezen`: de stand is het aantal
+adviezen, het attribuut `advice` bevat de teksten en `practice` de stand van
+de vergelijking met de buitentemperatuur. Verlopen adviezen vallen weg; is het
+bestand ouder dan twee uur, dan is de sensor niet beschikbaar.
+Terugdraaien: optie uitzetten en het bestand verwijderen.
