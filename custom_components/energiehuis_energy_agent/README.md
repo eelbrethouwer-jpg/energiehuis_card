@@ -39,3 +39,14 @@ adviezen, het attribuut `advice` bevat de teksten en `practice` de stand van
 de vergelijking met de buitentemperatuur. Verlopen adviezen vallen weg; is het
 bestand ouder dan twee uur, dan is de sensor niet beschikbaar.
 Terugdraaien: optie uitzetten en het bestand verwijderen.
+
+## Prijsverwachting van de Beta (optioneel)
+Zet in de Energy Agent Beta (vanaf 0.5.0-beta.17) de optie
+`publish_price_snapshot` aan. Nodig: integratie 0.4.0. De Beta schrijft
+dan de verwachte uurprijzen naar
+`/share/energiehuis_energy_agent/beta-prijsverwachting.json`. De integratie
+toont ze als `sensor.energiehuis_energy_agent_prijsverwachting`: de stand is
+het aantal verwachte uren, `hours` bevat de prijs met bandbreedte in euro per
+kWh en `accuracy` de gemeten fout van de laatste dagen. Is het bestand ouder
+dan twee uur, dan is de sensor niet beschikbaar.
+Terugdraaien: optie uitzetten en het bestand verwijderen.

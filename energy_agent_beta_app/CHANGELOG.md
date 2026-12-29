@@ -1,4 +1,6 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.17
+- Nieuwe optie `publish_price_snapshot` (standaard uit): de verwachte uurprijzen met bandbreedte en de gemeten fout van de laatste dagen als `sensor.energiehuis_energy_agent_prijsverwachting`. Daarvoor is integratie `energiehuis_energy_agent` 0.4.0 nodig. De voorspelling zelf is niet veranderd.
 ## 0.5.0-beta.16
 - Hersteld: verbruik van de praktijkruimte wordt niet meer als ongewoon huisverbruik gemeld. Telt de huissensor de praktijk mee, dan gaat die er eerst af, ook in de vergelijking met de buitentemperatuur (#169).
 - Ontbreekt `practice` in `entities_json`, dan leest de Beta `sensor.praktijkruimte_kwh_meter_vermogen`. Een eigen instelling blijft staan (#169).

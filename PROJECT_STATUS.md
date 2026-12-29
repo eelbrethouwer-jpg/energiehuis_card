@@ -1,12 +1,20 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.16 · releasevoorstel · praktijk niet meer als huisverbruik gemeld
+## Energy Agent Beta 0.5.0-beta.17 · releasevoorstel · prijsverwachting als HA-sensor
+
+- **Basis:** `main` `dd784c1` (#170 gemerged); branch `feature/beta-prijsverwachting-delen`. Akkoord van de eigenaar op 2026-12-29 om aan te passen en te publiceren.
+- **Gebouwd:** optie `publish_price_snapshot` (standaard uit) en integratie 0.4.0 met `sensor.energiehuis_energy_agent_prijsverwachting`. De voorspelling zelf en de gewone app (0.4.0) zijn niet veranderd.
+- **Automatisch getest:** aantallen en commit staan in de PR.
+- **Praktisch getest:** nog niet.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+
+## Energy Agent Beta 0.5.0-beta.16 · gepubliceerd 2026-12-29 · praktijk niet meer als huisverbruik gemeld
 
 - **Basis:** `main` `470d1b0` (#169 gemerged); branch `claude/cockpit-issue-129`. Akkoord van de eigenaar op 2026-12-29 om samen te voegen en te publiceren.
 - **Gebouwd:** praktijkruimte van het huisverbruik afgetrokken in meldingen en weervergelijking. De rekenkern is gedeeld met de gewone app; die blijft 0.4.0 en krijgt de correctie pas bij een eigen release.
 - **Automatisch getest:** aantallen en commit staan in de release-PR.
 - **Praktisch getest:** aanleiding was een onterechte melding in Home Assistant; de correctie zelf is daar nog niet gecontroleerd.
-- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `d1d871b`.
 
 ## Energy Agent Beta 0.5.0-beta.15 · gepubliceerd 2026-12-29 · gas en huisverbruik bij buitentemperatuur
 
