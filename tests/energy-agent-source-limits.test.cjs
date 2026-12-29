@@ -81,17 +81,19 @@ test('criterium 6: een eigen sensorMaxAgeMinutes blijft werken',()=>{
   const result=run({'sensor.net':s(1500,'W',NOW-3*HOUR),'sensor.price':s(0.2,'€/kWh',NOW-3*HOUR)},NOW,wide);
   assert.equal(result.powerW.net,1500);assert.equal(result.readings.price.value,0.2);
 });
-for(const [app,file] of [['energy_agent_app','runtime-config.json'],['energy_agent_beta_app','beta-runtime-config.json']])test(`criterium 6: ${app} gebruikt de dagteller als standaard, maar overschrijft een eigen keuze niet`,async()=>{
+// De Beta vult alleen een ontbrekende praktijkmeter aan; elke eigen keuze blijft staan.
+const METER={practice:'sensor.praktijkruimte_kwh_meter_vermogen'};
+for(const [app,file,extra,filled] of [['energy_agent_app','runtime-config.json',{},{}],['energy_agent_beta_app','beta-runtime-config.json',{},METER],['energy_agent_beta_app','beta-runtime-config.json',{practice:'sensor.eigen_praktijk'},{}]])test(`criterium 6: ${app} gebruikt de dagteller als standaard, maar overschrijft een eigen keuze niet${extra.practice?' (eigen praktijkmeter)':''}`,async()=>{
   const yaml=fs.readFileSync(path.join(root,app,'config.yaml'),'utf8');
   assert.equal(JSON.parse(/^  entities_json: '(.*)'$/m.exec(yaml)[1]).gasToday,'sensor.gas_vandaag');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'eh-129-'));
-  const own={gasToday:'sensor.gas_vandaag_2',net:'sensor.eigen_net'};
+  const own={gasToday:'sensor.gas_vandaag_2',net:'sensor.eigen_net',...extra};
   fs.writeFileSync(path.join(dir,'options.json'),JSON.stringify({ha_token:'synthetisch',home_assistant_url:'http://127.0.0.1:9',entities_json:JSON.stringify(own)}));
   const child=spawn(process.execPath,[path.join(root,app,'start.cjs')],{env:{...process.env,EH_APP_DATA_DIR:dir},stdio:'ignore'});
   const exited=new Promise(resolve=>child.once('exit',resolve));
   try{
     let written=null;
     for(let i=0;i<100&&!written;i++){await new Promise(resolve=>setTimeout(resolve,50));try{written=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));}catch{}}
-    assert.deepEqual(written?.entities,own);
+    assert.deepEqual(written?.entities,{...own,...filled});
   }finally{child.kill();await exited;fs.rmSync(dir,{recursive:true,force:true});}
 });

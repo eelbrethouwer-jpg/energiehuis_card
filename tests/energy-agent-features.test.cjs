@@ -147,15 +147,28 @@ test('no new charge plans while the car is charging',()=>{
 test('anomaly, solar and practice patterns need enough history',()=>{
   const few=memory();hourRange(now-3*DAY,now,t=>fill(few,'house',t,500));
   assert.deepEqual(anomalies(few,{house:9000},now),[]);
+  const alone=memory();hourRange(now-15*DAY,now,t=>fill(alone,'house',t,500));
+  assert.equal(anomalies(alone,{house:9000},now)[0].practice,'unknown','praktijk nooit gemeten: melden als totaal');
   const history=memory();
-  hourRange(now-15*DAY,now,t=>{fill(history,'house',t,500);fill(history,'net',t,new Date(t).getUTCHours()>=10&&new Date(t).getUTCHours()<14?-2500:400);fill(history,'practice',t,t>=now-7*DAY?600:400);});
-  assert.equal(anomalies(history,{house:9000},now)[0].usualWatts,500);
-  assert.deepEqual(anomalies(history,{house:900},now),[]);
-  assert.equal(profile(history,'house',now)[13].median,500);
+  hourRange(now-15*DAY,now,t=>{fill(history,'house',t,900);fill(history,'net',t,new Date(t).getUTCHours()>=10&&new Date(t).getUTCHours()<14?-2500:400);fill(history,'practice',t,t>=now-7*DAY?600:400);});
+  assert.ok(anomalies(history,{house:9000,practice:500},now)[0].usualWatts<=500);
+  assert.deepEqual(anomalies(history,{house:9000},now),[],'praktijk nu onbekend: geen oordeel');
+  assert.deepEqual(anomalies(history,{house:900,practice:500},now),[]);
+  assert.equal(profile(history,'house',now)[13].median,900);
   const solar=solarSurplus(history,now);
   assert.equal(solar.surplusHours.length,4);assert.ok(Math.abs(solar.typicalKwhPerDay-10)<1e-9);
   const practice=practiceReport(history,now);
   assert.ok(practice.changeFraction>0.4);assert.equal(practice.nightStandbyW,500);
+});
+test('praktijkverbruik wordt nooit als ongewoon huisverbruik gemeld',()=>{
+  const {practiceInHouse}=require('../agent/energy/patterns.cjs'),build=(included,days=15)=>{const h=memory();hourRange(now-days*DAY,now,t=>{const p=(t/HOUR)%5===0?1500:0;fill(h,'practice',t,p);fill(h,'house',t,425+(included?p:0));fill(h,'net',t,425+p);fill(h,'solar',t,0);fill(h,'charger',t,0);});return h;};
+  const mee=build(true),los=build(false);assert.equal(practiceInHouse(mee,now),true);assert.equal(practiceInHouse(los,now),false);assert.equal(practiceInHouse(memory(),now),null);
+  assert.deepEqual(anomalies(mee,{house:2581,practice:2129},now).filter(a=>a.channel==='house'),[]);
+  const echt=anomalies(mee,{house:4500,practice:1500},now).find(a=>a.channel==='house');assert.equal(echt.watts,3000);assert.equal(echt.usualWatts,425);assert.equal(echt.practice,'excluded');
+  assert.equal(anomalies(los,{house:2581,practice:0},now)[0].watts,2581,'sensor zonder praktijk: niets aftrekken');
+  // Net begonnen met de praktijkmeter: wel dagen van het huis, nog geen dagen van de praktijk.
+  const nieuw=memory();hourRange(now-15*DAY,now,t=>fill(nieuw,'house',t,425));fill(nieuw,'practice',now-HOUR,2100);
+  assert.deepEqual(anomalies(nieuw,{house:2581,practice:2129},now),[]);
 });
 function costHistory(value){
   const history=memory();

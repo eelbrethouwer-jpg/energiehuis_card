@@ -7,6 +7,8 @@ const options=JSON.parse(fs.readFileSync(process.env.EH_APP_OPTIONS||path.join(d
 if(!options.ha_token||typeof options.ha_token!=='string')throw Error('Configureer eerst een Home Assistant toegangstoken in de app opties');
 const parse=(text,name,fallback)=>{try{const v=JSON.parse(text||fallback);if(!v||typeof v!=='object'||Array.isArray(v))throw 0;return v;}catch{throw Error(`${name} moet een geldig JSON-object zijn`);}};
 const entities=parse(options.entities_json,'entities_json','{}'),vehicle=parse(options.vehicle_entities_json,'vehicle_entities_json','{}');
+// Zonder de praktijkmeter kan de Beta huis en praktijk niet uit elkaar houden. Een eigen instelling gaat voor; bestaat de sensor niet, dan blijft de waarde onbekend.
+if(!Object.hasOwn(entities,'practice'))entities.practice='sensor.praktijkruimte_kwh_meter_vermogen';
 for(const [k,id] of Object.entries(vehicle))if(typeof id!=='string'||(id&&!/^[a-z_]+\.[a-z0-9_]+$/.test(id)))throw Error(`Ongeldige voertuigentiteit: ${k}`);
 // Leeg of 0 betekent "niet ingesteld"; er wordt geen waarde bedacht.
 const optional=v=>{const n=Number(v);return v===undefined||v===null||v===''||!Number.isFinite(n)||n===0?null:n;};

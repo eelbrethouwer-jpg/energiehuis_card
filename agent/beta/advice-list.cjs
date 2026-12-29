@@ -2,6 +2,7 @@
 // Eén korte lijst met geldige adviezen uit de bestaande bronnen (verbruik en weer, vorig jaar, patronen). Zuivere functies.
 // Alleen vooraf gekozen velden; geen token, geen uurreeksen, geen bediening. Budget- en laadmeldingen staan elders en komen hier niet in.
 const {CHANNELS,weatherAdvice}=require('../predictive/usage-weather.cjs');
+const {anomalyText}=require('../intelligence.cjs');
 const MAX=8,HOUR=3600e3,TONE={watch:0,good:1,info:2};
 const YEAR_NAMES={gasM3:'Gas',gridImportKwh:'Stroom van het net',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte'},PERIODS=['week','month','year'];
 const cut=(v,n)=>v===null||v===undefined?null:String(v).slice(0,n);
@@ -20,12 +21,17 @@ function yearItems(cmp){
   }
   return out;
 }
-const patternItems=decisions=>(decisions||[]).filter(d=>['anomaly','practice','solar'].includes(d.kind)&&!d.supersededBy).map(d=>({id:d.id,channel:d.kind==='practice'||/^anomaly-practice/.test(d.id)?'practice':d.kind,tone:d.kind==='solar'?'info':'watch',title:d.title,text:d.reason,action:d.action,basis:null,validUntil:d.expiresAt}));
+const patternItems=decisions=>(decisions||[]).filter(d=>['practice','solar'].includes(d.kind)&&!d.supersededBy).map(d=>({id:d.id,channel:d.kind,tone:d.kind==='solar'?'info':'watch',title:d.title,text:d.reason,action:d.action,basis:null,validUntil:d.expiresAt}));
+// Ongewoon verbruik gaat over dit moment: alleen de laatste meting telt, niet de melding van eerder vandaag.
+const nowItems=latest=>{
+  const at=Date.parse(latest?.at||'');if(!Number.isFinite(at))return [];
+  return (latest.patterns?.anomalies||[]).map(a=>{const t=anomalyText(a);return {id:`anomaly-${a.channel}`,channel:a.channel==='practice'?'practice':'anomaly',tone:'watch',title:t.title,text:t.reason,action:t.action,basis:null,validUntil:new Date(at+HOUR).toISOString()};});
+};
 // Per kanaal hooguit één oordeel over het totale verbruik: de vergelijking met de buitentemperatuur gaat voor.
 const REPLACES={practice:/^(year-practiceImportKwh|practice-up)-/,gas:/^year-gasM3-/};
-function adviceList({weather={},weatherAt=null,yearComparison=null,decisions=[],now}){
+function adviceList({weather={},weatherAt=null,yearComparison=null,decisions=[],latest=null,now}){
   const own=weatherAt?Object.values(weather).flatMap(r=>weatherAdvice(r,weatherAt)):[];         // ongewoon verbruik van dit moment blijft er gewoon naast staan
-  const rest=[...yearItems(yearComparison),...patternItems(decisions)].filter(a=>!own.some(o=>REPLACES[o.channel]?.test(a.id))),seen=new Set();
+  const rest=[...nowItems(latest),...yearItems(yearComparison),...patternItems(decisions)].filter(a=>!own.some(o=>REPLACES[o.channel]?.test(a.id))),seen=new Set();
   return [...own,...rest].filter(a=>Date.parse(a.validUntil)>now&&!seen.has(a.id)&&seen.add(a.id)).sort((a,b)=>TONE[a.tone]-TONE[b.tone]).slice(0,MAX)
     .map(a=>({id:cut(a.id,80),channel:cut(a.channel,30),tone:a.tone,title:cut(a.title,120),text:cut(a.text,240),action:cut(a.action,160),basis:cut(a.basis,120),validUntil:a.validUntil}));
 }

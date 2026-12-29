@@ -6,6 +6,7 @@ const {readJson,writeJsonAtomic}=require('../core/store.cjs');
 const {buildSnapshot}=require('../predictive/snapshot.cjs');
 const E=require('../predictive/forecast-evaluation.cjs');
 const {evaluateMethods}=require('../predictive/price-learning.cjs');
+const {practiceInHouse}=require('../energy/patterns.cjs');
 const {bestUsageWeather}=require('../predictive/usage-weather.cjs');
 const {adviceList,weatherStatus,weatherOverview}=require('./advice-list.cjs');
 const {seasonalBudget}=require('../predictive/seasonal-budget.cjs');
@@ -112,12 +113,15 @@ class BetaPredictive{
   // Vergelijking met vorig jaar (alleen lezen). Een fout laat de vorige uitkomst staan en wordt getoond; er wordt niets verzonnen.
   // Gas, praktijk en huis tegenover normaal bij deze buitentemperatuur. Zonder enige nieuwe meting blijft het vorige oordeel staan tot het verloopt.
   judgeWeather({channels,temperature,house}){
-    const now=this.clock(),usage={gas:channels?.gasM3,practice:channels?.practiceImportKwh,house};if(!Object.values(usage).some(m=>m?.size))return;
+    const now=this.clock(),practice=channels?.practiceImportKwh;
+    // De huissensor kan de praktijkruimte meetellen: dan alleen uren waarvan beide bekend zijn, met de praktijk eraf.
+    if(house&&practiceInHouse(this.history,now)!==false)house=new Map([...house].filter(([t])=>practice?.has(t)).map(([t,v])=>[t,Math.max(0,v-practice.get(t))]));
+    const usage={gas:channels?.gasM3,practice,house};if(!Object.values(usage).some(m=>m?.size))return;
     const national=this.weather?.temperature?new Map(Object.entries(this.weather.temperature).map(([t,v])=>[Number(t),v])):null;
     for(const [channel,u] of Object.entries(usage))this.usageWeather[channel]=bestUsageWeather({channel,usage:u,own:temperature,national,now});
     this.usageAt=now;
   }
-  advice(decisions,now=this.clock()){return {advice:adviceList({weather:this.usageWeather,weatherAt:this.usageAt,yearComparison:this.yearCmp,decisions,now}),practiceWeather:weatherStatus(this.usageWeather.practice),usageWeather:weatherOverview(this.usageWeather)};}
+  advice(decisions,latest=null,now=this.clock()){return {advice:adviceList({weather:this.usageWeather,weatherAt:this.usageAt,yearComparison:this.yearCmp,decisions,latest,now}),practiceWeather:weatherStatus(this.usageWeather.practice),usageWeather:weatherOverview(this.usageWeather)};}
   async refreshYearComparison(socket){
     try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{}),houseId:this.config.entities?.house||null,onData:d=>this.judgeWeather(d)});this.yearCmp=r;}
     catch(error){this.yearCmp={...(this.yearCmp||{comparison:null,advice:[],inventory:[]}),errors:[String(error.message||error)],at:new Date(this.clock()).toISOString()};}

@@ -11,17 +11,39 @@ function profile(history,channel,now,{days=28,map=v=>v}={}){
   for(const row of history.hourly(channel,now-days*DAY,currentHour))buckets[localParts(row.t).hour].push(map(row.value));
   return buckets.map((values,hour)=>{const med=median(values);return {hour,n:values.length,median:med,mad:med===null?null:median(values.map(v=>Math.abs(v-med)))};});
 }
+// Telt de ingestelde huissensor de praktijkruimte mee? Vergelijkt de huissensor met de som van net, zon en laadpaal, met en zonder praktijk.
+// null = niet vast te stellen (te weinig uren met alle metingen en een merkbaar praktijkverbruik).
+function practiceInHouse(history,now,{days=28}={}){
+  const at=channel=>new Map(history.hourly(channel,now-days*DAY,now).map(r=>[r.t,r.value])),[house,net,solar,charger,practice]=['house','net','solar','charger','practice'].map(at),with_=[],without=[];
+  for(const [t,p] of practice){
+    if(p<200||![house,net,solar,charger].every(m=>m.has(t)))continue;
+    const total=net.get(t)+solar.get(t)-charger.get(t);with_.push(Math.abs(house.get(t)-total));without.push(Math.abs(house.get(t)-(total-p)));
+  }
+  return with_.length<6?null:median(with_)<=median(without);
+}
 // Huidig vermogen tegenover hetzelfde uur op eerdere dagen. Vraagt minstens 7 dagen.
+// De praktijkruimte wordt van het huis afgetrokken, tenzij vaststaat dat de huissensor haar niet meetelt. Zo krijgt het huis nooit de schuld van de praktijk.
 function anomalies(history,powerW,now){
   const found=[],hour=localParts(now).hour;
-  for(const channel of ['house','practice']){
-    const value=powerW?.[channel];
-    if(!Number.isFinite(value))continue;
-    const usual=profile(history,channel,now)[hour];
-    if(usual.n<7)continue;
-    const threshold=usual.median+Math.max(3*1.4826*usual.mad,500);
-    if(value>threshold)found.push({channel,hour,watts:value,usualWatts:usual.median,thresholdWatts:threshold,daysCompared:usual.n});
+  const judge=(channel,value,rows,extra={})=>{
+    const values=rows.filter(r=>localParts(r.t).hour===hour).map(r=>r.value);if(values.length<7)return false;
+    const usual=median(values),threshold=usual+Math.max(3*1.4826*median(values.map(v=>Math.abs(v-usual))),500);
+    if(value>threshold)found.push({channel,hour,watts:value,usualWatts:usual,thresholdWatts:threshold,daysCompared:values.length,...extra});
+    return true;
+  };
+  const past=channel=>history.hourly(channel,now-28*DAY,Math.floor(now/HOUR)*HOUR),house=powerW?.house,practice=powerW?.practice;
+  if(Number.isFinite(house)){
+    const houseRows=past('house'),practiceRows=new Map(past('practice').map(r=>[r.t,r.value]));
+    if(practiceInHouse(history,now)===false)judge('house',house,houseRows);
+    else if(Number.isFinite(practice)){
+      const own=houseRows.filter(r=>practiceRows.has(r.t)).map(r=>({t:r.t,value:Math.max(0,r.value-practiceRows.get(r.t))}));
+      // Nog te weinig uren met beide metingen: vergelijken met huis plus praktijk. Dat kan een melding missen, maar geeft geen onterechte.
+      if(!judge('house',house-practice,own,{practice:'excluded'}))judge('house',house-practice,houseRows,{practice:'excluded'});
+    }
+    // Praktijk wel ingesteld maar nu onbekend: niet te zeggen wie het verbruikt, dus geen melding. Nooit gemeten: melden als totaal.
+    else if(!practiceRows.size)judge('house',house,houseRows,{practice:'unknown'});
   }
+  if(Number.isFinite(practice))judge('practice',practice,past('practice'));
   return found;
 }
 function solarSurplus(history,now,{days=14}={}){
@@ -53,4 +75,4 @@ function practiceReport(history,now){
 function analyzePatterns(history,powerW,now){
   return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};
 }
-module.exports={median,quantile,profile,anomalies,solarSurplus,dailyEnergy,practiceReport,analyzePatterns};
+module.exports={median,quantile,profile,practiceInHouse,anomalies,solarSurplus,dailyEnergy,practiceReport,analyzePatterns};

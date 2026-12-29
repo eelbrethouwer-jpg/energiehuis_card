@@ -23,7 +23,7 @@ try{
   const agent=new EnergyAgent({config,store,reader:new HomeAssistantReader(config.homeAssistantUrl,process.env.HA_TOKEN)});
   const beta=new BetaPredictive({dir,config,history:agent.history});
   let cached={schema:'energy-agent-beta/1',version:VERSION,readOnly:true,snapshot:null,decisions:[],learning:{evaluatedDecisions:0,note:'Nog geen berekening.'},errors:[],openChecks:OPEN_CHECKS};
-  const advice=()=>beta.advice(store.data.decisions);
+  const advice=()=>beta.advice(store.data.decisions,store.data.latest);
   // Optioneel: adviezen voor een HA-sensor (alleen een bestand in de gedeelde map), elke berekening ververst zodat verlopen adviezen verdwijnen.
   const publishAdvice=()=>{if(config.publishAdviceSnapshot!==true)return;try{writeAdviceSnapshot(advice(),ADVICE_SNAPSHOT_PATH);}catch{console.error('Energy Agent Beta: adviezen konden niet naar het gedeelde bestand');}};
   const tick=async()=>{try{const states=await agent.reader.states();cached={...beta.tick(states,store.data.latest),openChecks:OPEN_CHECKS};}catch(error){cached={...cached,errors:[String(error.message||error)]};console.error('Energy Agent Beta:',String(error.message||error));}publishAdvice();};
