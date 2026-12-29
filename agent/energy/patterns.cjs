@@ -72,7 +72,55 @@ function practiceReport(history,now){
   const recentAvg=avg(recent),previousAvg=previous.length===7?avg(previous):null;
   return {quality:daily.length>=7?'indicative':'limited',daily:daily.slice(-14),averageKwhPerDay:recentAvg,previousAverageKwhPerDay:previousAvg,changeFraction:previousAvg>0?(recentAvg-previousAvg)/previousAvg:null,nightStandbyW:night.length?median(night):null};
 }
-function analyzePatterns(history,powerW,now){
-  return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};
+// Sluipverbruik: het laagste huisverbruik per nacht (00:00-06:00), zonder nachten waarin de auto laadt.
+// Een stijging telt pas als de laatste week bijna elke nacht hoger ligt dan de vier weken ervoor.
+const STANDBY=Object.freeze({minQuarters:16,chargingW:100,recentDays:7,recentMin:4,referenceDays:28,referenceMin:10,riseW:35,weeks:8});
+// Per nacht de op een na laagste kwartierwaarde, zodat één meetfout niet telt. subtract = praktijkruimte van het huis aftrekken.
+function nightLows(history,now,subtract){
+  const p=localParts(now),out=[],days=STANDBY.weeks*7,first=now-(days+1)*DAY;
+  // Is de laadpaal ooit gemeten, dan telt een kwartier alleen als vaststaat dat de auto niet laadde.
+  const hasCharger=history.hourly('charger',first,now).length>0;
+  for(let back=days-1;back>=0;back--){
+    const from=zonedToUtc(p.year,p.month,p.day-back,0,0),to=zonedToUtc(p.year,p.month,p.day-back,6,0);
+    if(to>now)continue;
+    const house=history.quarters('house',from,to),charger=history.quarters('charger',from,to),practice=subtract?history.quarters('practice',from,to):null;
+    if([...charger.values()].some(c=>c.value>STANDBY.chargingW))continue;
+    const values=[];
+    for(const [t,h] of house){
+      if((hasCharger&&!charger.has(t))||(practice&&!practice.has(t)))continue;
+      const watts=h.value-(practice?practice.get(t).value:0);
+      if(watts>=0)values.push(watts);
+    }
+    if(values.length>=STANDBY.minQuarters)out.push({back,date:dateKey(from),watts:values.sort((a,b)=>a-b)[1]});
+  }
+  return out;
 }
-module.exports={median,quantile,profile,practiceInHouse,anomalies,solarSurplus,dailyEnergy,practiceReport,analyzePatterns};
+function standbyJudge(nights){
+  const watts=rows=>rows.map(n=>n.watts);
+  const recent=nights.filter(n=>n.back<STANDBY.recentDays),reference=nights.filter(n=>n.back>=STANDBY.recentDays&&n.back<STANDBY.recentDays+STANDBY.referenceDays);
+  const currentW=recent.length>=STANDBY.recentMin?median(watts(recent)):null,referenceW=reference.length>=STANDBY.referenceMin?median(watts(reference)):null;
+  const base={currentW,referenceW,recentNights:recent.length,referenceNights:reference.length};
+  if(referenceW===null)return {status:'learning',...base};
+  if(currentW===null)return {status:'insufficient',...base};
+  const usualHigh=quantile(watts(reference),0.75),higher=recent.filter(n=>n.watts>usualHigh).length;
+  return {status:currentW-referenceW>=STANDBY.riseW&&higher>=recent.length-1?'rising':'normal',...base};
+}
+function standbyReport(history,now){
+  const included=history.hourly('practice',now-28*DAY,now).length?practiceInHouse(history,now):false;
+  let nights=nightLows(history,now,included!==false),result=standbyJudge(nights),practice=included===true?'excluded':included===false?'not_subtracted':'unknown';
+  // Onbekend of de huissensor de praktijk meetelt: alleen melden als de stijging met én zonder praktijk zichtbaar is.
+  if(included===null){
+    const other=standbyJudge(nightLows(history,now,false));
+    if(result.status==='rising'&&other.status!=='rising')result={...result,status:'normal'};
+  }
+  const weeks=[];
+  for(let w=STANDBY.weeks-1;w>=0;w--){
+    const rows=nights.filter(n=>n.back>=w*7&&n.back<(w+1)*7);
+    if(rows.length)weeks.push({from:rows[0].date,to:rows.at(-1).date,nights:rows.length,watts:median(rows.map(n=>n.watts))});
+  }
+  return {...result,practice,weeks};
+}
+function analyzePatterns(history,powerW,now){
+  return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),standby:standbyReport(history,now),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};
+}
+module.exports={median,quantile,profile,practiceInHouse,anomalies,solarSurplus,dailyEnergy,practiceReport,standbyReport,analyzePatterns};

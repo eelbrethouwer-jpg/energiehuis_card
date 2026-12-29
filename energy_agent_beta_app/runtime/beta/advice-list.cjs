@@ -21,7 +21,7 @@ function yearItems(cmp){
   }
   return out;
 }
-const patternItems=decisions=>(decisions||[]).filter(d=>['practice','solar'].includes(d.kind)&&!d.supersededBy).map(d=>({id:d.id,channel:d.kind,tone:d.kind==='solar'?'info':'watch',title:d.title,text:d.reason,action:d.action,basis:null,validUntil:d.expiresAt}));
+const patternItems=decisions=>(decisions||[]).filter(d=>['practice','solar','standby'].includes(d.kind)&&!d.supersededBy).map(d=>({id:d.id,channel:d.kind,tone:d.kind==='solar'?'info':'watch',title:d.title,text:d.reason,action:d.action,basis:null,validUntil:d.expiresAt}));
 // Ongewoon verbruik gaat over dit moment: alleen de laatste meting telt, niet de melding van eerder vandaag.
 const nowItems=latest=>{
   const at=Date.parse(latest?.at||'');if(!Number.isFinite(at))return [];
