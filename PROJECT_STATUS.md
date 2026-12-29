@@ -1,13 +1,21 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.13 · releasevoorstel · prijsverwachting met wind en zon
+## Energy Agent Beta 0.5.0-beta.14 · releasevoorstel · praktijkadvies bij buitentemperatuur
+
+- **Basis:** `main` `dfc50ef` (#165 gemerged); branch `claude/cockpit-issue-129`. Akkoord van de eigenaar op 2026-12-29 om samen te voegen en te publiceren.
+- **Gebouwd:** praktijkverbruik tegenover normaal bij die buitentemperatuur, blok Adviezen op Overzicht en de optionele adviezensensor (`publish_advice_snapshot`, integratie 0.3.0). De gewone app blijft 0.4.0 en de HACS-kaart wordt niet uitgebracht.
+- **Automatisch getest:** aantallen en commit staan in de release-PR.
+- **Praktisch getest:** niet met echte metingen en niet op een echte Home Assistant.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+
+## Energy Agent Beta 0.5.0-beta.13 · gepubliceerd 2026-12-29 · prijsverwachting met wind en zon
 
 - **Basis:** `main` `d645fc4` (#162 gemerged); branch `claude/cockpit-issue-129`. Akkoord van de eigenaar op 2026-12-28 om te publiceren als de test met de echte weerbron goed is.
 - **Gebouwd:** openbare wind- en zonverwachting (Open-Meteo, optie `weather_forecast`), dagelijkse toets van drie methoden, geleerd prijsniveau, bandbreedte uit gemeten fouten en volledige beoordeling van adviezen. Alleen de Beta; de gewone app blijft 0.4.0 en de HACS-kaart wordt niet uitgebracht.
 - **Automatisch getest:** aantallen en commit staan in de release-PR.
 - **Test met echt weer (29-12-2026):** antwoord volledig. Fout twee dagen vooruit 5,8 ct tegen 6,9 ct oud (12 nov – 29 dec, openbare marktprijzen). De winst komt vooral van de correctie op recente prijzen; het voordeel van wind en zon is nog onzeker.
 - **Praktisch getest:** niet op een echte Home Assistant.
-- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `d2f2b79`.
 
 ## Infrastructure Agent 0.1.0-beta.1 · concept · niet gemerged
 
