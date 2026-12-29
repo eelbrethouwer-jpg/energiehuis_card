@@ -1,12 +1,20 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.15 · releasevoorstel · gas en huisverbruik bij buitentemperatuur
+## Energy Agent Beta 0.5.0-beta.16 · releasevoorstel · praktijk niet meer als huisverbruik gemeld
+
+- **Basis:** `main` `470d1b0` (#169 gemerged); branch `claude/cockpit-issue-129`. Akkoord van de eigenaar op 2026-12-29 om samen te voegen en te publiceren.
+- **Gebouwd:** praktijkruimte van het huisverbruik afgetrokken in meldingen en weervergelijking. De rekenkern is gedeeld met de gewone app; die blijft 0.4.0 en krijgt de correctie pas bij een eigen release.
+- **Automatisch getest:** aantallen en commit staan in de release-PR.
+- **Praktisch getest:** aanleiding was een onterechte melding in Home Assistant; de correctie zelf is daar nog niet gecontroleerd.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+
+## Energy Agent Beta 0.5.0-beta.15 · gepubliceerd 2026-12-29 · gas en huisverbruik bij buitentemperatuur
 
 - **Basis:** `main` `e5247a8` (#167 gemerged); branch `claude/cockpit-issue-129`. Akkoord van de eigenaar op 2026-12-29 om samen te voegen en te publiceren.
 - **Gebouwd:** dezelfde vergelijking als voor de praktijkruimte, nu ook voor gas en huisverbruik zonder auto. De gewone app blijft 0.4.0, de integratie 0.3.0 en de HACS-kaart wordt niet uitgebracht.
 - **Automatisch getest:** aantallen en commit staan in de release-PR.
 - **Praktisch getest:** niet met echte metingen en niet op een echte Home Assistant.
-- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `a54e9c1`.
 
 ## Energy Agent Beta 0.5.0-beta.14 · gepubliceerd 2026-12-29 · praktijkadvies bij buitentemperatuur
 
