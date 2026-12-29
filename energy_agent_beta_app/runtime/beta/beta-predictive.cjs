@@ -6,8 +6,8 @@ const {readJson,writeJsonAtomic}=require('../core/store.cjs');
 const {buildSnapshot}=require('../predictive/snapshot.cjs');
 const E=require('../predictive/forecast-evaluation.cjs');
 const {evaluateMethods}=require('../predictive/price-learning.cjs');
-const {bestPracticeWeather}=require('../predictive/practice-weather.cjs');
-const {adviceList,practiceStatus}=require('./advice-list.cjs');
+const {bestUsageWeather}=require('../predictive/usage-weather.cjs');
+const {adviceList,weatherStatus,weatherOverview}=require('./advice-list.cjs');
 const {seasonalBudget}=require('../predictive/seasonal-budget.cjs');
 const {nextLocalTime,dateKey}=require('../energy/time.cjs');
 const {discover,effectiveMapping}=require('./entity-discovery.cjs');
@@ -33,7 +33,7 @@ class BetaPredictive{
     if(!Array.isArray(this.state.decisions))this.state.decisions=[];if(!Array.isArray(this.state.outcomes))this.state.outcomes=[];
     // Tot en met beta.12 gold een advies al als beoordeeld na het eerste verwachte uur. Die uitkomsten vervallen; de vastgelegde adviezen worden opnieuw en volledig beoordeeld.
     if(!fresh&&stored.evaluationRule!==2){this.state.outcomes=[];for(const d of this.state.decisions)d.evaluated=false;this.state.evaluationRule=2;}
-    this.last=null;this.practiceWeather=null;this.practiceAt=null;this.weather=null;this.weatherError=null;
+    this.last=null;this.usageWeather={};this.usageAt=null;this.weather=null;this.weatherError=null;
   }
   setWeather(weather){this.weather=weather;this.weatherError=null;this.state.priceLearning=null;}      // nieuwe verwachting: opnieuw toetsen
   // Voertuigrollen: automatische herkenning (entity-discovery.cjs) aangevuld/overschreven door vehicle_entities_json. Een handmatige koppeling gaat altijd voor.
@@ -110,15 +110,16 @@ class BetaPredictive{
     try{const u=this.state.usageStats?.usage||this.config.historicalUsage||null;return usageProfile(u,this.config.budget?.historyPrices||{})?.shares||null;}catch{return null;}
   }
   // Vergelijking met vorig jaar (alleen lezen). Een fout laat de vorige uitkomst staan en wordt getoond; er wordt niets verzonnen.
-  // Praktijkverbruik tegenover normaal bij deze buitentemperatuur. Zonder nieuwe gegevens blijft het vorige oordeel staan tot het verloopt.
-  judgePractice({channels,temperature}){
-    const now=this.clock(),practice=channels?.practiceImportKwh;if(!practice)return;
+  // Gas, praktijk en huis tegenover normaal bij deze buitentemperatuur. Zonder enige nieuwe meting blijft het vorige oordeel staan tot het verloopt.
+  judgeWeather({channels,temperature,house}){
+    const now=this.clock(),usage={gas:channels?.gasM3,practice:channels?.practiceImportKwh,house};if(!Object.values(usage).some(m=>m?.size))return;
     const national=this.weather?.temperature?new Map(Object.entries(this.weather.temperature).map(([t,v])=>[Number(t),v])):null;
-    this.practiceWeather=bestPracticeWeather({practice,own:temperature,national,now});this.practiceAt=now;
+    for(const [channel,u] of Object.entries(usage))this.usageWeather[channel]=bestUsageWeather({channel,usage:u,own:temperature,national,now});
+    this.usageAt=now;
   }
-  advice(decisions,now=this.clock()){return {advice:adviceList({practice:this.practiceWeather,practiceAt:this.practiceAt,yearComparison:this.yearCmp,decisions,now}),practiceWeather:practiceStatus(this.practiceWeather)};}
+  advice(decisions,now=this.clock()){return {advice:adviceList({weather:this.usageWeather,weatherAt:this.usageAt,yearComparison:this.yearCmp,decisions,now}),practiceWeather:weatherStatus(this.usageWeather.practice),usageWeather:weatherOverview(this.usageWeather)};}
   async refreshYearComparison(socket){
-    try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{}),onData:d=>this.judgePractice(d)});this.yearCmp=r;}
+    try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{}),houseId:this.config.entities?.house||null,onData:d=>this.judgeWeather(d)});this.yearCmp=r;}
     catch(error){this.yearCmp={...(this.yearCmp||{comparison:null,advice:[],inventory:[]}),errors:[String(error.message||error)],at:new Date(this.clock()).toISOString()};}
     return this.yearCmp;
   }
