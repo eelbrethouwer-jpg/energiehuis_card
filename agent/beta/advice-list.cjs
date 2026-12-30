@@ -2,11 +2,13 @@
 // Eén korte lijst met geldige adviezen uit de bestaande bronnen (verbruik en weer, vorig jaar, patronen). Zuivere functies.
 // Alleen vooraf gekozen velden; geen token, geen uurreeksen, geen bediening. Budget- en laadmeldingen staan elders en komen hier niet in.
 const {CHANNELS,weatherAdvice}=require('../predictive/usage-weather.cjs');
+const {outdoorText,NOT_CORRECTED,gasVerdict}=require('./year-comparison.cjs');
 const {anomalyText}=require('../intelligence.cjs');
 const MAX=8,HOUR=3600e3,TONE={watch:0,good:1,info:2};
 const YEAR_NAMES={gasM3:'Gas',gridImportKwh:'Stroom van het net',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte'},PERIODS=['week','month','year'];
 const cut=(v,n)=>v===null||v===undefined?null:String(v).slice(0,n);
 const n0=v=>String(Math.round(Math.abs(v))),n1=v=>Math.abs(v).toFixed(1).replace('.',',');
+// Alleen gas krijgt een oordeel, en alleen na correctie voor de buitentemperatuur; de rest is een neutrale mededeling, want minder verbruik kan ook zachter weer of minder autoladen zijn.
 // Per kanaal hooguit één periode; yearAdvice() heeft al bepaald of het verschil groot genoeg is.
 function yearItems(cmp){
   const out=[],at=Date.parse(cmp?.at||'');if(!Number.isFinite(at))return out;
@@ -14,9 +16,10 @@ function yearItems(cmp){
     const period=PERIODS.find(k=>(cmp.advice||[]).some(a=>a.channel===channel&&a.period===k)),ch=cmp.comparison?.channels?.[channel],p=ch?.periods?.find(x=>x.period===period);
     if(!period||!p||!Number.isFinite(p.diffPct))continue;
     const less=p.diffValue<0,adj=p.weather?.status==='ok'?p.weather.adjustedDiffPct:null;
-    const weather=channel!=='gasM3'?'':adj!==null?` Gecorrigeerd voor de kou: ${n0(adj)}% ${adj<0?'minder':'meer'}.`:' Niet gecorrigeerd voor de kou.';
-    const judged=channel==='gasM3'&&adj!==null?adj<0:less;
-    out.push({id:`year-${channel}-${period}`,channel,tone:channel==='gridExportKwh'?'info':judged?'good':'watch',title:`${name} ${p.label}: ${n0(p.diffPct)}% ${less?'minder':'meer'} dan vorig jaar`,text:`${n1(p.diffValue)} ${ch.unit} ${less?'minder':'meer'} over dezelfde uren.${weather}`,action:null,
+    const verdict=channel==='gasM3'?gasVerdict(p):null,tone=verdict==='lower'?'good':verdict==='higher'?'watch':'info',not=NOT_CORRECTED[channel];
+    const title=adj!==null?`${name} ${p.label}: ${n0(adj)==='0'?'evenveel als':`${n0(adj)}% ${adj<0?'minder':'meer'} dan`} vorig jaar bij gelijk weer`:`${name} ${p.label}: ${n0(p.diffPct)}% ${less?'minder':'meer'} dan vorig jaar`;
+    const text=adj!==null?`Schatting na correctie voor de buitentemperatuur. Gemeten: ${n0(p.diffPct)}% ${less?'minder':'meer'} (${n1(p.diffValue)} ${ch.unit}).`:`${n1(p.diffValue)} ${ch.unit} ${less?'minder':'meer'} over dezelfde uren.${not?` ${not[0].toUpperCase()+not.slice(1)}.`:''}`;
+    out.push({id:`year-${channel}-${period}`,channel,tone,title,text:text+outdoorText(p),action:null,
       basis:`${p.comparedHours} van ${p.elapsedHours} uur vergeleken`,validUntil:new Date(at+3*HOUR).toISOString()});
   }
   return out;

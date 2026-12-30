@@ -45,15 +45,21 @@ const PERIODS=Object.freeze([{key:'today',label:'vandaag',unit:'day',mode:'weekd
 // Zo staat er nooit een andere uurselectie in de teller (gas) dan in de noemer (graaddagen). Onder 80% gezamenlijke dekking van de gekoppelde uren: geen correctie.
 function jointWeather(map,temp,pairs){
   if(!(temp instanceof Map)||!pairs.length)return null;
-  let n=0,gc=0,gp=0,hc=0,hp=0;
+  let n=0,gc=0,gp=0,hc=0,hp=0,sc=0,sp=0;
   for(const {t,p} of pairs){
     const tc=temp.get(t),tp=temp.get(p),gcur=map.get(t),gprv=map.get(p);
     if(![tc,tp,gcur,gprv].every(v=>typeof v==='number'&&Number.isFinite(v)))continue;
-    n++;gc+=gcur;gp+=gprv;hc+=Math.max(0,18-tc)/24;hp+=Math.max(0,18-tp)/24;
+    n++;gc+=gcur;gp+=gprv;hc+=Math.max(0,18-tc)/24;hp+=Math.max(0,18-tp)/24;sc+=tc;sp+=tp;
   }
-  return {hours:n,coverage:n/pairs.length,gasCurrent:gc,gasPrevious:gp,degreeDaysCurrent:hc,degreeDaysPrevious:hp,of:pairs.length};
+  return {hours:n,coverage:n/pairs.length,gasCurrent:gc,gasPrevious:gp,degreeDaysCurrent:hc,degreeDaysPrevious:hp,of:pairs.length,tempCurrent:n?sc/n:null,tempPrevious:n?sp/n:null};
 }
-function comparePeriod(map,per,now,temp){
+// Beide jaren altijd uit dezelfde bron, anders telt een verschil tussen twee meters als weer. De eigen buitensensor gaat voor; dekt die niet beide jaren, dan de landelijke temperatuur.
+function bestWeather(map,own,national,pairs){
+  const a=jointWeather(map,own,pairs);if(a&&a.coverage>=MIN_COVERAGE)return {...a,source:'eigen buitensensor'};
+  const b=jointWeather(map,national,pairs);if(b&&b.coverage>=MIN_COVERAGE)return {...b,source:'landelijke temperatuur (Open-Meteo)'};
+  return a||b;
+}
+function comparePeriod(map,per,now){
   const end=Math.floor(now/HOUR)*HOUR,start=localStart(now,per.unit),total=Math.max(0,Math.round((end-start)/HOUR));
   const pairs=[],usedPrev=new Set();let cur=0,prv=0,skippedAmbiguous=0;
   for(let t=start;t<end;t+=HOUR){
@@ -68,24 +74,26 @@ function comparePeriod(map,per,now,temp){
   return {...base,status:'ok',currentValue:r3(cur),previousValue:r3(prv),diffValue:r3(cur-prv),scope:pairs.length<total?`gedeeltelijk: ${pairs.length} van ${total} uur vergeleken`:`volledig: ${pairs.length} van ${total} uur vergeleken`,_pairs:pairs};
 }
 // channels: {kanaal:Map(uur→verbruik)}; temperature: {current?:Map} (uurgemiddelden buiten, ook vorig jaar als beschikbaar: één kaart voor alle uren).
-function compareYears({now,channels={},temperature=null}){
+// national: landelijke temperatuur (zelfde vorm), alleen gebruikt als de eigen sensor niet beide jaren dekt.
+function compareYears({now,channels={},temperature=null,national=null}){
   const out={schema:'year-comparison/1',asOf:new Date(now).toISOString(),channels:{},water:{status:'not_imported',reason:'water is bewust niet geïmporteerd; eerst eigenaar-GO nodig'},notes:[
     'Alleen uren die in BEIDE periodes bekend zijn worden vergeleken; ontbrekende metingen blijven onbekend.','Praktijkruimte is een apart kanaal en zit niet in het stroomverbruik van het huis.','Vandaag en week zijn op weekdag uitgelijnd (364 dagen terug); maand en jaar op kalenderdatum.']};
   for(const [name,unit] of Object.entries(CHANNELS)){
     const map=channels[name];
     if(!map||!map.size){out.channels[name]={unit,available:false,reason:'geen verbruiksgegevens beschikbaar',periods:[]};continue;}
     const periods=PERIODS.map(per=>{
-      const r=comparePeriod(map,per,now,temperature);
+      const r=comparePeriod(map,per,now);
       if(r.status==='ok'){
         const pct=Math.abs(r.previousValue)>=MIN_BASE[unit]?r1((r.diffValue/r.previousValue)*100):null;
         r.diffPct=pct;if(pct===null)r.pctNote='vorig jaar te klein voor een zinvol percentage';
+        const j=name==='gridExportKwh'?null:bestWeather(map,temperature,national,r._pairs);
+        if(j&&j.coverage>=MIN_COVERAGE)r.outdoor={current:r1(j.tempCurrent),previous:r1(j.tempPrevious),source:j.source};
         if(name==='gasM3'){
-          const j=jointWeather(channels[name],temperature,r._pairs);
           const why=!j||j.coverage<MIN_COVERAGE?`buitentemperatuur en gas zijn slechts in ${j?Math.round(j.coverage*100):0}% van de vergeleken uren aan beide kanten bekend (minimaal ${MIN_COVERAGE*100}%); vooral vorig jaar ontbreekt de temperatuur`
             :!(j.degreeDaysCurrent>=MIN_DEGREE_DAYS&&j.degreeDaysPrevious>=MIN_DEGREE_DAYS)?`te weinig graaddagen (minimaal ${String(MIN_DEGREE_DAYS).replace('.',',')} per periode nodig; nul of bijna nul geeft geen zinvolle correctie)`
             :!(j.gasCurrent>0&&j.gasPrevious>0)?'gasverbruik is nul in een van beide periodes':null;
           let adj=null;if(!why)adj=r1(((j.gasCurrent/j.degreeDaysCurrent)/(j.gasPrevious/j.degreeDaysPrevious)-1)*100);
-          if(!why&&Number.isFinite(adj))r.weather={status:'ok',adjustedDiffPct:adj,hoursUsed:j.hours,hoursOf:j.of,degreeDaysCurrent:r3(j.degreeDaysCurrent),degreeDaysPrevious:r3(j.degreeDaysPrevious),basis:`over dezelfde ${j.hours} van ${j.of} vergeleken uren (gas en temperatuur aan beide kanten bekend)`};
+          if(!why&&Number.isFinite(adj))r.weather={status:'ok',source:j.source,adjustedDiffPct:adj,hoursUsed:j.hours,hoursOf:j.of,degreeDaysCurrent:r3(j.degreeDaysCurrent),degreeDaysPrevious:r3(j.degreeDaysPrevious),basis:`over dezelfde ${j.hours} van ${j.of} vergeleken uren (gas en temperatuur aan beide kanten bekend)`};
           else r.weather={status:'insufficient',reason:why||'ongeldige uitkomst van de graaddagcorrectie'};
         }
       }
@@ -95,6 +103,12 @@ function compareYears({now,channels={},temperature=null}){
   }
   return out;
 }
+const c1=v=>v.toFixed(1).replace('.',',').replace('-','−');
+const outdoorText=p=>p?.outdoor?` Buiten was het gemiddeld ${c1(p.outdoor.current)} °C, vorig jaar ${c1(p.outdoor.previous)} °C.`:'';
+// Wat er in het verschil kan zitten zonder dat er is bespaard. Voor stroom is er geen correctie.
+const NOT_CORRECTED=Object.freeze({gridImportKwh:'niet gecorrigeerd voor weer en autoladen',practiceImportKwh:'niet gecorrigeerd voor het weer',gasM3:'niet gecorrigeerd voor de buitentemperatuur'});
+// Oordeel over gas: alleen na correctie en alleen bij een duidelijk verschil. Warm water verandert niet met het weer, dus de correctie is een schatting.
+function gasVerdict(p){const a=p?.weather?.status==='ok'?p.weather.adjustedDiffPct:null;return a===null||Math.abs(a)<ADVICE.minPct?null:a<0?'lower':'higher';}
 // Adviesregels: alleen bij voldoende gegevens, een aanzienlijk verschil in procenten én absoluut, en minstens 24 vergeleken uren. Nooit een automatische actie.
 function yearAdvice(cmp){
   const notes=[];
@@ -103,13 +117,13 @@ function yearAdvice(cmp){
     for(const p of ch.periods){
       if(p.status!=='ok'||p.diffPct===null||p.pairHours<ADVICE.minPairHours)continue;
       if(Math.abs(p.diffPct)<ADVICE.minPct||Math.abs(p.diffValue)<ADVICE.minAbs[ch.unit])continue;
-      const what={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte',gasM3:'Gas'}[name],up=p.diffValue>0;
-      const w=p.weather&&p.weather.status==='ok'?` Gecorrigeerd voor de buitentemperatuur: ${p.weather.adjustedDiffPct>0?'+':''}${String(p.weather.adjustedDiffPct).replace('.',',')}%.`:(name==='gasM3'?' Niet gecorrigeerd voor de buitentemperatuur (vorig jaar onbekend), dus een koudere periode kan het verschil verklaren.':'');
-      notes.push({channel:name,period:p.period,severity:name==='gasM3'||name==='gridImportKwh'?(up?'watch':'info'):'info',
-        text:`${what} ${p.label}: ${up?'+':'−'}${String(Math.abs(p.diffValue)).replace('.',',')} ${ch.unit} (${p.diffPct>0?'+':'−'}${String(Math.abs(p.diffPct)).replace('.',',')}%) ten opzichte van dezelfde uren vorig jaar${p.partial?` (gedeeltelijke som: ${p.comparedHours} van ${p.elapsedHours} uur vergeleken)`:` (${p.comparedHours} van ${p.elapsedHours} uur vergeleken)`}.${w}`,
+      const what={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',practiceImportKwh:'Praktijkruimte',gasM3:'Gas'}[name],up=p.diffValue>0,not=NOT_CORRECTED[name];
+      const w=p.weather&&p.weather.status==='ok'?` Gecorrigeerd voor de buitentemperatuur: ${p.weather.adjustedDiffPct>0?'+':''}${String(p.weather.adjustedDiffPct).replace('.',',')}%.`:(name==='gasM3'?' Niet gecorrigeerd voor de buitentemperatuur (vorig jaar onbekend), dus zachter of kouder weer kan het verschil verklaren.':not?` ${not[0].toUpperCase()+not.slice(1)}.`:'');
+      notes.push({channel:name,period:p.period,severity:name==='gasM3'&&gasVerdict(p)==='higher'?'watch':'info',
+        text:`${what} ${p.label}: ${up?'+':'−'}${String(Math.abs(p.diffValue)).replace('.',',')} ${ch.unit} (${p.diffPct>0?'+':'−'}${String(Math.abs(p.diffPct)).replace('.',',')}%) ten opzichte van dezelfde uren vorig jaar${p.partial?` (gedeeltelijke som: ${p.comparedHours} van ${p.elapsedHours} uur vergeleken)`:` (${p.comparedHours} van ${p.elapsedHours} uur vergeleken)`}.${w}${outdoorText(p)}`,
         basis:`${p.comparedHours} van ${p.elapsedHours} uur in beide periodes bekend (${Math.round(p.coverage*100)}%)${p.partial?', gedeeltelijk':''}`,automaticAction:false});
     }
   }
   return notes;
 }
-module.exports={ambiguousHour,MIN_DEGREE_DAYS,hourlyChanges,merge,compareYears,yearAdvice,previousHour,localStart,jointWeather,CHANNELS,PERIODS,MIN_COVERAGE};
+module.exports={outdoorText,NOT_CORRECTED,gasVerdict,ambiguousHour,MIN_DEGREE_DAYS,hourlyChanges,merge,compareYears,yearAdvice,previousHour,localStart,jointWeather,CHANNELS,PERIODS,MIN_COVERAGE};

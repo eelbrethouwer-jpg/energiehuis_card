@@ -34,9 +34,10 @@ class BetaPredictive{
     if(!Array.isArray(this.state.decisions))this.state.decisions=[];if(!Array.isArray(this.state.outcomes))this.state.outcomes=[];
     // Tot en met beta.12 gold een advies al als beoordeeld na het eerste verwachte uur. Die uitkomsten vervallen; de vastgelegde adviezen worden opnieuw en volledig beoordeeld.
     if(!fresh&&stored.evaluationRule!==2){this.state.outcomes=[];for(const d of this.state.decisions)d.evaluated=false;this.state.evaluationRule=2;}
-    this.last=null;this.usageWeather={};this.usageAt=null;this.weather=null;this.weatherError=null;
+    this.last=null;this.usageWeather={};this.usageAt=null;this.weather=null;this.weatherError=null;this.climate=null;this.climateError=null;
   }
   setWeather(weather){this.weather=weather;this.weatherError=null;this.state.priceLearning=null;}      // nieuwe verwachting: opnieuw toetsen
+  setClimate(climate){this.climate=climate;this.climateError=null;}                                     // landelijke temperatuur van het afgelopen jaar
   // Voertuigrollen: automatische herkenning (entity-discovery.cjs) aangevuld/overschreven door vehicle_entities_json. Een handmatige koppeling gaat altijd voor.
   mapVehicle(states){this.discovery=discover(states);this.effective=effectiveMapping(this.discovery,this.config.vehicle||{},states);return this.effective;}
   vehicleInput(states){
@@ -123,7 +124,7 @@ class BetaPredictive{
   }
   advice(decisions,latest=null,now=this.clock()){return {advice:adviceList({weather:this.usageWeather,weatherAt:this.usageAt,yearComparison:this.yearCmp,decisions,latest,now}),practiceWeather:weatherStatus(this.usageWeather.practice),usageWeather:weatherOverview(this.usageWeather)};}
   async refreshYearComparison(socket){
-    try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{}),houseId:this.config.entities?.house||null,onData:d=>this.judgeWeather(d)});this.yearCmp=r;}
+    try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{}),houseId:this.config.entities?.house||null,national:this.climate,onData:d=>this.judgeWeather(d)});this.yearCmp=r;}
     catch(error){this.yearCmp={...(this.yearCmp||{comparison:null,advice:[],inventory:[]}),errors:[String(error.message||error)],at:new Date(this.clock()).toISOString()};}
     return this.yearCmp;
   }

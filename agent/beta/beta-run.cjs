@@ -5,7 +5,7 @@ const {validateConfig,JsonStore,acquireLock,HomeAssistantReader,EnergyAgent}=req
 const {BetaPredictive,VERSION}=require('./beta-predictive.cjs');
 const {createBetaServer}=require('./beta-server.cjs');
 const {StatsSocket,wsUrl}=require('./ha-ws-readonly.cjs');
-const {fetchWeather}=require('./weather-client.cjs');
+const {fetchWeather,fetchClimate}=require('./weather-client.cjs');
 const {writeYearSnapshot,YEAR_SNAPSHOT_PATH,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH,writePriceSnapshot,PRICE_SNAPSHOT_PATH}=require('./year-export.cjs');
 const OPEN_CHECKS=[
   'Voertuigmeetdefinities (SoC, capaciteit, beschikbare energie) zijn onbewezen: zonder bewijs gebruikt de Beta alleen de handmatig opgegeven laadenergie.',
@@ -40,6 +40,8 @@ try{
   const runWeather=async()=>{if(weatherBusy||config.weatherForecast===false)return;weatherBusy=true;
     try{beta.setWeather(await fetchWeather());}
     catch(error){beta.weatherError=String(error.message||error);console.error('Energy Agent Beta weer:',beta.weatherError);}
+    try{beta.setClimate(await fetchClimate());}        // los van de verwachting: een storing raakt alleen de vergelijking met vorig jaar
+    catch(error){beta.climateError=String(error.message||error);console.error('Energy Agent Beta buitentemperatuur:',beta.climateError);}
     finally{weatherBusy=false;}};
   setTimeout(runWeather,Number(config.predictive?.firstWeatherMs)||5000);const weatherTimer=setInterval(runWeather,6*3600e3);
   // Vergelijking met vorig jaar: kort na de start en daarna elk uur (alleen lezen).
