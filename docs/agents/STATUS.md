@@ -1,5 +1,9 @@
 # Status agentprogramma — 13 december 2026
 
+## Energy Agent Beta · 30 december 2026 · vloerverwarming (0.5.0-beta.19)
+
+Temperatuur tegenover stroomverbruik voor badkamer en praktijk. Alleen lezen, geen bediening. Automatisch getest met verzonnen reeksen; praktisch niet getest. Vier template-helpers in Home Assistant ontbreken nog. Zie [VLOERVERWARMING.md](../predictive-intelligence/VLOERVERWARMING.md).
+
 ## Energy Agent · 19 december 2026 · release 1.47.0 voorbereid
 
 PR #121 gemerged op `75b8b1b15b19a360bff5f7382038b9cd910ea540`.

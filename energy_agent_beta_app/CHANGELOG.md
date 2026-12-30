@@ -1,4 +1,9 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.19
+- Nieuw op Overzicht: het geschatte stroomverbruik van de elektrische badkamervloer (vandaag, gisteren, gemiddeld per dag), met bandbreedte, aantal keer aan, minuten en kosten. Bij te weinig metingen staat er "leert nog", nooit 0.
+- Praktijk: verwarming apart van andere apparaten als dat aantoonbaar kan, anders "praktijk totaal".
+- Nieuwe adviezen: badkamerverbruik per dag, meer of minder dan normaal bij vergelijkbare instelling en buitentemperatuur, het effect van een andere instelling, en een melding als de praktijk verwarmingsvermogen gebruikt terwijl het er al warmer is dan ingesteld.
+- Hiervoor zijn vier template-helpers in Home Assistant nodig (zie DOCS). Zonder die helpers blijft het badkamerverbruik leeg; de rest werkt gewoon door. De Beta bedient niets.
 ## 0.5.0-beta.18
 - Vergelijking met vorig jaar houdt rekening met de kou. Gas wordt gecorrigeerd met de landelijke temperatuur van Open-Meteo als de eigen buitensensor vorig jaar niet kent; het gecorrigeerde cijfer staat in de titel. Alleen een verschil vanaf 15% na correctie heet nog goed of let op.
 - Stroomafname en praktijkruimte zijn een neutrale mededeling met de buitentemperatuur van beide jaren, niet gecorrigeerd voor weer (en autoladen). De sensor voor de jaarvergelijking toont dezelfde toelichting.

@@ -1,5 +1,5 @@
 'use strict';
-// Eén korte lijst met geldige adviezen uit de bestaande bronnen (verbruik en weer, vorig jaar, patronen). Zuivere functies.
+// Eén korte lijst met geldige adviezen uit de bestaande bronnen (verbruik en weer, vorig jaar, patronen, vloerverwarming). Zuivere functies.
 // Alleen vooraf gekozen velden; geen token, geen uurreeksen, geen bediening. Budget- en laadmeldingen staan elders en komen hier niet in.
 const {CHANNELS,weatherAdvice}=require('../predictive/usage-weather.cjs');
 const {outdoorText,NOT_CORRECTED,gasVerdict}=require('./year-comparison.cjs');
@@ -32,9 +32,9 @@ const nowItems=latest=>{
 };
 // Per kanaal hooguit één oordeel over het totale verbruik: de vergelijking met de buitentemperatuur gaat voor.
 const REPLACES={practice:/^(year-practiceImportKwh|practice-up)-/,gas:/^year-gasM3-/};
-function adviceList({weather={},weatherAt=null,yearComparison=null,decisions=[],latest=null,now}){
+function adviceList({weather={},weatherAt=null,yearComparison=null,decisions=[],latest=null,floor=[],now}){
   const own=weatherAt?Object.values(weather).flatMap(r=>weatherAdvice(r,weatherAt)):[];         // ongewoon verbruik van dit moment blijft er gewoon naast staan
-  const rest=[...nowItems(latest),...yearItems(yearComparison),...patternItems(decisions)].filter(a=>!own.some(o=>REPLACES[o.channel]?.test(a.id))),seen=new Set();
+  const rest=[...nowItems(latest),...yearItems(yearComparison),...patternItems(decisions),...floor].filter(a=>!own.some(o=>REPLACES[o.channel]?.test(a.id))),seen=new Set();
   return [...own,...rest].filter(a=>Date.parse(a.validUntil)>now&&!seen.has(a.id)&&seen.add(a.id)).sort((a,b)=>TONE[a.tone]-TONE[b.tone]).slice(0,MAX)
     .map(a=>({id:cut(a.id,80),channel:cut(a.channel,30),tone:a.tone,title:cut(a.title,120),text:cut(a.text,240),action:cut(a.action,160),basis:cut(a.basis,120),validUntil:a.validUntil}));
 }

@@ -1,5 +1,11 @@
 # Overdracht
 
+## Overdracht Energy Agent Beta · 30 december 2026 · vloerverwarming
+
+Branch `claude/ecstatic-cannon-opaviz`, basis `main` `1c0b202`, draft-PR met controles en HEAD-SHA.
+Open: akkoord voor de vier template-helpers, controle met echte metingen, app-update in Home Assistant, en de weergave in Home Assistant (voorstel in [VLOERVERWARMING.md](../predictive-intelligence/VLOERVERWARMING.md)).
+Eerstvolgende stap: helpers aanmaken; na enkele dagen de geleerde waarden vergelijken met een handmatige controle.
+
 ## Overdracht Energy Agent · 19 december 2026
 
 PR #121 gemerged op `75b8b1b15b19a360bff5f7382038b9cd910ea540`.

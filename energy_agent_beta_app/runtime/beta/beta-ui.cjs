@@ -141,7 +141,29 @@ function client(){
     if(!(d.advice||[]).length)tips.append(el('p','Niets opvallends op dit moment.','muted'));
     const uw=(d.usageWeather||[]).filter(u=>!(d.advice||[]).some(x=>x.id.startsWith(u.channel+'-weather-')));
     if(uw.length)tips.append(det('Verbruik en buitentemperatuur',...uw.map(u=>row(u.name,u.text))));
-    fill('t-overzicht',adv,tips,now,bud,kans);
+    // Vloerverwarming: badkamer is altijd een schatting; zonder genoeg metingen "leert nog", nooit 0.
+    const F=d.floorHeating,fl=el('section',null,'wide');fl.append(el('h2','Badkamervloer (schatting)'));
+    if(!F||!F.asOf)fl.append(el('p',F&&F.error?'Niet beschikbaar: '+F.error:'Wordt kort na de start berekend.','muted'));
+    else{
+      const n1=n=>ok(n)?new Intl.NumberFormat('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1}).format(n):'—',pct=n=>Math.round(n*100)+'%',learn=F.status!=='ok',n2=n=>new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n),band=x=>n1(x.low)===n1(x.high)?n2(x.low)+' – '+n2(x.high):n1(x.low)+' – '+n1(x.high);
+      const tile=(l,x,t)=>{const b=el('div',null,'tile'),gone=!x||!x.coverage;b.append(el('small',l),el('b',gone?'geen gegevens':ok(x.kwh)?'± '+n1(x.kwh)+' kWh':'leert nog'));
+        if(!gone&&ok(x.kwh))b.append(el('small',band(x)+' kWh · '+(ok(x.costEur)?euro(x.costEur):'prijs onbekend')),el('small',x.cycles+' keer aan · '+Math.round(x.minutes)+' min'));
+        if(!gone&&x.coverage<.9)b.append(el('small','onvolledig: '+pct(x.coverage)+' gemeten','warn'));if(t)b.append(el('small',t));return b;};
+      const tl2=el('div',null,'tiles'),A=F.average,av=el('div',null,'tile');
+      av.append(el('small','Gemiddeld per dag'),el('b',A?'± '+n1(A.kwh)+' kWh':learn?'leert nog':'nog geen hele dag'),...(A?[el('small',band(A)+' kWh · '+(ok(A.costEur)?euro(A.costEur):'prijs onbekend')),el('small',n1(A.cycles)+' keer aan · '+Math.round(A.minutes)+' min · '+A.days+' dag(en)')]:[]));
+      tl2.append(tile('Vandaag',F.today,'tot '+when(F.asOf)),tile('Gisteren',F.yesterday),av);fl.append(tl2);
+      if(learn)fl.append(el('p','Leert nog: '+F.cyclesSeen+' van '+F.cyclesNeeded+' schone verwarmingsbeurten gevonden.','muted'));
+      else fl.append(el('small','Geleerd: ongeveer '+Math.round(F.cycle.w)+' W, '+Math.round(F.cycle.minutes)+' minuten en '+new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2}).format(F.cycle.kwh)+' kWh per keer.'));
+      const C=F.comparison,E=F.effect;
+      fl.append(row('Gisteren tegenover normaal',C.status==='higher'?'meer':C.status==='lower'?'minder':C.status==='normal'?'normaal':C.status==='learning'?'leert nog ('+C.daysUsed+' van '+C.daysNeeded+' vergelijkbare dagen)':'niet te beoordelen'),
+        row('Effect van 1 °C lager',E.status==='ok'?'± '+n1(E.perDegreeKwh)+' kWh per dag minder':E.status==='learning'?'nog te weinig dagen met verschillende instellingen':'nog niet aantoonbaar'));
+      const day=x=>{const bits=[ok(x.kwh)?'± '+n1(x.kwh)+' kWh':x.coverage?'leert nog':'geen gegevens',x.cycles==null?null:x.cycles+'×',x.disturbed?x.disturbed+' verstoord':null,x.unknown?x.unknown+' niet te beoordelen':null,x.coverage<.9?pct(x.coverage)+' gemeten':null];return row(x.date,bits.filter(Boolean).join(' · '),x.coverage<.9?'warn':'');};
+      fl.append(det('Per dag',...F.days.map(day),el('small','Verstoord = tegelijk met andere apparaten; dan telt het gewone verbruik per keer.')));
+      const P=F.practice,ph=x=>row(x.date,ok(x.practice.kwh)?'totaal '+n1(x.practice.kwh)+' kWh'+(ok(x.practice.heatingKwh)?' · verwarming ± '+n1(x.practice.heatingKwh)+' kWh':'')+(x.practice.coverage<.9?' · '+pct(x.practice.coverage)+' gemeten':''):'geen gegevens',x.practice.coverage<.9?'warn':'');
+      fl.append(det('Praktijk per dag',...F.days.map(ph),el('small',P.separated?'Blokken van ongeveer '+Math.round(P.w)+' W gaan samen met een stijgende temperatuur en tellen als verwarming.':'Alleen praktijk totaal: '+P.reason+'.')));
+      [...F.problems,...(F.error?[F.error]:[])].forEach(x=>fl.append(el('small',x,'warn')));
+    }
+    fill('t-overzicht',adv,tips,now,fl,bud,kans);
     // ---- Slim laden
     const veh=el('section');veh.append(el('h2','Cupra Born en Alfen'),...vehicleBlock(d));
     const need=el('section');need.append(el('h2','Laadbehoefte'));const ne=sn.neededEnergy;

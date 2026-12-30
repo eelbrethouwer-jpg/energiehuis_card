@@ -49,14 +49,14 @@ try{
   // Optioneel: kleine momentopname voor een HA-sensor (alleen een bestand in de gedeelde map; geen token, geen ruwe metingen).
   const publishYear=()=>{if(config.publishYearSnapshot!==true)return;try{writeYearSnapshot(beta.yearCmp,YEAR_SNAPSHOT_PATH);}catch{console.error('Energy Agent Beta: jaarvergelijking kon niet naar het kaartbestand');}};
   const runYear=async()=>{if(comparing||config.predictive?.importHistory===false)return;comparing=true;let sock=null;
-    try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.refreshYearComparison(sock);publishYear();publishAdvice();}
+    try{sock=await new StatsSocket({url:wsUrl(config.homeAssistantUrl),token:process.env.HA_TOKEN}).connect();await beta.refreshYearComparison(sock);await beta.refreshFloor(sock);publishYear();publishAdvice();}
     catch(error){console.error('Energy Agent Beta vergelijking:',String(error.message||error));}
     finally{try{sock?.close();}catch{}comparing=false;}};
   setTimeout(runYear,(Number(config.predictive?.firstImportMs)||45000)+20000);const yearTimer=setInterval(runYear,3600e3);
   setTimeout(runImport,Number(config.predictive?.firstImportMs)||45000);const importTimer=setInterval(runImport,24*3600e3);
   agent.start();
   const interval=Math.max(1,Math.min(60,Number(config.predictive?.intervalMinutes)||5))*60000,timer=setInterval(tick,interval);setTimeout(tick,Number(config.predictive?.firstTickMs)||15000);
-  const server=createBetaServer({store,getBeta:()=>({...cached,...advice()}),port:config.statusPort,host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,agent});
+  const server=createBetaServer({store,getBeta:()=>({...cached,...advice(),floorHeating:beta.floorView()}),port:config.statusPort,host:config.statusHost||'127.0.0.1',allowedPeer:config.statusAllowedPeer||null,agent});
   server.on('error',e=>{console.error('Energy Agent Beta status server:',e.message);agent.stop();releaseLock();process.exitCode=1;});
   for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{clearInterval(timer);clearInterval(importTimer);clearInterval(yearTimer);clearInterval(weatherTimer);agent.stop();server.close();releaseLock();process.exit(0);});
   process.stdout.write(`Energy Agent Beta ${VERSION} gestart (alleen lezen).\n`);
