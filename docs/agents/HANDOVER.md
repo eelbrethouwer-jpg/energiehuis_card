@@ -1,5 +1,8 @@
 # Overdracht
 
+## Concept 19 december · prognosevergelijking
+Gerichte tests 4/4 per tijdzone met synthetische data. Zie evidence/2026-12-19-forecast-accuracy.md. Review en volledige regressie open.
+
 ## Overdracht Energy Agent · 19 december 2026
 
 PR #121 gemerged op `75b8b1b15b19a360bff5f7382038b9cd910ea540`.

@@ -1,4 +1,8 @@
-# Status agentprogramma — 13 december 2026
+# Status agentprogramma
+
+## Concept 19 december · prognosevergelijking
+Afwijkingsscores voorbereid op basis van opgeslagen prognoses en volledige maandstanden. REVIEW_READY voor gerichte review, volledige regressie open.
+
 
 ## Energy Agent · 19 december 2026 · release 1.47.0 voorbereid
 
