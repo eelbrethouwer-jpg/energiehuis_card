@@ -1,6 +1,7 @@
 'use strict';
 // Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking van de adviezen en van de prijsverwachting, elk voor een HA-sensor.
 // Alleen vooraf gekozen velden verlaten de app; geen token, geen ruwe metingen, geen uurreeksen.
+const {NOT_CORRECTED,outdoorText}=require('./year-comparison.cjs');
 const fs=require('node:fs'),path=require('node:path');
 const NAMES={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',gasM3:'Gas',practiceImportKwh:'Praktijkruimte'};
 const ORDER=['gasM3','gridImportKwh','gridExportKwh'];      // praktijkruimte alleen als er genoeg data is, maar niet in de korte regel
@@ -17,16 +18,18 @@ function yearSnapshot(cmp,now=Date.now()){
       if(p.status!=='ok'||num(p.diffPct)===null)continue;
       const w=p.weather&&p.weather.status==='ok'?num(p.weather.adjustedDiffPct):null;
       items.push({channel:name,name:NAMES[name],period:p.period,label:String(p.label||'').slice(0,40),unit:ch.unit,diffPct:p.diffPct,diffValue:num(p.diffValue),
-        comparedHours:num(p.comparedHours),elapsedHours:num(p.elapsedHours),partial:p.partial===true,weatherAdjustedPct:w});
+        comparedHours:num(p.comparedHours),elapsedHours:num(p.elapsedHours),partial:p.partial===true,weatherAdjustedPct:w,outdoorC:num(p.outdoor?.current),outdoorPreviousC:num(p.outdoor?.previous)});
     }
   }
-  const parts=[];
+  const parts=[];let outdoor='';
   for(const name of ORDER){
     const it=PICK.map(k=>items.find(i=>i.channel===name&&i.period===k)).find(Boolean);
     if(!it)continue;
-    parts.push(`${it.name} ${it.label}: ${pct(it.diffPct)}${it.weatherAdjustedPct!==null?` (${pct(it.weatherAdjustedPct)} na correctie voor de buitentemperatuur)`:''}${it.partial?` (${it.comparedHours} van ${it.elapsedHours} uur vergeleken)`:''}`);
+    const notes=[it.weatherAdjustedPct!==null?`${pct(it.weatherAdjustedPct)} na correctie voor de buitentemperatuur`:NOT_CORRECTED[name],it.partial?`${it.comparedHours} van ${it.elapsedHours} uur vergeleken`:null].filter(Boolean);
+    parts.push(`${it.name} ${it.label}: ${pct(it.diffPct)}${notes.length?` (${notes.join('; ')})`:''}`);
+    if(!outdoor&&it.outdoorC!==null&&it.outdoorPreviousC!==null)outdoor=outdoorText({outdoor:{current:it.outdoorC,previous:it.outdoorPreviousC}});
   }
-  const line=parts.length?`${parts.join(' · ')} ten opzichte van dezelfde uren vorig jaar.`:'';
+  const line=parts.length?`${parts.join(' · ')} ten opzichte van dezelfde uren vorig jaar.${outdoor}`:'';
   return {schema:1,asOf,status:parts.length?'ok':'insufficient',line,items:items.slice(0,24)};
 }
 function writeFile(out,dest){

@@ -46,4 +46,25 @@ function parseWeather(body,fetchedAt){
   });
   return {fetchedAt,hours,temperature};
 }
-module.exports={HOST,POINTS,VARS,weatherUrl,parseWeather,powerShare};
+// Gemeten/berekende buitentemperatuur van de afgelopen 400 dagen (zelfde punten op land), alleen voor de vergelijking met vorig jaar. Ook hier alleen vaste, openbare punten.
+const CLIMATE_HOST='archive-api.open-meteo.com',CLIMATE_DAYS=400,LAND=POINTS.filter(p=>p.sun);
+function climateUrl(now){
+  const day=t=>new Date(t).toISOString().slice(0,10);
+  const q=new URLSearchParams({latitude:LAND.map(p=>p.lat).join(','),longitude:LAND.map(p=>p.lon).join(','),start_date:day(now-CLIMATE_DAYS*24*HOUR),end_date:day(now),hourly:'temperature_2m',timeformat:'unixtime',timezone:'UTC'});
+  return `https://${CLIMATE_HOST}/v1/archive?${q}`;
+}
+// Resultaat: Map(uurstart → °C). Een uur telt alleen als alle punten een geldige waarde hebben en het voorbij is.
+function parseClimate(body,now){
+  if(!Array.isArray(body)||body.length!==LAND.length)throw Error('onverwacht temperatuurantwoord: aantal punten klopt niet');
+  const times=body[0]?.hourly?.time;
+  if(!Array.isArray(times)||body.some(s=>!Array.isArray(s?.hourly?.time)||!Array.isArray(s.hourly.temperature_2m)||s.hourly.time.length!==times.length||s.hourly.temperature_2m.length!==times.length))throw Error('onverwacht temperatuurantwoord: uurreeks ontbreekt');
+  const out=new Map();
+  times.forEach((sec,k)=>{
+    if(!fin(sec)||sec*1000>now)return;
+    const v=body.map(s=>s.hourly.time[k]===sec?s.hourly.temperature_2m[k]:null);
+    if(v.every(x=>fin(x)&&x>-40&&x<50))out.set(sec*1000,v.reduce((a,b)=>a+b,0)/v.length);
+  });
+  if(!out.size)throw Error('temperatuurantwoord bevat geen bruikbare uren');
+  return out;
+}
+module.exports={CLIMATE_HOST,climateUrl,parseClimate,HOST,POINTS,VARS,weatherUrl,parseWeather,powerShare};
