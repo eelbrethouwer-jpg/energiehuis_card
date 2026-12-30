@@ -47,10 +47,19 @@ Hetzelfde kan via Instellingen → Apparaten & diensten → Helpers → Template
 - Restvermogen = net (afname positief) + zon − laadpaal − praktijk. Ontbreekt één meting, dan is het restvermogen onbekend. Alleen een zonmeting die ontbreekt terwijl de zon onder is, telt als 0.
 - **Schone cyclus:** temperatuurstijging met een duidelijke vermogenspuls rond het laagste punt. **Verstoord:** wel een sprong, maar vermengd met andere apparaten; telt met de mediaan van schone cycli. **Niet te beoordelen:** de stroommeting ontbreekt; verhoogt alleen de bovengrens. Een stijging zonder sprong is geen cyclus.
 - Vermogen, minuten en kWh per cyclus worden uit de metingen geleerd (minstens vijf schone cycli). Er staat geen vaste waarde in de code.
+- **Bandbreedte** (ongeveer 90%): de onzekerheid van het basisniveau rond elke schone cyclus, de volle spreiding (p10 tot p90) voor elke verstoorde cyclus, en de gemeten spreiding per keer over alle cycli van die dag samen.
 - Dagtotalen worden vervangen, nooit opgeteld. Een herstart telt dus niets dubbel. Een bewaarde dag wordt niet vervangen door een dag met minder metingen.
 - Praktijk: verwarmingsblokken alleen apart bij aantoonbare samenhang met een stijgende temperatuur; anders "praktijk totaal".
 
 Grenzen: een ander apparaat met vergelijkbaar vermogen dat precies tegelijk met een temperatuurstijging aangaat, is niet te onderscheiden. Een dag met wisselende instelling telt niet mee in de vergelijking.
+
+### Controle met echte gegevens, ook zonder helpers
+
+`scripts/floor-heating-check.cjs` rekent met dezelfde module, maar haalt de temperaturen uit de geschiedenis die Home Assistant van de thermostaten bewaart. Alleen lezen, schrijft niets weg, toont alleen dagtotalen:
+
+```bash
+HA_URL=http://homeassistant.local:8123 HA_TOKEN="$HA_TOKEN" node scripts/floor-heating-check.cjs
+```
 
 ## 3. Adviezen
 

@@ -132,6 +132,19 @@ test('adviezen passen binnen de bestaande lijst: veldlengtes, schatting in de ti
   assert.equal(adviceList({floor:raw,now:NOW+4*H}).length,0,'verloopt als de berekening stopt');
 });
 
+test('bandbreedte: spreiding per keer en verstoorde cycli tellen mee; nooit smaller dan de gemeten spreiding', () => {
+  const kwh=[0.12,0.15,0.17,0.18,0.19,0.2,0.21,0.22,0.17,0.18],mk=bad=>({from:F.dayStart(NOW,1),complete:true,outdoorC:4,practice:{coverage:1,kwh:1,blocks:[],loose:[]},bathroom:{coverage:1,setC:18,tempC:18,cycles:kwh.map((k,i)=>i<bad?{t:i,kind:'disturbed',price:0.25}:{t:i,kind:'clean',w:800,kwh:k,low:k,high:k,minutes:14,price:0.25})}});
+  const learned=F.learnCycle(mk(0).bathroom.cycles),a=F.dayView('d',mk(0),learned,{ready:false}),b=F.dayView('d',mk(4),learned,{ready:false});
+  close(a.high-a.low,2*1.64*learned.sd*Math.sqrt(10),1e-9);assert.ok(a.high-a.low>0.25,'ook als elke meting op zich scherp is');assert.ok(b.high-b.low>a.high-a.low+4*(learned.high-learned.low)-1e-9);
+});
+
+test('controlescript: temperatuur uit de geschiedenis, alleen GET en toegestane leesopdrachten', () => {
+  const {fromHistory}=require('../scripts/floor-heating-check.cjs'),t0=NOW-H,row=(m,v)=>({last_updated:new Date(t0+m*MIN).toISOString(),state:'unknown',attributes:{current_temperature:v}});
+  const m=fromHistory([row(-60,18),row(7.5,19),row(20,null),row(30,20)],a=>a.attributes?.current_temperature,t0,NOW);
+  assert.equal(m.get(t0),18);close(m.get(t0+S),18.5,1e-9);assert.equal(m.get(t0+2*S),19);assert.equal(m.has(t0+4*S),false,'onbekend blijft ontbreken');assert.equal(m.get(t0+6*S),20);
+  const src=fs.readFileSync(path.join(__dirname,'../scripts/floor-heating-check.cjs'),'utf8');assert.doesNotMatch(src,/services|POST|writeFile|call_service/);
+});
+
 // ---- Lezer en Beta: alleen lezen, herstart en eigen bestand
 const ENT={net:'sensor.net',solar:'sensor.zon',charger:'sensor.paal',practice:'sensor.praktijk'},IDS={...ENT,...TEMPERATURE_IDS};
 function socket(series,{units={},drop=[]}={}){

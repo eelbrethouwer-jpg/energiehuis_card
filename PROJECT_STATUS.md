@@ -4,7 +4,7 @@
 
 - **Basis:** `main` `1c0b202` (#174 gemerged); branch `claude/ecstatic-cannon-opaviz`. Opdracht van de eigenaar op 2026-12-30; akkoord om uit te brengen en te publiceren op dezelfde dag. Wijzigingen in Home Assistant vragen apart akkoord.
 - **Gebouwd:** schatting van het badkamerverbruik per dag, praktijkverwarming apart waar dat kan, vier soorten adviezen en een blok op Overzicht. De gewone app (0.4.0), de integratie (0.4.0) en de HACS-kaart zijn niet veranderd.
-- **Automatisch getest:** met verzonnen reeksen; aantallen en commit staan in de PR.
+- **Automatisch getest:** met verzonnen reeksen, inclusief het controlescript `scripts/floor-heating-check.cjs`; aantallen en commit staan in de PR.
 - **Praktisch getest:** nog niet. De vier template-helpers bestaan nog niet; zonder die helpers blijft het badkamerverbruik leeg.
 - **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
 

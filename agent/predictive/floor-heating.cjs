@@ -9,7 +9,7 @@ const STEP=300e3,HOUR=3600e3,DAY=24*HOUR,KWH=STEP/HOUR/1000;          // KWH: va
 const CFG=Object.freeze({
   minRiseC:0.25,aboveSetC:0.3,maxTempGap:3,                             // temperatuurstijging; niet beginnen ruim boven de instelling; hooguit 15 minuten gat
   searchBack:8,searchAhead:4,minBins:2,maxBins:7,around:3,               // zoekvenster rond het laagste punt en pulslengte, in stappen van 5 minuten
-  minW:300,maxW:2500,levelShare:0.25,levelW:80,spreadShare:0.3,learnedShare:0.3,jumpShare:0.6,minClean:5,
+  minW:300,maxW:2500,levelShare:0.25,levelW:80,spreadShare:0.3,learnedShare:0.3,jumpShare:0.6,minClean:5,bandZ:1.64,
   edgeW:500,pairShare:0.15,clusterShare:0.08,minBlocks:5,risenShare:0.6,shareGap:0.25,maxUnmatched:0.2,riseWithin:12,
   minCoverage:0.9,detailDays:45,keepDays:400,hotAboveC:2,hotMinutes:120,
   similarSetC:0.3,similarOutdoorC:2.5,minSimilar:7,minPct:25,minKwh:0.4,noise:1.5,effectDays:14,effectPerSetting:5,effectGain:0.1});
@@ -79,7 +79,7 @@ function learnCycle(cycles,config={}){
   const cfg={...CFG,...config},all=cycles.filter(c=>c.kind==='clean'),seen=all.length;if(seen<cfg.minClean)return {ready:false,seen,needed:cfg.minClean,w:null};
   const centre=median(all.map(c=>c.w)),ok=all.filter(c=>nearLearned(c.w,centre,cfg)),k=ok.map(c=>c.kwh);
   if(ok.length<cfg.minClean)return {ready:false,seen:ok.length,needed:cfg.minClean,w:null};
-  return {ready:true,seen:ok.length,needed:cfg.minClean,w:median(ok.map(c=>c.w)),kwh:median(k),low:quantile(k,0.1),high:quantile(k,0.9),minutes:median(ok.map(c=>c.minutes))};
+  return {ready:true,seen:ok.length,needed:cfg.minClean,w:median(ok.map(c=>c.w)),kwh:median(k),sd:Math.sqrt(sum(k.map(v=>(v-mean(k))**2))/(k.length-1)),low:quantile(k,0.1),high:quantile(k,0.9),minutes:median(ok.map(c=>c.minutes))};
 }
 // ---- Praktijk
 // Sprongen in het vermogen, ook als die midden in een stap vallen: vergelijk de stap ervoor met de stap erna en houd per sprong het grootste verschil.
@@ -161,14 +161,16 @@ function learnedFrom(stored,now,cfg){
   return {learned:learnCycle(recent.flatMap(d=>d.bathroom.cycles),cfg),practice:learnPractice(recent.flatMap(d=>d.practice.blocks),cfg)};
 }
 // Dag met verbruik, bandbreedte en kosten. Verstoorde cycli krijgen de mediaan van schone cycli; cycli zonder stroommeting verhogen alleen de bovengrens.
+// Bandbreedte (ongeveer 90%) = onzekerheid van het basisniveau per schone cyclus + volle spreiding (p10-p90) per verstoorde cyclus + de gemeten spreiding per keer over alle cycli samen.
 function dayView(date,d,learned,practice,config={}){
   if(d.total)return d.total;
   const cfg={...CFG,...config},b=d.bathroom,c=b.cycles,n=k=>c.filter(x=>x.kind===k).length,counted=c.filter(x=>x.kind!=='unknown'),pick=(x,k)=>x.kind==='clean'?x[k]:learned[k];
   const covered=b.coverage>=cfg.minCoverage,ready=learned.ready&&b.coverage>0,priced=counted.every(x=>fin(x.price));
   const own=practice.ready?d.practice.blocks.filter(x=>Math.abs(x.w-practice.w)<=2*cfg.clusterShare*practice.w):[],loose=practice.ready?d.practice.loose.filter(x=>Math.abs(x.w-practice.w)<=2*cfg.clusterShare*practice.w).length:0;
+  const swing=ready?cfg.bandZ*learned.sd*Math.sqrt(counted.length):0;
   const heat=practice.ready&&d.practice.coverage>=cfg.minCoverage&&loose<=cfg.maxUnmatched*2*Math.max(own.length,1)?sum(own.map(x=>x.w*x.minutes/60000)):null;
   return {date,complete:d.complete&&covered,coverage:b.coverage,outdoorC:d.outdoorC,setC:b.setC,tempC:b.tempC,cycles:b.coverage>0?counted.length:null,disturbed:n('disturbed'),unknown:n('unknown'),
-    kwh:ready?sum(counted.map(x=>pick(x,'kwh'))):null,low:ready?sum(counted.map(x=>pick(x,'low'))):null,high:ready?sum(counted.map(x=>pick(x,'high')))+n('unknown')*learned.high:null,
+    kwh:ready?sum(counted.map(x=>pick(x,'kwh'))):null,low:ready?Math.max(0,sum(counted.map(x=>pick(x,'low')))-swing):null,high:ready?sum(counted.map(x=>pick(x,'high')))+swing+n('unknown')*learned.high:null,
     minutes:ready?sum(counted.map(x=>pick(x,'minutes'))):null,costEur:ready&&priced?sum(counted.map(x=>pick(x,'kwh')*x.price)):null,
     practice:{kwh:d.practice.kwh,coverage:d.practice.coverage,heatingKwh:heat===null?null:Math.min(heat,d.practice.kwh)}};
 }
@@ -212,7 +214,7 @@ function floorView({stored,now,warm=null,asOf=null,problems=[],config={}}){
     comparison:fresh?compareSimilar(full,config):{status:'unavailable',reason:'gisteren is niet volledig gemeten'},effect:settingEffect(full.slice(-120),config),
     practice:{separated:practice.ready,w:practice.ready?practice.w:null,reason:practice.ready?null:practice.reason,warm:practice.ready?warm:null},days:all.slice(-14).reverse()};
 }
-const nl=(v,d=1)=>v.toFixed(d).replace('.',',').replace('-','−'),eur=v=>'€ '+nl(v,2);
+const nl=(v,d=1)=>v.toFixed(d).replace('.',',').replace('-','−'),eur=v=>'€ '+nl(v,2),band=(a,b)=>nl(a)===nl(b)?`${nl(a,2)} tot ${nl(b,2)}`:`${nl(a)} tot ${nl(b)}`;
 function floorAdvice(v,config={}){
   const cfg={...CFG,...config},at=Date.parse(v?.asOf||'');if(!Number.isFinite(at))return [];
   const out=[],validUntil=new Date(at+3*HOUR).toISOString(),add=(id,channel,tone,title,text,action,basis)=>out.push({id,channel,tone,title,text,action,basis,validUntil});
@@ -220,7 +222,7 @@ function floorAdvice(v,config={}){
   if(w&&w.minutes>=cfg.hotMinutes)add('floor-practice-warm','practice','watch',`Praktijk: ${nl(w.minutes/60)} uur verwarmingsvermogen boven de ingestelde temperatuur`,
     `Gemeten gemiddeld ${nl(w.tempC)} °C bij een instelling van ${nl(w.setC)} °C, in de laatste 24 uur. De oorzaak is niet gemeten.`,'Kijk op de thermostaat of de vloer echt aanstaat en welk programma loopt.','blokken van ongeveer '+Math.round(v.practice.w)+' W op de eigen meter');
   if(v.status==='ok'&&a)add('floor-bathroom-usage','bathroom','info',`Badkamervloer: ongeveer ${nl(a.kwh)} kWh per dag (schatting)`,
-    `${a.costEur===null?'Kosten onbekend: de stroomprijs ontbreekt.':`Ongeveer ${eur(a.costEur)} per dag.`} Bandbreedte ${nl(a.low)} tot ${nl(a.high)} kWh, gemiddeld ${nl(a.cycles)} keer aan.`,null,`${a.days} volledige dag${a.days===1?'':'en'}`);
+    `${a.costEur===null?'Kosten onbekend: de stroomprijs ontbreekt.':`Ongeveer ${eur(a.costEur)} per dag.`} Bandbreedte ${band(a.low,a.high)} kWh, gemiddeld ${nl(a.cycles)} keer aan.`,null,`${a.days} volledige dag${a.days===1?'':'en'}`);
   if(c&&['higher','lower'].includes(c.status))add('floor-bathroom-compare-'+c.date,'bathroom',c.status==='higher'?'watch':'good',`Badkamervloer gisteren ${Math.round(Math.abs(c.diffPct))}% ${c.status==='higher'?'meer':'minder'} dan normaal (schatting)`,
     `Ongeveer ${nl(c.actual)} kWh; normaal is ${nl(c.usual)} kWh bij dezelfde instelling en vergelijkbare buitentemperatuur.`,null,`${c.daysUsed} vergelijkbare dagen`);
   if(e?.status==='ok')add('floor-bathroom-setting','bathroom','info',`Badkamervloer: 1 °C lager scheelt ongeveer ${nl(e.perDegreeKwh)} kWh per dag`,

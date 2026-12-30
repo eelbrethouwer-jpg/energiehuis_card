@@ -145,12 +145,12 @@ function client(){
     const F=d.floorHeating,fl=el('section',null,'wide');fl.append(el('h2','Badkamervloer (schatting)'));
     if(!F||!F.asOf)fl.append(el('p',F&&F.error?'Niet beschikbaar: '+F.error:'Wordt kort na de start berekend.','muted'));
     else{
-      const n1=n=>ok(n)?new Intl.NumberFormat('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1}).format(n):'—',pct=n=>Math.round(n*100)+'%',learn=F.status!=='ok';
+      const n1=n=>ok(n)?new Intl.NumberFormat('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1}).format(n):'—',pct=n=>Math.round(n*100)+'%',learn=F.status!=='ok',n2=n=>new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n),band=x=>n1(x.low)===n1(x.high)?n2(x.low)+' – '+n2(x.high):n1(x.low)+' – '+n1(x.high);
       const tile=(l,x,t)=>{const b=el('div',null,'tile'),gone=!x||!x.coverage;b.append(el('small',l),el('b',gone?'geen gegevens':ok(x.kwh)?'± '+n1(x.kwh)+' kWh':'leert nog'));
-        if(!gone&&ok(x.kwh))b.append(el('small',n1(x.low)+' – '+n1(x.high)+' kWh · '+(ok(x.costEur)?euro(x.costEur):'prijs onbekend')),el('small',x.cycles+' keer aan · '+Math.round(x.minutes)+' min'));
+        if(!gone&&ok(x.kwh))b.append(el('small',band(x)+' kWh · '+(ok(x.costEur)?euro(x.costEur):'prijs onbekend')),el('small',x.cycles+' keer aan · '+Math.round(x.minutes)+' min'));
         if(!gone&&x.coverage<.9)b.append(el('small','onvolledig: '+pct(x.coverage)+' gemeten','warn'));if(t)b.append(el('small',t));return b;};
       const tl2=el('div',null,'tiles'),A=F.average,av=el('div',null,'tile');
-      av.append(el('small','Gemiddeld per dag'),el('b',A?'± '+n1(A.kwh)+' kWh':learn?'leert nog':'nog geen hele dag'),...(A?[el('small',n1(A.low)+' – '+n1(A.high)+' kWh · '+(ok(A.costEur)?euro(A.costEur):'prijs onbekend')),el('small',n1(A.cycles)+' keer aan · '+Math.round(A.minutes)+' min · '+A.days+' dag(en)')]:[]));
+      av.append(el('small','Gemiddeld per dag'),el('b',A?'± '+n1(A.kwh)+' kWh':learn?'leert nog':'nog geen hele dag'),...(A?[el('small',band(A)+' kWh · '+(ok(A.costEur)?euro(A.costEur):'prijs onbekend')),el('small',n1(A.cycles)+' keer aan · '+Math.round(A.minutes)+' min · '+A.days+' dag(en)')]:[]));
       tl2.append(tile('Vandaag',F.today,'tot '+when(F.asOf)),tile('Gisteren',F.yesterday),av);fl.append(tl2);
       if(learn)fl.append(el('p','Leert nog: '+F.cyclesSeen+' van '+F.cyclesNeeded+' schone verwarmingsbeurten gevonden.','muted'));
       else fl.append(el('small','Geleerd: ongeveer '+Math.round(F.cycle.w)+' W, '+Math.round(F.cycle.minutes)+' minuten en '+new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2}).format(F.cycle.kwh)+' kWh per keer.'));
