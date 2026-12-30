@@ -1,12 +1,20 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.17 · releasevoorstel · prijsverwachting als HA-sensor
+## Energy Agent Beta 0.5.0-beta.18 · releasevoorstel · jaarvergelijking houdt rekening met de kou
+
+- **Basis:** `main` `0614fd6` (#171 gemerged); branch `fix/beta-jaarvergelijking-weer`. Akkoord van de eigenaar op 2026-12-30 om uit te brengen.
+- **Gebouwd:** gascorrectie met de landelijke temperatuur van Open-Meteo, stroom en praktijkruimte als neutrale mededeling met de buitentemperatuur van beide jaren. De gewone app (0.4.0), de integratie (0.4.0) en de HACS-kaart zijn niet veranderd.
+- **Automatisch getest:** aantallen en commit staan in de PR.
+- **Praktisch getest:** nagerekend met het echte verbruik van 28 t/m 30 december; nog niet in Home Assistant.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+
+## Energy Agent Beta 0.5.0-beta.17 · gepubliceerd 2026-12-29 · prijsverwachting als HA-sensor
 
 - **Basis:** `main` `dd784c1` (#170 gemerged); branch `feature/beta-prijsverwachting-delen`. Akkoord van de eigenaar op 2026-12-29 om aan te passen en te publiceren.
 - **Gebouwd:** optie `publish_price_snapshot` (standaard uit) en integratie 0.4.0 met `sensor.energiehuis_energy_agent_prijsverwachting`. De voorspelling zelf en de gewone app (0.4.0) zijn niet veranderd.
 - **Automatisch getest:** aantallen en commit staan in de PR.
 - **Praktisch getest:** nog niet.
-- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `3247d8a`.
 
 ## Energy Agent Beta 0.5.0-beta.16 · gepubliceerd 2026-12-29 · praktijk niet meer als huisverbruik gemeld
 

@@ -1,5 +1,5 @@
 # Changelog Energy Agent BETA
-## Nog niet uitgebracht
+## 0.5.0-beta.18
 - Vergelijking met vorig jaar houdt rekening met de kou. Gas wordt gecorrigeerd met de landelijke temperatuur van Open-Meteo als de eigen buitensensor vorig jaar niet kent; het gecorrigeerde cijfer staat in de titel. Alleen een verschil vanaf 15% na correctie heet nog goed of let op.
 - Stroomafname en praktijkruimte zijn een neutrale mededeling met de buitentemperatuur van beide jaren, niet gecorrigeerd voor weer (en autoladen). De sensor voor de jaarvergelijking toont dezelfde toelichting.
 - Met `weather_forecast` aan is er één extra openbare aanvraag per zes uur (vaste punten, geen eigen gegevens).
