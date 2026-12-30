@@ -164,3 +164,24 @@ test('regressie P2b: ontbrekend gas aan één kant sluit dat uur ook uit de graa
   const w=Y.compareYears({now:NOW,channels:{gasM3:gas},temperature:temp}).channels.gasM3.periods.find(p=>p.period==='month');
   assert.equal(w.status,'ok');assert.equal(w.weather.hoursUsed,w.comparedHours,'gas en temperatuur over precies dezelfde uren');
 });
+
+// ---- Weer van vorig jaar uit de landelijke temperatuur
+test('landelijke temperatuur vult aan als de eigen sensor vorig jaar niet dekt; beide jaren altijd uit dezelfde bron',()=>{
+  const old=t=>t<zonedToUtc(2026,1,1,0,0),gas=map(t=>old(t)?1.6:0.8),temps=f=>{const m=new Map();for(let t=T0;t<T1;t+=H)m.set(t,f(t));return m;};
+  const nat=temps(t=>old(t)?2:10),kort=new Map([...temps(()=>30)].filter(([t])=>!old(t)));       // eigen sensor wijkt sterk af en kent vorig jaar niet
+  const p=(o)=>Y.compareYears({now:NOW,channels:{gasM3:gas,gridImportKwh:gas,gridExportKwh:gas},...o}).channels,mo=c=>c.periods.find(x=>x.period==='month');
+  const r=p({temperature:kort,national:nat}),g=mo(r.gasM3);
+  assert.equal(g.diffPct,-50);assert.equal(g.weather.status,'ok');assert.equal(Math.abs(g.weather.adjustedDiffPct),0,'half zoveel graaddagen, half zoveel gas');assert.match(g.weather.source,/landelijke/);
+  assert.deepEqual([g.outdoor.current,g.outdoor.previous],[10,2],'niet gemengd met de eigen sensor');assert.deepEqual([mo(r.gridImportKwh).outdoor.current,mo(r.gridImportKwh).weather],[10,undefined]);assert.equal(mo(r.gridExportKwh).outdoor,undefined);
+  assert.match(mo(p({temperature:temps(t=>old(t)?3:9),national:nat}).gasM3).weather.source,/eigen/);
+  const zonder=mo(p({temperature:kort}).gasM3);assert.equal(zonder.weather.status,'insufficient');assert.equal(zonder.outdoor,undefined);
+  const notes=Y.yearAdvice(Y.compareYears({now:NOW,channels:{gasM3:map(t=>old(t)?0.5:0.9),gridImportKwh:map(t=>old(t)?0.5:0.9)}}));assert.ok(notes.length);assert.ok(notes.every(n=>n.severity==='info'),'zonder correctie geen waarschuwing');
+});
+test('landelijke temperatuur ophalen: vaste openbare punten, alleen verstreken en volledige uren, fouten zichtbaar',async()=>{
+  const {fetchClimate}=require('../agent/beta/weather-client.cjs');let url,opt;const time=[-2,-1,0,1].map(i=>(NOW+i*H)/1000),site=v=>({hourly:{time,temperature_2m:v}});
+  const get=body=>fetchClimate({now:()=>NOW,fetcher:async(u,o)=>{url=new URL(u);opt=o;return {ok:true,json:async()=>body};}});
+  const m=await get([site([1,2,3,4]),site([3,null,5,6]),site([5,6,7,8])]);assert.deepEqual([...m],[[NOW-2*H,3],[NOW,5]]);
+  assert.equal(url.origin,'https://archive-api.open-meteo.com');assert.equal(opt.method,'GET');assert.equal(opt.redirect,'error');assert.deepEqual([...url.searchParams.keys()].sort(),['end_date','hourly','latitude','longitude','start_date','timeformat','timezone']);
+  assert.ok(Date.parse(url.searchParams.get('start_date'))<=NOW-399*24*H);
+  await assert.rejects(get([site([1,2,3,4])]),/aantal punten/);await assert.rejects(get([{},{},{}]),/uurreeks/);await assert.rejects(fetchClimate({fetcher:async()=>({ok:false,status:429})}),/daglimiet/);
+});

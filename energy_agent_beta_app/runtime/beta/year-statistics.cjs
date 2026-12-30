@@ -16,7 +16,7 @@ async function rows(socket,id,now,lookbackDays,type){
   const res=await socket.request('recorder/statistics_during_period',{start_time:new Date(now-lookbackDays*DAY).toISOString(),end_time:new Date(now).toISOString(),statistic_ids:[id],period:'hour',types:[type]});
   return (res?.[id]||[]).map(r=>({t:ms(r.start),v:r[type]})).filter(r=>r.t!==null&&typeof r.v==='number'&&Number.isFinite(r.v)).sort((a,b)=>a.t-b.t);
 }
-async function readYearComparison({socket,now,sources=DEFAULT_SOURCES,temperatureId=DEFAULT_TEMPERATURE,lookbackDays=400,houseId=null,onData=null}){
+async function readYearComparison({socket,now,sources=DEFAULT_SOURCES,temperatureId=DEFAULT_TEMPERATURE,lookbackDays=400,houseId=null,national=null,onData=null}){
   const out={at:new Date(now).toISOString(),comparison:null,advice:[],inventory:[],errors:[]};
   let known=new Set(),units=new Map(),listOk=false;
   try{const list=await socket.request('recorder/list_statistic_ids',{});known=new Set((list||[]).map(x=>x.statistic_id));units=new Map((list||[]).map(x=>[x.statistic_id,normUnit(x.statistics_unit_of_measurement)]));listOk=true;}
@@ -52,7 +52,7 @@ async function readYearComparison({socket,now,sources=DEFAULT_SOURCES,temperatur
     catch(e){out.errors.push('huisverbruik: '+e.message);}
   }
   if(onData)onData({channels,temperature,house});          // uurreeksen blijven binnen de app en staan niet in de uitkomst
-  out.comparison=compareYears({now,channels,temperature});out.advice=yearAdvice(out.comparison);
+  out.comparison=compareYears({now,channels,temperature,national});out.advice=yearAdvice(out.comparison);
   return out;
 }
 module.exports={EXPECTED_UNIT,readYearComparison,DEFAULT_SOURCES,DEFAULT_TEMPERATURE};

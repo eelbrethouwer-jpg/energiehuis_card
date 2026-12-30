@@ -76,10 +76,15 @@ test('adviezenlijst: alleen geldig, niet dubbel, begrensd en zonder extra velden
   assert.equal(A.adviceList({now:NOW,decisions:Array.from({length:20},(_,i)=>d('s'+i,'solar'))}).length,A.MAX);
   assert.deepEqual(A.adviceList({now:NOW}),[]);assert.equal(A.weatherStatus(null).status,'pending');
 });
-test('adviezenlijst: gas noemt of er voor de kou is gecorrigeerd en het gecorrigeerde cijfer bepaalt goed of let op',()=>{
-  const g=x=>A.adviceList({now:NOW,yearComparison:x});
-  const [a,...r]=g(year('gasM3','m³',20,{weather:{status:'ok',adjustedDiffPct:-8.2}}));assert.equal(r.length,0);assert.equal(a.tone,'good');assert.match(a.title,/^Gas deze week: 20% meer dan vorig jaar$/);assert.match(a.text,/Gecorrigeerd voor de kou: 8% minder\./);
-  assert.match(g(year('gasM3','m³',20,{weather:{status:'insufficient'}}))[0].text,/Niet gecorrigeerd/);assert.deepEqual(A.adviceList({now:NOW+4*H,yearComparison:year('gasM3','m³',20)}),[]);
+test('adviezenlijst: alleen gas na correctie krijgt een oordeel; stroom en ongecorrigeerd gas blijven neutraal',()=>{
+  const g=x=>A.adviceList({now:NOW,yearComparison:x}),ok=(pct,adj)=>year('gasM3','m³',pct,{weather:{status:'ok',adjustedDiffPct:adj},outdoor:{current:8.7,previous:2.4}});
+  const [a,...r]=g(ok(20,-18.2));assert.equal(r.length,0);assert.equal(a.tone,'good');assert.equal(a.title,'Gas deze week: 18% minder dan vorig jaar bij gelijk weer');assert.match(a.text,/Gemeten: 20% meer \(20,0 m³\)\. Buiten was het gemiddeld 8,7 °C, vorig jaar 2,4 °C\.$/);
+  const [b]=g(ok(-33,12));assert.equal(b.tone,'info','33% minder gemeten is geen goed nieuws als het weer dat verklaart');assert.match(b.title,/12% meer dan vorig jaar bij gelijk weer/);
+  assert.equal(g(ok(-33,25))[0].tone,'watch');assert.match(g(ok(-33,0.2))[0].title,/evenveel als vorig jaar bij gelijk weer/);
+  const [c]=g(year('gasM3','m³',-33,{weather:{status:'insufficient'}}));assert.equal(c.tone,'info');assert.match(c.text,/Niet gecorrigeerd voor de buitentemperatuur\./);
+  assert.deepEqual(A.adviceList({now:NOW+4*H,yearComparison:year('gasM3','m³',20)}),[],'een oud advies verdwijnt');
+  for(const pct of [-68,68]){const [e]=g(year('gridImportKwh','kWh',pct,{outdoor:{current:8.7,previous:2.4}}));assert.equal(e.tone,'info');assert.match(e.text,/Niet gecorrigeerd voor weer en autoladen\. Buiten was het gemiddeld 8,7 °C, vorig jaar 2,4 °C\.$/);}
+  const [t]=g(year('gridExportKwh','kWh',-40));assert.equal(t.tone,'info');assert.doesNotMatch(t.text,/gecorrigeerd/);
 });
 test('gas: minder of meer dan andere dagen bij dezelfde temperatuur, in m³ en zonder dubbel jaaradvies',()=>{
   const g=f=>U(make({factor:(_,b)=>b===1?f:1}),'gas'),[a]=P.weatherAdvice(g(0.7),NOW),[b]=P.weatherAdvice(g(1.4),NOW);

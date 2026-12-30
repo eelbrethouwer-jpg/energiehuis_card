@@ -11,7 +11,7 @@ test('korte regel: voorkeur week, weercorrectie en gedeeltelijke dekking, nooit 
   const s=yearSnapshot(cmp,Date.UTC(2026,11,21));
   assert.equal(s.status,'ok');
   assert.match(s.line,/Gas deze week: −12,4% \(\+3,1% na correctie voor de buitentemperatuur\)/);
-  assert.match(s.line,/Stroomafname deze week: \+3% \(90 van 100 uur vergeleken\)/);
+  assert.match(s.line,/Stroomafname deze week: \+3% \(niet gecorrigeerd voor weer en autoladen; 90 van 100 uur vergeleken\)/);
   assert.doesNotMatch(s.line,/Teruglevering|Praktijkruimte/);
   assert.equal(JSON.stringify(s).includes('geheim'),false);
 });
