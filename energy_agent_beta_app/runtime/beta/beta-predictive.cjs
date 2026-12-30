@@ -18,8 +18,10 @@ const {FINDINGS}=require('./findings.cjs');
 const {summarize:summarizeUsage,usageProfile}=require('./historical-usage.cjs');
 const {readYearComparison}=require('./year-statistics.cjs');
 const {readUsageStatistics}=require('./usage-statistics.cjs');
+const floor=require('../predictive/floor-heating.cjs');
+const {readFloorSeries}=require('./floor-statistics.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
-const VERSION='0.5.0-beta.18';
+const VERSION='0.5.0-beta.19';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,priceLearning:null,evaluationRule:2,imports:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;
@@ -34,6 +36,9 @@ class BetaPredictive{
     if(!Array.isArray(this.state.decisions))this.state.decisions=[];if(!Array.isArray(this.state.outcomes))this.state.outcomes=[];
     // Tot en met beta.12 gold een advies al als beoordeeld na het eerste verwachte uur. Die uitkomsten vervallen; de vastgelegde adviezen worden opnieuw en volledig beoordeeld.
     if(!fresh&&stored.evaluationRule!==2){this.state.outcomes=[];for(const d of this.state.decisions)d.evaluated=false;this.state.evaluationRule=2;}
+    // Vloerverwarming staat in een eigen bestand: het wordt eens per uur geschreven, niet bij elke berekening.
+    this.floorFile=path.join(path.dirname(this.file),'beta-floor-heating.json');
+    const kept=readJson(this.floorFile,null,{recoverCorrupt:true,clock});this.floor={schema:1,days:{},readAt:null,warm:null,problems:[],...(kept?.schema===1?kept:{})};this.floorError=null;this.outdoor=null;
     this.last=null;this.usageWeather={};this.usageAt=null;this.weather=null;this.weatherError=null;this.climate=null;this.climateError=null;
   }
   setWeather(weather){this.weather=weather;this.weatherError=null;this.state.priceLearning=null;}      // nieuwe verwachting: opnieuw toetsen
@@ -114,7 +119,7 @@ class BetaPredictive{
   // Vergelijking met vorig jaar (alleen lezen). Een fout laat de vorige uitkomst staan en wordt getoond; er wordt niets verzonnen.
   // Gas, praktijk en huis tegenover normaal bij deze buitentemperatuur. Zonder enige nieuwe meting blijft het vorige oordeel staan tot het verloopt.
   judgeWeather({channels,temperature,house}){
-    const now=this.clock(),practice=channels?.practiceImportKwh;
+    const now=this.clock(),practice=channels?.practiceImportKwh;this.outdoor=temperature||null;
     // De huissensor kan de praktijkruimte meetellen: dan alleen uren waarvan beide bekend zijn, met de praktijk eraf.
     if(house&&practiceInHouse(this.history,now)!==false)house=new Map([...house].filter(([t])=>practice?.has(t)).map(([t,v])=>[t,Math.max(0,v-practice.get(t))]));
     const usage={gas:channels?.gasM3,practice,house};if(!Object.values(usage).some(m=>m?.size))return;
@@ -122,12 +127,29 @@ class BetaPredictive{
     for(const [channel,u] of Object.entries(usage))this.usageWeather[channel]=bestUsageWeather({channel,usage:u,own:temperature,national,now});
     this.usageAt=now;
   }
-  advice(decisions,latest=null,now=this.clock()){return {advice:adviceList({weather:this.usageWeather,weatherAt:this.usageAt,yearComparison:this.yearCmp,decisions,latest,now}),practiceWeather:weatherStatus(this.usageWeather.practice),usageWeather:weatherOverview(this.usageWeather)};}
+  advice(decisions,latest=null,now=this.clock()){return {advice:adviceList({weather:this.usageWeather,weatherAt:this.usageAt,yearComparison:this.yearCmp,decisions,latest,floor:floor.floorAdvice(this.floorView(now)),now}),practiceWeather:weatherStatus(this.usageWeather.practice),usageWeather:weatherOverview(this.usageWeather)};}
   async refreshYearComparison(socket){
     try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{}),houseId:this.config.entities?.house||null,national:this.climate,onData:d=>this.judgeWeather(d)});this.yearCmp=r;}
     catch(error){this.yearCmp={...(this.yearCmp||{comparison:null,advice:[],inventory:[]}),errors:[String(error.message||error)],at:new Date(this.clock()).toISOString()};}
     return this.yearCmp;
   }
+  // Stroomprijs in het kwartier waarin een cyclus begint; null als die niet bekend is.
+  priceAt(t){const h=this.history.data.hours[new Date(Math.floor(t/HOUR)*HOUR).toISOString()],v=h?.price?.[Math.floor(t%HOUR/900000)];return Number.isFinite(v)?(Math.abs(v)>10?v/1e7:v):null;}
+  // Vloerverwarming: leest de laatste dagen opnieuw en vervangt ze; na een onderbreking zo ver terug als de 5-minutengegevens meestal gaan. Een fout laat de bewaarde dagen staan.
+  async refreshFloor(socket){
+    const now=this.clock(),since=Date.parse(this.floor.readAt||''),before=floor.learnedFrom(this.floor.days,now,floor.CFG);
+    // Zolang het vermogen van de badkamervloer niet geleerd is, steeds de hele periode: alleen samen zijn de cycli te herkennen.
+    const days=before.learned.ready&&Number.isFinite(since)?Math.min(10,Math.max(2,Math.ceil((now-since)/DAY)+2)):10;
+    try{
+      const {series,problems}=await readFloorSeries({socket,entities:this.config.entities||{},from:floor.dayStart(now,days)-6*HOUR,now});
+      const national=this.weather?.temperature?new Map(Object.entries(this.weather.temperature).map(([t,v])=>[Number(t),v])):null;
+      const fresh=floor.measureDays({series,now,days,learnedW:before.learned.w,priceAt:t=>this.priceAt(t),outdoor:this.outdoor||national});
+      const kept=floor.mergeDays(this.floor.days,fresh,now),learned=floor.learnedFrom(kept,now,floor.CFG).practice;
+      this.floor={schema:1,days:kept,readAt:iso(now),warm:floor.heatingWhileWarm({series,now,learned}),problems};this.floorError=null;
+      writeJsonAtomic(this.floorFile,this.floor);
+    }catch(error){this.floorError=String(error.message||error);}
+  }
+  floorView(now=this.clock()){return {...floor.floorView({stored:this.floor.days,now,warm:this.floor.warm,asOf:this.floor.readAt,problems:this.floor.problems}),error:this.floorError};}
   // Voorrang: live uit de statistieken energiehuis:*; zo niet beschikbaar, dan de vaste app-optie; anders null.
   historicalUsageView(){
     const live=this.state.usageStats||null,fromStats=live?.usage?summarizeUsage(live.usage):null,fromOption=this.config.historicalUsage?summarizeUsage(this.config.historicalUsage):null;
@@ -191,7 +213,7 @@ class BetaPredictive{
     const s=this.last?.snap,st=this.state;
     const ev=st.outcomes.filter(o=>o.status==='evaluated');
     const mean=f=>ev.length?ev.reduce((x,o)=>x+o[f],0)/ev.length:null;
-    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,weather:this.weatherView(this.last?.now??this.clock()),snapshot:s?JSON.parse(JSON.stringify(s)):null,
+    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,floorHeating:this.floorView(this.last?.now??this.clock()),weather:this.weatherView(this.last?.now??this.clock()),snapshot:s?JSON.parse(JSON.stringify(s)):null,
       budget:this.budget||{status:'not_configured',reason:'nog niet berekend'},vehicleStatus:this.statusNow||{},management:this.management(),decisions:st.decisions.slice(-8).reverse().map(d=>({at:iso(d.decidedAt),outcome:d.outcome,reason:d.reason,latestSafeStart:d.latestSafeStart,recheckAt:d.recheckAt,expectedSavingEur:d.expectedSavingEur,pessimisticSavingEur:d.pessimisticSavingEur,bestKnownCostEur:d.bestKnownCostEur,evaluated:d.evaluated})),
       learning:{evaluatedDecisions:ev.length,meanAbsErrorEurKwh:mean('maeEurKwh'),meanBiasEurKwh:mean('biasEurKwh'),meanWithinBand:mean('withinBandShare'),backtest:st.backtest,prices:st.priceLearning?{...st.priceLearning.evaluation,daily:st.priceLearning.evaluation.daily.slice(-14).reverse(),usedNow:s?.prices.forecastMethod||null,effect:s?.prices.weatherEffect||null}:null,
         note:ev.length?'Gebaseerd op echte, achteraf beoordeelde adviezen.':'Nog geen beoordeelde adviezen: er worden geen leerresultaten verzonnen.'},

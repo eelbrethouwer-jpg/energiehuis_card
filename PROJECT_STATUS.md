@@ -1,12 +1,20 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.18 · releasevoorstel · jaarvergelijking houdt rekening met de kou
+## Energy Agent Beta 0.5.0-beta.19 · releasevoorstel · temperatuur tegenover stroomverbruik van de vloerverwarming
+
+- **Basis:** `main` `1c0b202` (#174 gemerged); branch `claude/ecstatic-cannon-opaviz`. Opdracht van de eigenaar op 2026-12-30; akkoord om uit te brengen en te publiceren op dezelfde dag. Wijzigingen in Home Assistant vragen apart akkoord.
+- **Gebouwd:** schatting van het badkamerverbruik per dag, praktijkverwarming apart waar dat kan, vier soorten adviezen en een blok op Overzicht. De gewone app (0.4.0), de integratie (0.4.0) en de HACS-kaart zijn niet veranderd.
+- **Automatisch getest:** met verzonnen reeksen; aantallen en commit staan in de PR.
+- **Praktisch getest:** nog niet. De vier template-helpers bestaan nog niet; zonder die helpers blijft het badkamerverbruik leeg.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+
+## Energy Agent Beta 0.5.0-beta.18 · gepubliceerd · jaarvergelijking houdt rekening met de kou
 
 - **Basis:** `main` `0614fd6` (#171 gemerged); branch `fix/beta-jaarvergelijking-weer`. Akkoord van de eigenaar op 2026-12-30 om uit te brengen.
 - **Gebouwd:** gascorrectie met de landelijke temperatuur van Open-Meteo, stroom en praktijkruimte als neutrale mededeling met de buitentemperatuur van beide jaren. De gewone app (0.4.0), de integratie (0.4.0) en de HACS-kaart zijn niet veranderd.
 - **Automatisch getest:** aantallen en commit staan in de PR.
 - **Praktisch getest:** nagerekend met het echte verbruik van 28 t/m 30 december; nog niet in Home Assistant.
-- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `ef4d8ec`.
 
 ## Energy Agent Beta 0.5.0-beta.17 · gepubliceerd 2026-12-29 · prijsverwachting als HA-sensor
 
