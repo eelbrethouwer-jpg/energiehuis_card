@@ -1,12 +1,12 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.20 · concept · vloerverwarming als HA-sensoren
+## Energy Agent Beta 0.5.0-beta.20 · releasevoorstel · vloerverwarming als HA-sensoren
 
-- **Basis:** `main` `1146dd9` (#175 gemerged); branch `claude/ecstatic-cannon-opaviz`. Akkoord van de eigenaar op 2026-12-31 om te bouwen; merge, release en wijzigingen in Home Assistant vragen apart akkoord.
+- **Basis:** `main` `1146dd9` (#175 gemerged); branch `claude/ecstatic-cannon-opaviz`. Akkoord van de eigenaar op 2026-12-31 om te bouwen en te publiceren. Wijzigingen in Home Assistant vragen apart akkoord.
 - **Gebouwd:** optie `publish_floor_snapshot` (standaard uit) en integratie 0.5.0 met tien sensoren. De gewone app (0.4.0) en de HACS-kaart zijn niet veranderd.
 - **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de PR.
 - **Praktisch getest:** nog niet.
-- **Gepubliceerd:** nee.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
 
 ## Energy Agent Beta 0.5.0-beta.19 · gepubliceerd 2026-12-30 · temperatuur tegenover stroomverbruik van de vloerverwarming
 
