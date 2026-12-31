@@ -44,6 +44,8 @@ function eh18Graphic(rows,kind,selected) {
  * Zonder weerhistorie gelden de beste dagen van een periode als zonnig: een bewolkte week verandert die niet.
  * Vergeleken met dezelfde kalenderdagen in eerdere jaren; pas twee lage perioden tellen als blijvend.
  * Tussen die perioden zit een week die niet meetelt, zodat één bewolkte week nooit beide kan verlagen.
+ * Ook de beste dag van een periode moet laag zijn: is alleen het gemiddelde laag, dan waren er mogelijk
+ * te weinig zonnige dagen en volgt geen melding.
  */
 const EHZG=Object.freeze({days:28,gap:7,periods:2,years:5,minDays:20,top:5,drop:.15,season:.4});
 // Kalenderdag als sleutel; rekent in lokale datums, dus zonder zomertijdverschuiving.
@@ -61,28 +63,32 @@ function ehZgDays(response,id,h){
  return out;
 }
 const ehZgMean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const ehZgMedian=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return (s[(n-1)>>1]+s[n>>1])/2;};
 function ehZgBest(days,now,offset,yearsBack){
  const values=[];
  for(let i=1;i<=EHZG.days;i++){
   const v=days.get(ehZgKey(now.getFullYear()-yearsBack,now.getMonth(),now.getDate()-offset-i));
   if(v!==undefined)values.push(v);
  }
- return values.length<EHZG.minDays?null:ehZgMean(values.sort((a,b)=>b-a).slice(0,EHZG.top));
+ if(values.length<EHZG.minDays)return null;
+ values.sort((a,b)=>b-a);
+ return {mean:ehZgMean(values.slice(0,EHZG.top)),best:values[0]};
 }
 function ehZgAssess(days,now){
  const all=[...days.values()].sort((a,b)=>b-a),peak=all.length>=EHZG.top?all[EHZG.top-1]:0;
  const periods=[];
  for(let p=0;p<EHZG.periods;p++){
-  const offset=p*(EHZG.days+EHZG.gap),recent=ehZgBest(days,now,offset,0),earlier=[];
+  const offset=p*(EHZG.days+EHZG.gap),now0=ehZgBest(days,now,offset,0),earlier=[];
   for(let y=1;y<=EHZG.years;y++){const v=ehZgBest(days,now,offset,y);if(v!==null)earlier.push(v);}
-  earlier.sort((a,b)=>a-b);
-  const n=earlier.length,reference=n?(earlier[(n-1)>>1]+earlier[n>>1])/2:null;
+  const n=earlier.length,recent=now0?now0.mean:null,reference=n?ehZgMedian(earlier.map(x=>x.mean)):null;
   const reason=recent===null?'recent':reference===null?'history':!(reference>0)||reference<EHZG.season*peak?'season':null;
-  periods.push({recent,reference,years:n,reason,ratio:reason?null:recent/reference});
+  periods.push({recent,reference,years:n,reason,ratio:reason?null:recent/reference,
+   bestRatio:reason?null:now0.best/ehZgMedian(earlier.map(x=>x.best))});
  }
  const blocked=periods.find(x=>x.reason);
- const low=x=>x.ratio!==null&&x.ratio<1-EHZG.drop;
- const status=blocked?blocked.reason:periods.every(low)?'drop':low(periods[0])?'watch':'ok';
+ const below=v=>v!==null&&v<1-EHZG.drop;
+ const low=x=>below(x.ratio)&&below(x.bestRatio),unsure=x=>below(x.ratio)&&!below(x.bestRatio);
+ const status=blocked?blocked.reason:periods.every(low)?'drop':low(periods[0])?'watch':periods.some(unsure)?'unsure':'ok';
  return {status,periods};
 }
 function ehZgHtml(card){
@@ -97,6 +103,7 @@ function ehZgHtml(card){
    text='Blijvende daling: op de beste dagen leveren de panelen over '+weeks+' weken minder dan in eerdere jaren (laatste 4 weken '+pct(a)+', 4 weken daarvoor '+pct(b)+', met een week ertussen). Laatste 4 weken: '+ehFmt(a.recent,1)+' kWh per dag, eerder '+ehFmt(a.reference,1)+' kWh. Controleer op vuil, nieuwe schaduw of een uitgevallen omvormerstreng; uitzonderlijk weer of bewust terugschakelen kan ook de oorzaak zijn.';
   }else if(r.result.status==='watch')text='De laatste 4 weken lag de opbrengst op de beste dagen '+pct(a)+' lager dan in eerdere jaren. Nog geen blijvende daling: dat geldt pas als ook een eerdere periode van 4 weken (met een week ertussen) laag was.';
   else if(r.result.status==='ok')text='Geen blijvende daling gezien op de beste dagen van de laatste '+weeks+' weken.';
+  else if(r.result.status==='unsure')text='Geen melding: de beste dagen waren gemiddeld lager dan in eerdere jaren, maar de allerbeste dag niet genoeg. Waarschijnlijk waren er te weinig zonnige dagen om te vergelijken.';
   else if(r.result.status==='season')text='Nu niet te beoordelen: in dit seizoen is er te weinig zon voor een betrouwbare vergelijking.';
   else if(r.result.status==='history')text='Nog niet te beoordelen: er is geen vergelijkbare periode uit een eerder jaar in de Recorder-statistiek.';
   else text='Nu niet te beoordelen: in de laatste '+weeks+' weken ontbreken te veel dagmetingen.';
@@ -186,8 +193,14 @@ function eh18Css() {
  };
  P._ehZgLoad=async function() {
   if(!this.isConnected||!this._hass?.callWS||!this.config)return;
-  const h=this._hass,c=this.config,id=c.pv_total_energy||c.zonne_energie,now=new Date(),key=id+'|'+ehDayKey(now);
+  const h=this._hass,c=this.config,id=c.pv_total_energy||c.zonne_energie,now=new Date();
+  // Zonder bruikbare eenheid valt elke dagmeting af: niets ophalen of bewaren, later opnieuw proberen.
+  const scale=eh18Unit(1,id,h,'energy'),key=id+'|'+ehDayKey(now)+'|'+scale;
   const have=this._ehZg;
+  if(id&&scale===null){
+   if(!have?.result)this._ehZg={error:'Gezondheidscheck wacht op de zonne-energiesensor: die heeft nu geen bruikbare eenheid (kWh of Wh).'};
+   return;
+  }
   // Eén keer per dag; na een fout op zijn vroegst na vijf minuten opnieuw.
   if(!id||(have?.key===key&&(!have.error||Date.now()-have.at<5*60000)))return;
   this._ehZg={key};

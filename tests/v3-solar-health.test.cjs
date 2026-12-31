@@ -84,3 +84,41 @@ test('de kaart leest alleen dagstatistiek, één keer per dag, en toont de meldi
  await card._ehZgLoad();
  assert.match(ehZgHtml(card),/niet beschikbaar/);
 });
+test('te weinig zonnige dagen in beide perioden geeft geen melding',()=>{
+ // Eerdere jaren vijf zonnige dagen (20 kWh) per periode, dit jaar één tot vier; verder bewolkt (12 kWh).
+ const n=new Date(NOW);
+ // Zonder één zonnige dag is bewolking niet van een defect te onderscheiden; dat geval staat niet in deze test.
+ for(let sunny=1;sunny<=4;sunny++){
+  const days=new Map();
+  for(let y=0;y<=3;y++)for(let age=1;age<=63;age++){
+   const d=new Date(n.getFullYear()-y,n.getMonth(),n.getDate()-age),i=(age-1)%35;
+   days.set(d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),i<(y?5:sunny)?20:12);
+  }
+  const r=ehZgAssess(days,n);
+  assert.equal(r.status,sunny<4?'unsure':'ok',sunny+' zonnige dagen');
+  assert.doesNotMatch(html(r),/role="alert"/);
+  if(sunny<4)assert.match(html(r),/te weinig zonnige dagen/);
+ }
+});
+test('een tijdelijk ontbrekende eenheid wordt niet als dagresultaat bewaard',async()=>{
+ const calls=[],card=Object.create(EnergiehuisCard.prototype);
+ Object.defineProperty(card,'isConnected',{value:true});
+ card.config={pv_total_energy:ID};card._schedule=()=>{};
+ const callWS=async m=>{calls.push(m);return {[ID]:rows(age=>age<=63?.8:1)};};
+ const gone={states:{[ID]:{state:'unavailable',attributes:{}}}};
+ card._hass={states:gone.states,callWS};
+ await card._ehZgLoad();
+ assert.equal(calls.length,0);
+ assert.match(ehZgHtml(card),/wacht op de zonne-energiesensor/);
+ card._hass={states:h.states,callWS};
+ await card._ehZgLoad();
+ assert.equal(calls.length,1);
+ assert.match(ehZgHtml(card),/Blijvende daling/);
+ // Valt de sensor daarna even weg, dan blijft het resultaat van vandaag staan.
+ card._hass={states:gone.states,callWS};
+ await card._ehZgLoad();
+ card._hass={states:h.states,callWS};
+ await card._ehZgLoad();
+ assert.equal(calls.length,1);
+ assert.match(ehZgHtml(card),/Blijvende daling/);
+});
