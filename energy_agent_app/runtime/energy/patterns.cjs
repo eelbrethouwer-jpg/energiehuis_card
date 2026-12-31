@@ -1,6 +1,7 @@
 'use strict';
 // Deterministische patroonherkenning: mediaan en MAD per lokaal uur. Geen getraind model.
 const {localParts,dateKey,zonedToUtc}=require('./time.cjs');
+const {sunIsDown}=require('./sun.cjs');
 const {HOUR,QUARTER}=require('./history.cjs');
 const DAY=86400000;
 function median(values){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
@@ -78,7 +79,7 @@ function practiceReport(history,now){
 // dezelfde kwartieren van eerdere nachten, bij voorkeur op dezelfde weekdag; dat voorkomt een valse stijging.
 // Een stijging telt pas als bijna de hele laatste week hoger ligt dan de vier weken ervoor.
 // Drie bruikbare nachten zijn genoeg voor wie vaak 's nachts laadt, maar dan moeten ze alle drie hoger liggen.
-const STANDBY=Object.freeze({minQuarters:8,minShare:2/3,chargingW:100,recentDays:7,recentMin:3,referenceDays:28,referenceMin:10,sameMin:3,riseW:35,weeks:8,shownNights:14});
+const STANDBY=Object.freeze({minQuarters:8,minShare:2/3,chargingW:100,recentDays:7,recentMin:3,referenceDays:28,referenceMin:10,sameMin:3,riseW:35,weeks:8,shownNights:14,missingNights:5});
 // De op een na laagste kwartierwaarde, zodat één meetfout niet telt.
 const secondLow=values=>[...values].sort((a,b)=>a-b)[1];
 // Langste aaneengesloten reeks kwartieren die aan de voorwaarde voldoet: [begin, einde).
@@ -88,33 +89,47 @@ function longestRun(n,free){
   return best;
 }
 // Per nacht: watts (null = telt niet mee, met reden) en slots = watt per kloktijd. subtract = praktijkruimte van het huis aftrekken.
-function standbyNights(history,now,subtract,chargerConfigured){
+// Ontbreekt de huismeting terwijl de zon onder is, dan is het huis net min laadpaal (zon is dan 0). Daar zit de praktijk altijd in,
+// dus die gaat er bij een berekend kwartier altijd af. Berekende waarden worden niet als meting bewaard; `calculated` telt ze.
+// calcOnly = alleen berekende kwartieren, zodat huis met en zonder praktijk nooit door elkaar loopt.
+function standbyNights(history,now,{subtract,hasPractice,chargerConfigured,calcOnly=false}){
   const p=localParts(now),out=[],days=STANDBY.weeks*7,first=now-(days+1)*DAY;
   // Is de laadpaal ingesteld of ooit gemeten, dan is een ontbrekend kwartier onbekend laden, nooit 'niet laden'.
   const hasCharger=chargerConfigured||history.hourly('charger',first,now).length>0;
   for(let back=days-1;back>=0;back--){
     const from=zonedToUtc(p.year,p.month,p.day-back,0,0),to=zonedToUtc(p.year,p.month,p.day-back,6,0),n=(to-from)/QUARTER;
     if(to>now)continue;
-    const house=history.quarters('house',from,to),charger=history.quarters('charger',from-QUARTER,to+QUARTER),practice=subtract?history.quarters('practice',from,to):null;
+    const house=history.quarters('house',from,to),charger=history.quarters('charger',from-QUARTER,to+QUARTER),practice=history.quarters('practice',from,to),net=history.quarters('net',from,to),solar=history.quarters('solar',from,to);
     // Ook het kwartier vlak voor en vlak na de nacht telt voor de marge; ligt dat nog in de toekomst, dan niet.
     const state=Array.from({length:n+2},(_,i)=>{const t=from+(i-1)*QUARTER;return charger.get(t)?.value>STANDBY.chargingW||history.chargerPeak(t,t+QUARTER)>STANDBY.chargingW?'charging':hasCharger&&!charger.has(t)&&t+QUARTER<=now?'unknown':'free';});
     const near=(i,test)=>test(state[i])||test(state[i+1])||test(state[i+2]);
     const [begin,end]=longestRun(n,i=>!near(i,s=>s!=='free')),notCharging=longestRun(n,i=>!near(i,s=>s==='charging'));
-    const slots=new Map(),values=[];let noPractice=0;
+    const slots=new Map(),values=[];let noPractice=0,calculated=0,measured=0,noNet=0;
     for(let i=begin;i<end;i++){
-      const t=from+i*QUARTER,h=house.get(t);
-      if(!h)continue;
-      if(practice&&!practice.has(t)){noPractice++;continue;}
-      const watts=h.value-(practice?practice.get(t).value:0);
+      const t=from+i*QUARTER,h=house.get(t),own=h&&!calcOnly;
+      if(h)measured++;
+      if(!own){
+        if(!net.has(t)||!charger.has(t)){noNet++;continue;}
+        if(!sunIsDown(t)||!sunIsDown(t+QUARTER)||solar.get(t)?.value>0)continue;
+      }
+      const minus=own?subtract:hasPractice;
+      if(minus&&!practice.has(t)){noPractice++;continue;}
+      const watts=(own?h.value:net.get(t).value-charger.get(t).value)-(minus?practice.get(t).value:0);
       if(watts<0)continue;
+      if(!own)calculated++;
       values.push(watts);
       // Nachten met een uur meer of minder (zomer- en wintertijd): vergelijken op kloktijd.
       const clock=n===24?i:(local=>local.hour*4+Math.floor(local.minute/15))(localParts(t));
       if(!slots.has(clock))slots.set(clock,watts);
     }
     const need=Math.max(STANDBY.minQuarters,Math.ceil((end-begin)*STANDBY.minShare));
-    const reason=house.size<STANDBY.minQuarters?'few_measurements':end-begin<STANDBY.minQuarters?(notCharging[1]-notCharging[0]<STANDBY.minQuarters?'charging':'charger_unknown'):values.length>=need?null:noPractice&&values.length+noPractice>=need?'practice_unknown':'few_measurements';
-    out.push({back,date:dateKey(from),watts:reason?null:secondLow(values),reason,hours:(end-begin)/4,slots});
+    // 'Geen metingen' van de huissensor: minder dan een kwart van de tijd.
+    const silent=(count,total)=>count<total/4;
+    const reason=end-begin<STANDBY.minQuarters?(notCharging[1]-notCharging[0]<STANDBY.minQuarters?'charging':silent(house.size,n)?'house_net_missing':'charger_unknown')
+      :values.length>=need?null:noPractice&&values.length+noPractice>=need?'practice_unknown':!silent(measured,end-begin)?'few_measurements':noNet>=(end-begin)/4?'house_net_missing':'house_missing';
+    // Alleen een gat in de huissensor als een andere meter die nacht wel werkte; anders lag alles stil.
+    const houseMissing=house.size<n/2&&Math.max(net.size,charger.size)>=n/2;
+    out.push({back,date:dateKey(from),watts:reason?null:secondLow(values),reason,hours:(end-begin)/4,calculated:reason?0:calculated,houseMissing,slots});
   }
   return out;
 }
@@ -145,15 +160,22 @@ function standbyJudge(nights){
 // houseDerived = er is geen huissensor: de huiswaarde is berekend en de praktijkruimte is er al vanaf.
 // De praktijk gaat er alleen af als vaststaat dat de huissensor haar meetelt. Is dat onbekend ('unknown'), dan wordt de
 // gemeten huiswaarde beoordeeld en zegt de melding dat de stijging ook in de praktijk kan zitten.
-function standbyReport(history,now,{houseDerived=false,chargerConfigured=false}={}){
+// Is dat onbekend en is er een kwartier berekend, dan telt voor alle nachten de berekening, zonder praktijk.
+function standbyReport(history,now,{houseDerived=false,chargerConfigured=false,practiceConfigured=false}={}){
   const included=!houseDerived&&history.hourly('practice',now-28*DAY,now).length?practiceInHouse(history,now):false;
-  const all=standbyNights(history,now,included===true,chargerConfigured),nights=all.filter(n=>n.reason===null),result=standbyJudge(nights),practice=houseDerived||included===true?'excluded':included===false?'not_subtracted':'unknown';
+  const hasPractice=history.hourly('practice',now-(STANDBY.weeks*7+1)*DAY,now).length>0,options={subtract:included===true,hasPractice,chargerConfigured};
+  let all=standbyNights(history,now,options);
+  const filled=all.some(n=>n.calculated>0),calcOnly=included===null&&filled;
+  if(calcOnly)all=standbyNights(history,now,{...options,calcOnly});
+  // Net min laadpaal zonder enige praktijkmeting, terwijl er wel een praktijkmeter is ingesteld: dan kan de praktijk erin zitten.
+  const nights=all.filter(n=>n.reason===null),result=standbyJudge(nights),practice=filled&&!hasPractice&&practiceConfigured?'unknown':houseDerived||included===true||calcOnly?'excluded':included===false?'not_subtracted':'unknown';
+  const missing=houseDerived?0:all.filter(n=>n.back<STANDBY.recentDays&&n.houseMissing).length;
   const weeks=[];
   for(let w=STANDBY.weeks-1;w>=0;w--){
     const rows=nights.filter(n=>n.back>=w*7&&n.back<(w+1)*7);
     if(rows.length)weeks.push({from:rows[0].date,to:rows.at(-1).date,nights:rows.length,watts:median(rows.map(n=>n.watts))});
   }
-  return {...result,practice,weeks,nights:all.slice(-STANDBY.shownNights).map(({date,watts,reason,hours})=>({date,watts,reason,hours}))};
+  return {...result,practice,weeks,houseMissingNights:missing,houseSensorSilent:missing>=STANDBY.missingNights,nights:all.slice(-STANDBY.shownNights).map(({date,watts,reason,hours,calculated})=>({date,watts,reason,hours,calculated}))};
 }
 function analyzePatterns(history,powerW,now,options){
   return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),standby:standbyReport(history,now,options),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};

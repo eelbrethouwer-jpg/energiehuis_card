@@ -246,7 +246,7 @@ test('redenen: laden onbekend, te weinig metingen en praktijk onbekend',()=>{
   assert.equal(last(()=>({charger:null})),null,'zonder laadpaal is er niets uit te sluiten');
   assert.equal(standbyReport(build(()=>({charger:null})),morning(),{chargerConfigured:true}).nights.at(-1).reason,'charger_unknown');
   assert.equal(last((back,i)=>back===0&&i%6===0?{charger:null}:{}),'charger_unknown');
-  assert.equal(last((back,i)=>back===0&&i>3?{house:null}:{}),'few_measurements');
+  assert.equal(last((back,i)=>back===0&&i>3?{house:null}:{}),'house_net_missing','geen huismeting en geen net om mee te rekenen');
   assert.equal(last((back,i)=>back===0&&i%2?{house:null}:{}),'few_measurements','de helft van een lange periode is te weinig');
 });
 
@@ -311,4 +311,70 @@ test('een later ingestelde praktijkmeter wordt alsnog ingelezen; zonder die hist
     const after=standbyReport(history,now,{chargerConfigured:true});assert.ok(after.recentNights>=2);assert.ok(after.referenceNights>=4);assert.ok(!reasons(after).includes('practice_unknown'));
     assert.equal((await agent().backfill()).status,'skipped');assert.equal(calls,28,'niet elke start opnieuw');
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+// ---- Huissensor die 's nachts zwijgt: net min laadpaal
+const silent=(extra={})=>(back,i)=>({house:null,net:310,charger:0,practice:60,...(typeof extra==='function'?extra(back,i):extra)});
+const night=(values,options)=>{const r=standbyReport(build(values),morning(),{chargerConfigured:true,...options});return {...r.nights.at(-1),practice:r.practice,report:r};};
+
+test('huissensor zwijgt: net min laadpaal zonder praktijk, zichtbaar als berekend en niet bewaard',()=>{
+  const history=build(silent()),report=standbyReport(history,morning(),{chargerConfigured:true});
+  assert.deepEqual([report.status,report.currentW,report.recentNights,report.practice],['normal',250,7,'excluded']);
+  assert.equal(report.nights.at(-1).calculated,24);assert.equal(history.hourly('house',0,morning()).length,0,'niet als meting opgeslagen');
+  assert.equal(standbyReport(build(silent(back=>back<7?{net:360}:{})),morning(),{chargerConfigured:true}).status,'rising');
+});
+test('berekenen kan alleen met net, laadpaal en praktijk en zonder zon; anders onbekend met reden',()=>{
+  assert.equal(night(silent({net:null})).reason,'house_net_missing');
+  assert.equal(night(silent({charger:null})).reason,'house_net_missing');
+  assert.equal(night(silent({charger:7000})).reason,'charging');
+  assert.equal(night(silent(back=>back===0?{practice:null}:{})).reason,'practice_unknown');
+  assert.equal(night(silent({solar:40})).reason,'house_missing','de zon meet toch iets');
+  assert.equal(night(silent({net:20})).reason,'house_missing','negatief is geen verbruik');
+  assert.equal(night(silent({solar:0})).watts,250);
+  assert.equal(night(silent({practice:null})).practice,'not_subtracted');
+  assert.equal(night(silent({practice:null}),{practiceConfigured:true}).practice,'unknown');
+});
+test('praktijk in de huissensor onbekend: gemeten en berekend lopen nooit door elkaar',()=>{
+  const r=standbyReport(build((back,i)=>silent()(back,i).house===null&&back%2?silent()(back,i):{...silent()(back,i),house:310}),morning(),{chargerConfigured:true});
+  assert.equal(r.practice,'excluded');assert.ok(r.nights.every(n=>n.watts===250&&n.calculated===24));
+  const gemeten=standbyReport(build(silent({house:310})),morning(),{chargerConfigured:true});
+  assert.equal(gemeten.practice,'unknown');assert.equal(gemeten.currentW,310);assert.equal(gemeten.nights.at(-1).calculated,0);
+});
+test('zomer: na zonsopkomst voor 06.00 uur wordt niets berekend; klokwissels tellen 5 en 7 uur',()=>{
+  const {sunIsDown}=require('../agent/energy/sun.cjs');
+  for(const [y,m,d,total] of [[2027,6,24,24],[2027,3,28,20],[2026,10,25,28]]){
+    const history=new History(null),now=zonedToUtc(y,m,d,9,0);
+    for(let back=9;back>=0;back--)for(let t=zonedToUtc(y,m,d-back,0,0)-QUARTER;t<=zonedToUtc(y,m,d-back,6,0);t+=QUARTER)for(const [c,v] of [['net',310],['charger',0],['practice',60]])history.setQuarter(c,t,v);
+    const n=standbyReport(history,now,{chargerConfigured:true}).nights.at(-1);
+    assert.equal(n.watts,250);assert.equal(n.hours,total/4);
+    if(m===6){assert.ok(n.calculated>=18&&n.calculated<24,String(n.calculated));assert.equal(sunIsDown(zonedToUtc(y,m,d,5,30)),false);}else assert.equal(n.calculated,total);
+  }
+});
+test('waarschuwing als de huissensor vijf van de zeven nachten zwijgt, niet als alles stil lag',()=>{
+  const of=(values,options)=>standbyReport(build(values),morning(),{chargerConfigured:true,...options}),list=r=>adviceList({now:morning(),latest:{at:new Date(morning()).toISOString(),patterns:{standby:r}}});
+  const five=of((back,i)=>back<5?silent()(back,i):{});assert.equal(five.houseMissingNights,5);assert.equal(five.houseSensorSilent,true);
+  assert.deepEqual(list(five).map(a=>a.id),['house-sensor-night']);
+  assert.equal(of((back,i)=>back<4?silent()(back,i):{}).houseSensorSilent,false);
+  assert.deepEqual(list(of(back=>back<7?{house:null,charger:null}:{})),[],'alles lag stil');
+  assert.equal(of(silent(),{houseDerived:true}).houseSensorSilent,false,'er is geen huissensor ingesteld');
+});
+test('andere sensor op een kanaal: opnieuw inlezen, alleen lege kwartieren, daarna niet meer',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'eh-wissel-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const now=morning(),from=now-24*HOUR,history=new History(path.join(dir,'h.json'),{clock:()=>now});let reads=0;
+  const make=house=>{
+    const agent=Object.create(EnergyAgent.prototype);
+    Object.assign(agent,{config:{entities:{house},historyBackfillDays:1},history,clock:()=>now,logger:{error(m,e){throw Error(m+e);}},backfillInflight:null,tools:{invoke:async(tool,ids,s,e)=>{
+      if(tool==='ha.states')return Object.fromEntries(['sensor.oud','sensor.nieuw'].map(id=>[id,{attributes:{unit_of_measurement:'W'}}]));
+      reads++;return ids.map(id=>Array.from({length:Math.ceil((e-s)/QUARTER)},(_,i)=>({entity_id:id,state:id==='sensor.nieuw'?'300':i<8?'unavailable':'500',last_changed:new Date(s+i*QUARTER).toISOString()})));
+    }}});return agent;
+  };
+  // Opslag van beta.24: het kanaal staat als ingelezen genoteerd, zonder sensornaam.
+  history.data.backfilledChannels=['house'];
+  await make('sensor.oud').backfill();assert.equal(reads,1);assert.equal(history.quarters('house',from,from+2*HOUR).size,0);
+  assert.equal((await make('sensor.oud').backfill()).status,'skipped');
+  await make('sensor.nieuw').backfill();assert.equal(reads,2);
+  assert.ok([...history.quarters('house',from,from+2*HOUR).values()].every(v=>v.value===300));assert.equal(history.quarters('house',from,from+2*HOUR).size,8);
+  assert.equal(history.quarters('house',from+3*HOUR,from+3*HOUR+QUARTER).values().next().value.value,500,'bestaande meting blijft');
+  assert.deepEqual(new History(path.join(dir,'h.json')).data.backfilledSources,{house:'sensor.nieuw'});
+  assert.equal((await make('sensor.nieuw').backfill()).status,'skipped');
 });

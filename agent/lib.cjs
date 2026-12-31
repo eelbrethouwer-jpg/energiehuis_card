@@ -324,7 +324,7 @@ class EnergyAgent{
   enrich(result,states){
     const now=Date.parse(result.at),part=(name,fn)=>{try{result[name]=fn();}catch(error){result[name]={status:'failed',quality:'failed',reason:error.message};this.logger.error(`Energy Agent ${name}:`,error.message);}};
     part('historyStatus',()=>{this.history.record(result);this.history.prune(now);return {status:'ok',hours:Object.keys(this.history.data.hours).length,backfilledAt:this.history.data.backfilledAt};});
-    part('patterns',()=>require('./energy/patterns.cjs').analyzePatterns(this.history,{...result.powerW,house:require('./energy/history.cjs').houseValue(result)},now,{houseDerived:(result.readings?.house?.quality??'not_configured')==='not_configured',chargerConfigured:Boolean(this.config.entities?.charger)}));
+    part('patterns',()=>require('./energy/patterns.cjs').analyzePatterns(this.history,{...result.powerW,house:require('./energy/history.cjs').houseValue(result)},now,{houseDerived:(result.readings?.house?.quality??'not_configured')==='not_configured',chargerConfigured:Boolean(this.config.entities?.charger),practiceConfigured:Boolean(this.config.entities?.practice)}));
     part('chargingPlan',()=>require('./energy/charging.cjs').planSessions({priceEntity:states[this.config.entities.price],settings:this.config.charging,solar:result.patterns?.solar,now}));
     part('monthForecast',()=>{
       const {historyForecast,trackAccuracy}=require('./energy/forecast.cjs'),{dateKey}=require('./energy/time.cjs');
@@ -341,15 +341,16 @@ class EnergyAgent{
   backfill(){
     if(this.backfillInflight)return this.backfillInflight;
     // Per kanaal bijhouden: een sensor die later is ingesteld (zoals de praktijkmeter) wordt alsnog ingelezen.
-    // Oudere bestanden kennen alleen backfilledAt; die worden één keer aangevuld, uitsluitend in lege kwartieren.
-    const {BACKFILL_CHANNELS}=require('./energy/backfill.cjs'),done=Array.isArray(this.history.data.backfilledChannels)?this.history.data.backfilledChannels:[],missing=key=>Boolean(this.config.entities[key])&&!done.includes(key);
+    // Ook een kanaal dat aan een andere sensor is gekoppeld wordt opnieuw ingelezen.
+    // Oudere bestanden kennen de sensornaam niet; die worden één keer aangevuld, uitsluitend in lege kwartieren.
+    const {BACKFILL_CHANNELS}=require('./energy/backfill.cjs'),done=Array.isArray(this.history.data.backfilledChannels)?this.history.data.backfilledChannels:[],saved=this.history.data.backfilledSources,sources=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{},missing=key=>Boolean(this.config.entities[key])&&(!done.includes(key)||sources[key]!==this.config.entities[key]);
     if(!this.config.historyBackfillDays||!BACKFILL_CHANNELS.some(missing))return Promise.resolve({status:'skipped'});
     this.backfillInflight=(async()=>{
       const {backfill}=require('./energy/backfill.cjs');
       const states=await this.tools.invoke('ha.states');
       if(!BACKFILL_CHANNELS.some(key=>missing(key)&&states[this.config.entities[key]]))return {status:'skipped'};
       const result=await backfill({reader:{history:(...args)=>this.tools.invoke('ha.history',...args)},history:this.history,config:this.config,states,finite,now:this.clock(),days:this.config.historyBackfillDays});
-      if(result.status==='done'){this.history.data.backfilledAt=new Date(this.clock()).toISOString();this.history.data.backfilledChannels=[...new Set([...done,...result.channels])];this.history.dirty=true;this.history.save();this.audit?.append({type:'history_backfill',agent:'energy',samples:result.samples,days:result.days});}
+      if(result.status==='done'){this.history.data.backfilledAt=new Date(this.clock()).toISOString();this.history.data.backfilledChannels=[...new Set([...done,...result.channels])];this.history.data.backfilledSources={...sources,...Object.fromEntries(result.channels.map(key=>[key,this.config.entities[key]]))};this.history.dirty=true;this.history.save();this.audit?.append({type:'history_backfill',agent:'energy',samples:result.samples,days:result.days});}
       return result;
     })().catch(error=>{this.logger.error('Energy Agent history:',error.message);return {status:'failed',reason:error.message};}).finally(()=>{this.backfillInflight=null;});
     return this.backfillInflight;
