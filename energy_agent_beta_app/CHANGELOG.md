@@ -1,4 +1,7 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.23
+- Nieuw: sluipverbruik. Per week het laagste huisverbruik tussen 00:00 en 06:00, zonder nachten waarin de auto laadde. Bij een blijvende stijging van ongeveer 35 W of meer komt er een advies. Elke nacht wordt vergeleken met dezelfde weekdag. Zonder genoeg vergelijkbare nachten komt er geen oordeel.
+- Hersteld: bij het eenmalig inlezen van oude gegevens viel per dag een kwartier weg.
 ## 0.5.0-beta.22
 - Nieuwe optie `publish_boiler_snapshot` (standaard uit): gas van de cv-ketel met verdeling (vandaag, gisteren, gemiddeld) en het geschatte aantal douches als vijf HA-sensoren. Daarvoor is integratie `energiehuis_energy_agent` 0.6.0 nodig. Douchetijden verlaten de app niet.
 - Hersteld: zolang het gewone gastempo niet geleerd is, zijn douches tijdens verwarmen onbekend in plaats van 0.
