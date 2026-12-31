@@ -20,8 +20,10 @@ const {readYearComparison}=require('./year-statistics.cjs');
 const {readUsageStatistics}=require('./usage-statistics.cjs');
 const floor=require('../predictive/floor-heating.cjs');
 const {readFloorSeries}=require('./floor-statistics.cjs');
+const boiler=require('../predictive/boiler.cjs');
+const {readBoiler}=require('./boiler-source.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
-const VERSION='0.5.0-beta.20';
+const VERSION='0.5.0-beta.21';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,priceLearning:null,evaluationRule:2,imports:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;
@@ -39,6 +41,8 @@ class BetaPredictive{
     // Vloerverwarming staat in een eigen bestand: het wordt eens per uur geschreven, niet bij elke berekening.
     this.floorFile=path.join(path.dirname(this.file),'beta-floor-heating.json');
     const kept=readJson(this.floorFile,null,{recoverCorrupt:true,clock});this.floor={schema:1,days:{},readAt:null,warm:null,problems:[],...(kept?.schema===1?kept:{})};this.floorError=null;this.outdoor=null;
+    this.boilerFile=path.join(path.dirname(this.file),'beta-boiler.json');
+    const keptBoiler=readJson(this.boilerFile,null,{recoverCorrupt:true,clock});this.boiler={schema:1,days:{},readAt:null,rate:null,problems:[],...(keptBoiler?.schema===1?keptBoiler:{})};this.boilerError=null;
     this.last=null;this.usageWeather={};this.usageAt=null;this.weather=null;this.weatherError=null;this.climate=null;this.climateError=null;
   }
   setWeather(weather){this.weather=weather;this.weatherError=null;this.state.priceLearning=null;}      // nieuwe verwachting: opnieuw toetsen
@@ -127,7 +131,7 @@ class BetaPredictive{
     for(const [channel,u] of Object.entries(usage))this.usageWeather[channel]=bestUsageWeather({channel,usage:u,own:temperature,national,now});
     this.usageAt=now;
   }
-  advice(decisions,latest=null,now=this.clock()){return {advice:adviceList({weather:this.usageWeather,weatherAt:this.usageAt,yearComparison:this.yearCmp,decisions,latest,floor:floor.floorAdvice(this.floorView(now)),now}),practiceWeather:weatherStatus(this.usageWeather.practice),usageWeather:weatherOverview(this.usageWeather)};}
+  advice(decisions,latest=null,now=this.clock()){return {advice:adviceList({weather:this.usageWeather,weatherAt:this.usageAt,yearComparison:this.yearCmp,decisions,latest,floor:floor.floorAdvice(this.floorView(now)),boiler:boiler.boilerAdvice(this.boilerView(now)),now}),practiceWeather:weatherStatus(this.usageWeather.practice),usageWeather:weatherOverview(this.usageWeather)};}
   async refreshYearComparison(socket){
     try{const r=await readYearComparison({socket,now:this.clock(),...(this.config.yearComparison||{}),houseId:this.config.entities?.house||null,national:this.climate,onData:d=>this.judgeWeather(d)});this.yearCmp=r;}
     catch(error){this.yearCmp={...(this.yearCmp||{comparison:null,advice:[],inventory:[]}),errors:[String(error.message||error)],at:new Date(this.clock()).toISOString()};}
@@ -150,6 +154,18 @@ class BetaPredictive{
     }catch(error){this.floorError=String(error.message||error);}
   }
   floorView(now=this.clock()){return {...floor.floorView({stored:this.floor.days,now,warm:this.floor.warm,asOf:this.floor.readAt,problems:this.floor.problems}),error:this.floorError};}
+  // Cv-ketel: leest de laatste dagen opnieuw en vervangt ze, net als bij de vloerverwarming. Daarna het verwarmingsgas tegenover de buitentemperatuur.
+  async refreshBoiler(socket,reader){
+    const now=this.clock(),since=Date.parse(this.boiler.readAt||''),days=Number.isFinite(since)?Math.min(10,Math.max(2,Math.ceil((now-since)/DAY)+1)):10;
+    try{
+      const {rows,meter,problems}=await readBoiler({socket,reader,from:floor.dayStart(now,days)-6*HOUR,now});
+      const kept=boiler.mergeDays(this.boiler.days,boiler.measureDays({rows,meter,now,days}),now,this.boiler.rate),rate=boiler.learnRate(kept,now).rate||this.boiler.rate;
+      this.boiler={schema:1,days:kept,readAt:iso(now),rate,problems};this.boilerError=null;writeJsonAtomic(this.boilerFile,this.boiler);
+      const national=this.weather?.temperature?new Map(Object.entries(this.weather.temperature).map(([t,v])=>[Number(t),v])):null;
+      this.usageWeather.heating=bestUsageWeather({channel:'heating',usage:boiler.heatingUsage(kept,rate),own:this.outdoor,national,now});this.usageAt??=now;
+    }catch(error){this.boilerError=String(error.message||error);}
+  }
+  boilerView(now=this.clock()){return {...boiler.boilerView({stored:this.boiler.days,now,rate:this.boiler.rate,asOf:this.boiler.readAt,problems:this.boiler.problems}),error:this.boilerError};}
   // Voorrang: live uit de statistieken energiehuis:*; zo niet beschikbaar, dan de vaste app-optie; anders null.
   historicalUsageView(){
     const live=this.state.usageStats||null,fromStats=live?.usage?summarizeUsage(live.usage):null,fromOption=this.config.historicalUsage?summarizeUsage(this.config.historicalUsage):null;
@@ -213,7 +229,7 @@ class BetaPredictive{
     const s=this.last?.snap,st=this.state;
     const ev=st.outcomes.filter(o=>o.status==='evaluated');
     const mean=f=>ev.length?ev.reduce((x,o)=>x+o[f],0)/ev.length:null;
-    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,floorHeating:this.floorView(this.last?.now??this.clock()),weather:this.weatherView(this.last?.now??this.clock()),snapshot:s?JSON.parse(JSON.stringify(s)):null,
+    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,floorHeating:this.floorView(this.last?.now??this.clock()),boiler:this.boilerView(this.last?.now??this.clock()),weather:this.weatherView(this.last?.now??this.clock()),snapshot:s?JSON.parse(JSON.stringify(s)):null,
       budget:this.budget||{status:'not_configured',reason:'nog niet berekend'},vehicleStatus:this.statusNow||{},management:this.management(),decisions:st.decisions.slice(-8).reverse().map(d=>({at:iso(d.decidedAt),outcome:d.outcome,reason:d.reason,latestSafeStart:d.latestSafeStart,recheckAt:d.recheckAt,expectedSavingEur:d.expectedSavingEur,pessimisticSavingEur:d.pessimisticSavingEur,bestKnownCostEur:d.bestKnownCostEur,evaluated:d.evaluated})),
       learning:{evaluatedDecisions:ev.length,meanAbsErrorEurKwh:mean('maeEurKwh'),meanBiasEurKwh:mean('biasEurKwh'),meanWithinBand:mean('withinBandShare'),backtest:st.backtest,prices:st.priceLearning?{...st.priceLearning.evaluation,daily:st.priceLearning.evaluation.daily.slice(-14).reverse(),usedNow:s?.prices.forecastMethod||null,effect:s?.prices.weatherEffect||null}:null,
         note:ev.length?'Gebaseerd op echte, achteraf beoordeelde adviezen.':'Nog geen beoordeelde adviezen: er worden geen leerresultaten verzonnen.'},

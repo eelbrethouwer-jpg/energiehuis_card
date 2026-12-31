@@ -1,12 +1,20 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.20 · releasevoorstel · vloerverwarming als HA-sensoren
+## Energy Agent Beta 0.5.0-beta.21 · concept · cv-ketel: warmtevraag tegenover gas
+
+- **Basis:** `main` `040ab74` (#176 gemerged); branch `claude/ecstatic-cannon-opaviz`. Opdracht van de eigenaar op 2026-12-31; merge, release en wijzigingen in Home Assistant vragen apart akkoord.
+- **Gebouwd:** gas per dag in drie delen, starts en looptijd, advies bij pendelen en verwarmingsgas in het bestaande weermodel. De gewone app (0.4.0), de integratie (0.5.0) en de HACS-kaart zijn niet veranderd.
+- **Automatisch getest:** met verzonnen reeksen; aantallen en commit staan in de PR.
+- **Praktisch getest:** nog niet.
+- **Gepubliceerd:** nee.
+
+## Energy Agent Beta 0.5.0-beta.20 · gepubliceerd 2026-12-31 · vloerverwarming als HA-sensoren
 
 - **Basis:** `main` `1146dd9` (#175 gemerged); branch `claude/ecstatic-cannon-opaviz`. Akkoord van de eigenaar op 2026-12-31 om te bouwen en te publiceren. Wijzigingen in Home Assistant vragen apart akkoord.
 - **Gebouwd:** optie `publish_floor_snapshot` (standaard uit) en integratie 0.5.0 met tien sensoren. De gewone app (0.4.0) en de HACS-kaart zijn niet veranderd.
 - **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de PR.
 - **Praktisch getest:** nog niet.
-- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `1dc2274`.
 
 ## Energy Agent Beta 0.5.0-beta.19 · gepubliceerd 2026-12-30 · temperatuur tegenover stroomverbruik van de vloerverwarming
 

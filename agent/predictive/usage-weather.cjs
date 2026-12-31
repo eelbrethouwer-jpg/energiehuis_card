@@ -9,6 +9,7 @@ const CFG=Object.freeze({days:120,minHours:22,minTrain:21,minSameWeekday:2,base:
 // Per kanaal: naam, eenheid en vanaf welk verschil het nieuws is. Huis = de eigen sensor voor huisverbruik zonder auto.
 const CHANNELS=Object.freeze({
   gas:{name:'Gas',unit:'m³',minPct:12,minDiff:{day:0.8,week:3.5},title:(p,less)=>`${p}% ${less?'minder':'meer'} gas dan normaal bij dit weer`,action:'Kijk of de thermostaat hoger stond of ergens een raam openstond.'},
+  heating:{name:'Verwarmingsgas',unit:'m³',minPct:12,minDiff:{day:0.8,week:3.5},title:(p,less)=>`${p}% ${less?'minder':'meer'} gas voor verwarming dan normaal bij dit weer`,action:'Kijk of de thermostaat hoger stond of ergens een raam openstond.'},
   practice:{name:'Praktijk',unit:'kWh',minPct:15,minDiff:{day:1.5,week:5},title:(p,less)=>`Praktijk gebruikte ${p}% ${less?'minder':'meer'} stroom dan normaal`,action:'Kijk of verwarming of apparaten langer aanstonden dan nodig.'},
   house:{name:'Huis',unit:'kWh',minPct:15,minDiff:{day:1.5,week:7},title:(p,less)=>`Huis gebruikte ${p}% ${less?'minder':'meer'} stroom dan normaal`,action:'Kijk welke apparaten langer aanstonden dan anders.'}});
 const fin=v=>typeof v==='number'&&Number.isFinite(v),mean=a=>a.reduce((s,x)=>s+x,0)/a.length,sum=a=>a.reduce((s,x)=>s+x,0);

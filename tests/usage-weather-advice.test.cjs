@@ -90,7 +90,7 @@ test('gas: minder of meer dan andere dagen bij dezelfde temperatuur, in m³ en z
   const g=f=>U(make({factor:(_,b)=>b===1?f:1}),'gas'),[a]=P.weatherAdvice(g(0.7),NOW),[b]=P.weatherAdvice(g(1.4),NOW);
   assert.match(a.title,/^\d+% minder gas dan normaal bij dit weer$/);assert.match(a.text,/m³; normaal is ongeveer/);assert.equal(a.tone,'good');assert.equal(b.tone,'watch');assert.match(b.action,/thermostaat/);
   const l=A.adviceList({weather:{gas:g(0.7),practice:U(make({factor:(_,b)=>b===1?0.65:1}))},weatherAt:NOW,now:NOW,yearComparison:year('gasM3','m³',20)});assert.deepEqual(l.map(x=>x.channel),['gas','practice']);
-  assert.deepEqual(A.weatherOverview({gas:g(1)}).map(x=>[x.name,x.status]),[['Gas','normal'],['Praktijk','pending'],['Huis','pending']]);
+  assert.deepEqual(A.weatherOverview({gas:g(1)}).map(x=>[x.name,x.status]),[['Gas','normal'],['Verwarmingsgas','pending'],['Praktijk','pending'],['Huis','pending']]);
 });
 test('huisverbruik komt uit het uurgemiddelde van de vermogenssensor; een onbekende eenheid telt niet',async()=>{
   const {readYearComparison}=require('../agent/beta/year-statistics.cjs');

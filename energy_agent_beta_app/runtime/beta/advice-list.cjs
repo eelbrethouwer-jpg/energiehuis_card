@@ -1,5 +1,5 @@
 'use strict';
-// Eén korte lijst met geldige adviezen uit de bestaande bronnen (verbruik en weer, vorig jaar, patronen, vloerverwarming). Zuivere functies.
+// Eén korte lijst met geldige adviezen uit de bestaande bronnen (verbruik en weer, vorig jaar, patronen, vloerverwarming, cv-ketel). Zuivere functies.
 // Alleen vooraf gekozen velden; geen token, geen uurreeksen, geen bediening. Budget- en laadmeldingen staan elders en komen hier niet in.
 const {CHANNELS,weatherAdvice}=require('../predictive/usage-weather.cjs');
 const {outdoorText,NOT_CORRECTED,gasVerdict}=require('./year-comparison.cjs');
@@ -31,10 +31,13 @@ const nowItems=latest=>{
   return (latest.patterns?.anomalies||[]).map(a=>{const t=anomalyText(a);return {id:`anomaly-${a.channel}`,channel:a.channel==='practice'?'practice':'anomaly',tone:'watch',title:t.title,text:t.reason,action:t.action,basis:null,validUntil:new Date(at+HOUR).toISOString()};});
 };
 // Per kanaal hooguit één oordeel over het totale verbruik: de vergelijking met de buitentemperatuur gaat voor.
-const REPLACES={practice:/^(year-practiceImportKwh|practice-up)-/,gas:/^year-gasM3-/};
-function adviceList({weather={},weatherAt=null,yearComparison=null,decisions=[],latest=null,floor=[],now}){
+const REPLACES={practice:/^(year-practiceImportKwh|practice-up)-/,gas:/^year-gasM3-/,heating:/^year-gasM3-/};
+const judged=r=>r?.status==='ok'&&[r.day,r.week].some(x=>['lower','higher','normal'].includes(x?.status));
+function adviceList({weather={},weatherAt=null,yearComparison=null,decisions=[],latest=null,floor=[],boiler=[],now}){
+  // Zodra het verwarmingsgas zelf te beoordelen is, vervalt het oordeel over al het gas: warm water verstoort dat.
+  if(judged(weather.heating))weather={...weather,gas:undefined};
   const own=weatherAt?Object.values(weather).flatMap(r=>weatherAdvice(r,weatherAt)):[];         // ongewoon verbruik van dit moment blijft er gewoon naast staan
-  const rest=[...nowItems(latest),...yearItems(yearComparison),...patternItems(decisions),...floor].filter(a=>!own.some(o=>REPLACES[o.channel]?.test(a.id))),seen=new Set();
+  const rest=[...nowItems(latest),...yearItems(yearComparison),...patternItems(decisions),...floor,...boiler].filter(a=>!own.some(o=>REPLACES[o.channel]?.test(a.id))),seen=new Set();
   return [...own,...rest].filter(a=>Date.parse(a.validUntil)>now&&!seen.has(a.id)&&seen.add(a.id)).sort((a,b)=>TONE[a.tone]-TONE[b.tone]).slice(0,MAX)
     .map(a=>({id:cut(a.id,80),channel:cut(a.channel,30),tone:a.tone,title:cut(a.title,120),text:cut(a.text,240),action:cut(a.action,160),basis:cut(a.basis,120),validUntil:a.validUntil}));
 }
