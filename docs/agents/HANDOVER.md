@@ -1,5 +1,11 @@
 # Overdracht
 
+## Overdracht Energy Agent Beta · 31 december 2026 · sluipverbruik
+
+Beta.22 (#178) en beta.23 (#180) zijn gemerged en gepubliceerd. Concept beta.24 met integratie 0.7.0 staat op branch `claude/ecstatic-cannon-opaviz`, basis `main` `9376ef1`.
+Open: merge en release van beta.24, app en integratie bijwerken in Home Assistant, en controleren of de nachten van voor 29 december na de aanvullende import meetellen.
+Eerstvolgende stap: na de update onder Energie nu bij "Welke nachten tellen mee" de redenen vergelijken met de bekende laadnachten.
+
 ## Overdracht Energy Agent Beta · 31 december 2026 · cv-ketel
 
 Beta.21 is gemerged (#177) en gepubliceerd. Concept beta.22 met vijf HA-sensoren (integratie 0.6.0) staat op branch `claude/ecstatic-cannon-opaviz`, basis `main` `47fa390`.

@@ -1,6 +1,15 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.23 · akkoord voor publicatie 2026-12-31 · sluipverbruik per week
+## Energy Agent Beta 0.5.0-beta.24 · concept · deels bruikbare nachten en sluipverbruik als HA-sensor
+
+- **Basis:** `main` `9376ef1` (#180 gemerged); branch `claude/ecstatic-cannon-opaviz`. Voorstel door de eigenaar goedgekeurd op 2026-12-31; merge, release en wijzigingen in Home Assistant vragen apart akkoord.
+- **Oorzaak ontbrekende nachten:** de praktijkmeter zit pas sinds beta.16 (29 december) in de historie en werd niet alsnog ingelezen. Nagespeeld met verzonnen gegevens; niet bevestigd op het historiebestand van de eigenaar.
+- **Gebouwd:** laden kost alleen kwartieren, vergelijking per tijdvak, reden per nacht, aanvullende import, optie `publish_standby_snapshot` en integratie 0.7.0. De gewone app blijft 0.4.0.
+- **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de PR.
+- **Praktisch getest:** nog niet.
+- **Gepubliceerd:** nee.
+
+## Energy Agent Beta 0.5.0-beta.23 · gepubliceerd 2026-12-31 · sluipverbruik per week
 
 - **Basis:** PR #172 (`claude/cockpit-60`, `e20752f`) samengevoegd met actuele `main`, plus herstel van twee bevindingen uit review 4: vergelijken met dezelfde weekdag en importvensters op kwartiergrenzen.
 - **Status:** gebouwd en automatisch getest met verzonnen gegevens; niet praktisch getest, niet onafhankelijk herbeoordeeld. De eigenaar gaf akkoord voor merge en publicatie op `beta-apps` na groene GitHub-checks. De gewone app blijft 0.4.0.

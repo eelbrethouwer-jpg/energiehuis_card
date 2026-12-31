@@ -1,5 +1,5 @@
 'use strict';
-// Eenmalig de recorderhistorie inlezen (alleen GET). Vult uitsluitend lege kwartieren.
+// Recorderhistorie inlezen (alleen GET): één keer, en opnieuw als er later een kanaal bij komt. Vult uitsluitend lege kwartieren.
 const {QUARTER}=require('./history.cjs');
 const DAY=86400000;
 const CHANNELS=['net','solar','charger','practice','house','price'];
@@ -49,6 +49,6 @@ async function backfill({reader,history,config,states,finite,now,days}){
       for(const q of quarterValues(rows,start,end,convert,{maxHoldMs,heartbeats})){history.setQuarter(item.channel,q.t,q.value,{overwrite:false,origin:q.held?'recorder_held':'recorder'});samples++;}
     }
   }
-  return {status:'done',samples,days};
+  return {status:'done',samples,days,channels:wanted.map(x=>x.channel)};
 }
-module.exports={backfill,quarterValues};
+module.exports={BACKFILL_CHANNELS:CHANNELS,backfill,quarterValues};

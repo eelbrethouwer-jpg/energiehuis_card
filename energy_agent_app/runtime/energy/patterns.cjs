@@ -72,47 +72,74 @@ function practiceReport(history,now){
   const recentAvg=avg(recent),previousAvg=previous.length===7?avg(previous):null;
   return {quality:daily.length>=7?'indicative':'limited',daily:daily.slice(-14),averageKwhPerDay:recentAvg,previousAverageKwhPerDay:previousAvg,changeFraction:previousAvg>0?(recentAvg-previousAvg)/previousAvg:null,nightStandbyW:night.length?median(night):null};
 }
-// Sluipverbruik: het laagste huisverbruik per nacht (00:00-06:00), zonder nachten waarin de auto laadt.
-// Een stijging telt pas als bijna de hele laatste week hoger ligt dan de vier weken ervoor. Elke nacht wordt vergeleken met
-// dezelfde weekdag, zodat een vast weekpatroon niet stoort, ook niet als een deel van de week door laden wegvalt.
+// Sluipverbruik: het laagste huisverbruik per nacht (00:00-06:00) in de langste periode waarvan vaststaat dat de auto niet laadt.
+// Kwartieren met laden of onbekend laden vervallen, met een kwartier ervoor en erna: meters melden niet gelijk.
+// Een korte rest van de nacht heeft een hoger laagste punt dan een hele nacht. Daarom wordt elke nacht vergeleken over
+// dezelfde kwartieren van eerdere nachten, bij voorkeur op dezelfde weekdag; dat voorkomt een valse stijging.
+// Een stijging telt pas als bijna de hele laatste week hoger ligt dan de vier weken ervoor.
 // Drie bruikbare nachten zijn genoeg voor wie vaak 's nachts laadt, maar dan moeten ze alle drie hoger liggen.
-const STANDBY=Object.freeze({minQuarters:16,chargingW:100,recentDays:7,recentMin:3,referenceDays:28,referenceMin:10,sameMin:3,riseW:35,weeks:8});
-// Per nacht de op een na laagste kwartierwaarde, zodat één meetfout niet telt. subtract = praktijkruimte van het huis aftrekken.
-function nightLows(history,now,subtract,chargerConfigured){
+const STANDBY=Object.freeze({minQuarters:8,minShare:2/3,chargingW:100,recentDays:7,recentMin:3,referenceDays:28,referenceMin:10,sameMin:3,riseW:35,weeks:8,shownNights:14});
+// De op een na laagste kwartierwaarde, zodat één meetfout niet telt.
+const secondLow=values=>[...values].sort((a,b)=>a-b)[1];
+// Langste aaneengesloten reeks kwartieren die aan de voorwaarde voldoet: [begin, einde).
+function longestRun(n,free){
+  let best=[0,0],start=0;
+  for(let i=0;i<=n;i++)if(i===n||!free(i)){if(i-start>best[1]-best[0])best=[start,i];start=i+1;}
+  return best;
+}
+// Per nacht: watts (null = telt niet mee, met reden) en slots = watt per kloktijd. subtract = praktijkruimte van het huis aftrekken.
+function standbyNights(history,now,subtract,chargerConfigured){
   const p=localParts(now),out=[],days=STANDBY.weeks*7,first=now-(days+1)*DAY;
-  // Is de laadpaal ingesteld of ooit gemeten, dan telt een nacht alleen als voor elk kwartier vaststaat dat de auto niet laadde.
+  // Is de laadpaal ingesteld of ooit gemeten, dan is een ontbrekend kwartier onbekend laden, nooit 'niet laden'.
   const hasCharger=chargerConfigured||history.hourly('charger',first,now).length>0;
   for(let back=days-1;back>=0;back--){
-    const from=zonedToUtc(p.year,p.month,p.day-back,0,0),to=zonedToUtc(p.year,p.month,p.day-back,6,0);
+    const from=zonedToUtc(p.year,p.month,p.day-back,0,0),to=zonedToUtc(p.year,p.month,p.day-back,6,0),n=(to-from)/QUARTER;
     if(to>now)continue;
-    const house=history.quarters('house',from,to),charger=history.quarters('charger',from,to),practice=subtract?history.quarters('practice',from,to):null;
-    if((hasCharger&&charger.size<(to-from)/QUARTER)||[...charger.values()].some(c=>c.value>STANDBY.chargingW)||history.chargerPeak(from,to)>STANDBY.chargingW)continue;
-    const values=[];
-    for(const [t,h] of house){
-      if(practice&&!practice.has(t))continue;
+    const house=history.quarters('house',from,to),charger=history.quarters('charger',from-QUARTER,to+QUARTER),practice=subtract?history.quarters('practice',from,to):null;
+    // Ook het kwartier vlak voor en vlak na de nacht telt voor de marge; ligt dat nog in de toekomst, dan niet.
+    const state=Array.from({length:n+2},(_,i)=>{const t=from+(i-1)*QUARTER;return charger.get(t)?.value>STANDBY.chargingW||history.chargerPeak(t,t+QUARTER)>STANDBY.chargingW?'charging':hasCharger&&!charger.has(t)&&t+QUARTER<=now?'unknown':'free';});
+    const near=(i,test)=>test(state[i])||test(state[i+1])||test(state[i+2]);
+    const [begin,end]=longestRun(n,i=>!near(i,s=>s!=='free')),notCharging=longestRun(n,i=>!near(i,s=>s==='charging'));
+    const slots=new Map(),values=[];let noPractice=0;
+    for(let i=begin;i<end;i++){
+      const t=from+i*QUARTER,h=house.get(t);
+      if(!h)continue;
+      if(practice&&!practice.has(t)){noPractice++;continue;}
       const watts=h.value-(practice?practice.get(t).value:0);
-      if(watts>=0)values.push(watts);
+      if(watts<0)continue;
+      values.push(watts);
+      // Nachten met een uur meer of minder (zomer- en wintertijd): vergelijken op kloktijd.
+      const clock=n===24?i:(local=>local.hour*4+Math.floor(local.minute/15))(localParts(t));
+      if(!slots.has(clock))slots.set(clock,watts);
     }
-    if(values.length>=STANDBY.minQuarters)out.push({back,date:dateKey(from),watts:values.sort((a,b)=>a-b)[1]});
+    const need=Math.max(STANDBY.minQuarters,Math.ceil((end-begin)*STANDBY.minShare));
+    const reason=house.size<STANDBY.minQuarters?'few_measurements':end-begin<STANDBY.minQuarters?(notCharging[1]-notCharging[0]<STANDBY.minQuarters?'charging':'charger_unknown'):values.length>=need?null:noPractice&&values.length+noPractice>=need?'practice_unknown':'few_measurements';
+    out.push({back,date:dateKey(from),watts:reason?null:secondLow(values),reason,hours:(end-begin)/4,slots});
   }
   return out;
 }
 const weekday=night=>new Date(night.date+'T12:00:00Z').getUTCDay(),weekend=day=>day===0||day===6;
-// Normale waarde voor deze nacht: dezelfde weekdag; zijn dat er te weinig, dan doordeweeks of weekend. Anders onbekend.
-function usualWatts(night,reference){
-  const day=weekday(night),same=reference.filter(n=>weekday(n)===day),rows=same.length>=STANDBY.sameMin?same:reference.filter(n=>weekend(weekday(n))===weekend(day));
-  return rows.length>=STANDBY.sameMin?median(rows.map(n=>n.watts)):null;
+// Verschil met één eerdere nacht over dezelfde kwartieren; te weinig gedeelde kwartieren is niet vergelijkbaar.
+function sameSlotsRise(night,other){
+  const shared=[...night.slots.keys()].filter(k=>other.slots.has(k));
+  return shared.length<STANDBY.minQuarters?null:secondLow(shared.map(k=>night.slots.get(k)))-secondLow(shared.map(k=>other.slots.get(k)));
 }
-// referenceW = wat voor deze zelfde nachten normaal is, dus niet het gemiddelde van alle nachten.
+// Stijging van deze nacht tegenover dezelfde weekdag; zijn dat er te weinig, dan doordeweeks of weekend. Anders onbekend.
+function nightRise(night,reference){
+  const day=weekday(night),rows=reference.map(n=>({day:weekday(n),rise:sameSlotsRise(night,n)})).filter(r=>r.rise!==null);
+  const same=rows.filter(r=>r.day===day),use=same.length>=STANDBY.sameMin?same:rows.filter(r=>weekend(r.day)===weekend(day));
+  return use.length>=STANDBY.sameMin?Math.min(night.watts,median(use.map(r=>r.rise))):null;
+}
+// referenceW = wat voor deze zelfde nachten en kwartieren normaal is, dus niet het gemiddelde van alle nachten.
 function standbyJudge(nights){
   const recent=nights.filter(n=>n.back<STANDBY.recentDays),reference=nights.filter(n=>n.back>=STANDBY.recentDays&&n.back<STANDBY.recentDays+STANDBY.referenceDays);
-  const known=reference.length>=STANDBY.referenceMin,compared=known?recent.map(n=>({watts:n.watts,usual:usualWatts(n,reference)})).filter(n=>n.usual!==null):[];
-  const enough=compared.length>=STANDBY.recentMin,rises=compared.map(n=>n.watts-n.usual),riseW=enough?median(rises):null;
+  const known=reference.length>=STANDBY.referenceMin,compared=known?recent.map(n=>({watts:n.watts,rise:nightRise(n,reference)})).filter(n=>n.rise!==null):[];
+  const enough=compared.length>=STANDBY.recentMin,riseW=enough?median(compared.map(n=>n.rise)):null;
   const currentW=enough?median(compared.map(n=>n.watts)):recent.length>=STANDBY.recentMin?median(recent.map(n=>n.watts)):null;
-  const base={currentW,referenceW:enough?currentW-riseW:known?median(reference.map(n=>n.watts)):null,recentNights:recent.length,referenceNights:reference.length};
+  const base={currentW,referenceW:enough?currentW-riseW:null,recentNights:recent.length,referenceNights:reference.length};
   if(!known)return {status:'learning',...base};
   if(!enough)return {status:'insufficient',...base};
-  const higher=rises.filter(w=>w>=STANDBY.riseW/2).length;
+  const higher=compared.filter(n=>n.rise>=STANDBY.riseW/2).length;
   return {status:riseW>=STANDBY.riseW&&higher>=Math.max(STANDBY.recentMin,compared.length-1)?'rising':'normal',...base};
 }
 // houseDerived = er is geen huissensor: de huiswaarde is berekend en de praktijkruimte is er al vanaf.
@@ -120,13 +147,13 @@ function standbyJudge(nights){
 // gemeten huiswaarde beoordeeld en zegt de melding dat de stijging ook in de praktijk kan zitten.
 function standbyReport(history,now,{houseDerived=false,chargerConfigured=false}={}){
   const included=!houseDerived&&history.hourly('practice',now-28*DAY,now).length?practiceInHouse(history,now):false;
-  const nights=nightLows(history,now,included===true,chargerConfigured),result=standbyJudge(nights),practice=houseDerived||included===true?'excluded':included===false?'not_subtracted':'unknown';
+  const all=standbyNights(history,now,included===true,chargerConfigured),nights=all.filter(n=>n.reason===null),result=standbyJudge(nights),practice=houseDerived||included===true?'excluded':included===false?'not_subtracted':'unknown';
   const weeks=[];
   for(let w=STANDBY.weeks-1;w>=0;w--){
     const rows=nights.filter(n=>n.back>=w*7&&n.back<(w+1)*7);
     if(rows.length)weeks.push({from:rows[0].date,to:rows.at(-1).date,nights:rows.length,watts:median(rows.map(n=>n.watts))});
   }
-  return {...result,practice,weeks};
+  return {...result,practice,weeks,nights:all.slice(-STANDBY.shownNights).map(({date,watts,reason,hours})=>({date,watts,reason,hours}))};
 }
 function analyzePatterns(history,powerW,now,options){
   return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),standby:standbyReport(history,now,options),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};

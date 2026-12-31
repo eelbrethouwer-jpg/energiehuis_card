@@ -87,6 +87,34 @@ sensoren niet beschikbaar. Douchetijden staan niet in het bestand. De sensoren
 hebben geen `state_class`, want het gas zit al in de gewone gasmeter.
 Terugdraaien: optie uitzetten en het bestand verwijderen.
 
+## Sluipverbruik van de Beta (optioneel)
+Zet in de Energy Agent Beta (vanaf 0.5.0-beta.24) de optie
+`publish_standby_snapshot` aan. Nodig: integratie 0.7.0. De Beta schrijft
+de uitkomst naar
+`/share/energiehuis_energy_agent/beta-sluipverbruik.json`.
+
+Sensor: `sensor.energiehuis_energy_agent_sluipverbruik`, in W. De stand is het
+huidige laagste huisverbruik in de nacht.
+
+| Attribuut | Betekenis |
+| --- | --- |
+| `status` | `leert_nog`, `geen_gegevens`, `normaal` of `gestegen` |
+| `eerder` | wat voor dezelfde nachten en tijden eerder normaal was, in W |
+| `nachten`, `nachten_eerder` | bruikbare nachten in de laatste week en in de vier weken ervoor |
+| `praktijk` | `afgetrokken`, `niet_afgetrokken` of `onbekend` |
+| `weken` | hooguit 8 weken met `van`, `tot`, `nachten` en `watt` |
+| `label`, `bijgewerkt` | schatting; moment van de analyse |
+
+- `geen_gegevens`: minder dan drie bruikbare nachten in de laatste week. De
+  stand is dan onbekend, nooit 0.
+- `leert_nog`: de stand is bekend, maar er zijn te weinig vergelijkbare eerdere
+  nachten. `eerder` is dan onbekend.
+
+Is het bestand ouder dan twee uur of beschadigd, dan is de sensor niet
+beschikbaar. Er is geen `state_class`, want het is een schatting. `weken` wordt
+niet in de recorder bewaard. Terugdraaien: optie uitzetten en het bestand
+verwijderen.
+
 ## Prijsverwachting van de Beta (optioneel)
 Zet in de Energy Agent Beta (vanaf 0.5.0-beta.17) de optie
 `publish_price_snapshot` aan. Nodig: integratie 0.4.0. De Beta schrijft
