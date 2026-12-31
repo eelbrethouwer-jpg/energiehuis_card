@@ -7,11 +7,18 @@
 
 ## Energy Agent Beta 0.5.0-beta.22 · concept · cv-ketel als HA-sensoren
 
+## HACS-kaart · concept · weekpieken en de 40 A: drie punten uit review 3 (gemerged, #179)
+
+- **Basis:** `main` `cb1ec4d` (#178 gemerged); branch `claude/ecstatic-cannon-opaviz`. Herstelt de open bevindingen op PR #155 (`c1d961c`): lopend uur, meetdekking en de grens van 60 seconden.
+- **Status:** gebouwd en automatisch getest; niet praktisch getest, niet onafhankelijk herbeoordeeld, niet uitgebracht. `EH_VERSION` blijft 1.47.0; de weekpieken zitten nog niet in een release.
+
+## Energy Agent Beta 0.5.0-beta.22 · gepubliceerd 2026-12-31 · cv-ketel als HA-sensoren
+
 - **Basis:** `main` `47fa390` (#177 gemerged); branch `claude/ecstatic-cannon-opaviz`. Opdracht van de eigenaar op 2026-12-31; merge, release en wijzigingen in Home Assistant vragen apart akkoord.
 - **Gebouwd:** optie `publish_boiler_snapshot` (standaard uit) en integratie 0.6.0 met vijf sensoren. De gewone app (0.4.0) en de HACS-kaart zijn niet veranderd.
 - **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de PR.
 - **Praktisch getest:** nog niet.
-- **Gepubliceerd:** nee.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `b757f7a`.
 
 ## Energy Agent Beta 0.5.0-beta.21 · gepubliceerd 2026-12-31 · cv-ketel: warmtevraag tegenover gas
 

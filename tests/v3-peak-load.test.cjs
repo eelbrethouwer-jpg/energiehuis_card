@@ -163,3 +163,59 @@ test('lege zonsensor: rest is een ondergrens, tenzij vaststaat dat er geen panel
  assert.equal(w.combination.restMinimum,false);
  assert.doesNotMatch(ehPkHtml({_ehPk:{weeks:[w]}}),/minstens|Zonnepanelen:/);
 });
+
+const RUN=new Date(2026,11,9,14).getTime(); // het lopende uur bij NOW = 14:20
+test('piek in het lopende uur telt mee, uit 5-minutenvakken en uit ruwe metingen',async()=>{
+ const hour={'sensor.net':[row(PEAK,3000,8050,200)]};
+ let weeks=await ehPkFetch(ha({hour,fine:{'sensor.net':[row(RUN+10*MIN,6000,9200,500)]}}),c,NOW),w=weeks[0];
+ assert.equal(w.peak.w,9200);assert.equal(w.peak.t,RUN);assert.equal(w.peak.open,true);assert.equal(w.expected,62);assert.equal(w.hours,1);
+ assert.equal(weeks[1].peak,null,'alleen de lopende week');
+ let html=ehPkHtml({_ehPk:{weeks}});
+ assert.match(html,/aansluiting van 40 A bereikt/);assert.match(html,/Het lopende uur telt mee, maar is nog niet compleet/);
+ // Nog geen vak verwerkt: de ruwe meting van 14:18 telt al.
+ const history={'sensor.net':[at(RUN-5*MIN,500),at(RUN+18*MIN,-9500),at(RUN+19*MIN,500)],'sensor.alfen':[at(RUN-5*MIN,0)],'sensor.oven':[at(RUN-5*MIN,0)],'sensor.pv':[at(RUN-5*MIN,9800)]};
+ w=(await ehPkFetch(ha({hour,history}),c,NOW))[0];
+ assert.equal(w.peak.w,9500);assert.equal(w.peak.dir,'teruglevering');assert.equal(w.combination.at,RUN+18*MIN);assert.equal(w.combination.rest,300);
+ html=ehPkHtml({_ehPk:{weeks:await ehPkFetch(ha({hour}),c,NOW)}});
+ assert.match(html,/Het lopende uur heeft nog geen metingen/);
+});
+
+test('uitval die twee vakken half raakt: het piekuur is gedeeltelijk gemeten',async()=>{
+ const hour={'sensor.net':[row(PEAK-H,500),row(PEAK,3000,8050,200)]},fine={'sensor.net':full(PEAK-H).concat(full(PEAK))};
+ const net=[at(PEAK-5*MIN,500),at(PEAK+MIN,'unavailable'),at(PEAK+9*MIN,500),at(PEAK+30*MIN,8050),at(PEAK+31*MIN,500)];
+ const h=ha({hour,fine,history:{'sensor.net':net}});
+ const weeks=await ehPkFetch(h,c,NOW);
+ assert.equal(weeks[0].partial,1);assert.match(ehPkHtml({_ehPk:{weeks}}),/1 uur maar gedeeltelijk gemeten/);
+ // Volgende verversing: zelfde piek, dus de ruwe historie niet opnieuw, maar de uitval blijft vermeld.
+ const n=h.calls.length,again=await ehPkFetch(h,c,NOW,weeks);
+ assert.equal(h.calls.slice(n).filter(m=>m.type==='history/history_during_period').length,1,'alleen het lopende uur');
+ assert.equal(again[0].partial,1);assert.deepEqual(again[0].combination,weeks[0].combination);
+});
+
+test('twaalf gevulde vakken zijn geen bewijs van volledige dekking',async()=>{
+ const from=ehPkWeeks(NOW),hour={'sensor.net':[]},fine={'sensor.net':[]};
+ for(const w of from)for(let t=w.from;t<w.until;t+=H){hour['sensor.net'].push(row(t,500));fine['sensor.net'].push(...full(t));}
+ const weeks=await ehPkFetch(ha({hour,fine}),c,NOW);
+ assert.ok(weeks.every(w=>!w.missing&&!w.partial&&!w.unknown));
+ const html=ehPkHtml({_ehPk:{weeks}});
+ assert.match(html,/Daarboven bleef hoogstens ≈/);assert.match(html,/Of alles is gemeten, staat niet vast/);assert.doesNotMatch(html,/Er ontbreken metingen/);
+});
+
+test('schakelen precies 60 seconden voor of na de piek is onzeker, 61 seconden niet',async()=>{
+ const P=PEAK+10*MIN,run=async s=>{
+  const history={'sensor.net':[at(PEAK-5*MIN,500),at(P,8050)],'sensor.oven':[at(PEAK-5*MIN,0),at(P+s*1000,2100)],'sensor.alfen':[at(PEAK-5*MIN,0)],'sensor.pv':[at(PEAK-5*MIN,0)]};
+  return (await ehPkFetch(ha({hour:{'sensor.net':[row(PEAK,3000,8050,200)]},history}),c,NOW))[0].combination.parts.find(p=>p.key==='sensor.oven');
+ };
+ for(const s of [-60,60]){const p=await run(s);assert.equal(p.w,null,String(s));assert.equal(p.changing,true);}
+ assert.equal((await run(-61)).w,2100);assert.equal((await run(61)).w,0);
+});
+
+test('de kaart ververst elke 5 minuten, niet vaker',async()=>{
+ const P=registry.get('energiehuis-card').prototype,h=ha({hour:{}}),card={_hass:h,config:c,_schedule(){}};
+ const keep=NOW;let clock=keep;const old=FakeDate.now;FakeDate.now=()=>clock;
+ try{
+  await P._ehPkLoad.call(card);const n=h.calls.length;assert.ok(n>0);
+  clock=keep+30000;await P._ehPkLoad.call(card);assert.equal(h.calls.length,n);
+  clock=keep+6*MIN;await P._ehPkLoad.call(card);assert.ok(h.calls.length>n);
+ }finally{FakeDate.now=old;}
+});
