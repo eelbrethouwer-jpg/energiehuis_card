@@ -28,7 +28,8 @@ const patternItems=decisions=>(decisions||[]).filter(d=>['practice','solar','sta
 // Ongewoon verbruik gaat over dit moment: alleen de laatste meting telt, niet de melding van eerder vandaag.
 const nowItems=latest=>{
   const at=Date.parse(latest?.at||'');if(!Number.isFinite(at))return [];
-  return (latest.patterns?.anomalies||[]).map(a=>{const t=anomalyText(a);return {id:`anomaly-${a.channel}`,channel:a.channel==='practice'?'practice':'anomaly',tone:'watch',title:t.title,text:t.reason,action:t.action,basis:null,validUntil:new Date(at+HOUR).toISOString()};});
+  const s=latest.patterns?.standby,silent=s?.houseSensorSilent===true?[{id:'house-sensor-night',channel:'standby',tone:'watch',title:'Huissensor meet \'s nachts niet',text:`In ${s.houseMissingNights} van de laatste 7 nachten gaf de huissensor te weinig metingen. Waar dat kan, is het nachtverbruik berekend uit net min laadpaal.`,action:'Controleer de sensor bij house in entities_json.',basis:null,validUntil:new Date(at+HOUR).toISOString()}]:[];
+  return silent.concat((latest.patterns?.anomalies||[]).map(a=>{const t=anomalyText(a);return {id:`anomaly-${a.channel}`,channel:a.channel==='practice'?'practice':'anomaly',tone:'watch',title:t.title,text:t.reason,action:t.action,basis:null,validUntil:new Date(at+HOUR).toISOString()};}));
 };
 // Per kanaal hooguit één oordeel over het totale verbruik: de vergelijking met de buitentemperatuur gaat voor.
 const REPLACES={practice:/^(year-practiceImportKwh|practice-up)-/,gas:/^year-gasM3-/,heating:/^year-gasM3-/};

@@ -5,6 +5,7 @@
 // Praktijk: eigen meter, ook voor andere apparaten. Verwarming wordt alleen apart genoemd als blokken van dezelfde grootte aantoonbaar met een temperatuurstijging samengaan; anders blijft het "praktijk totaal".
 const {median}=require('./price-forecast.cjs');
 const {localParts,dateKey,zonedToUtc}=require('../energy/time.cjs');
+const {sunIsDown}=require('../energy/sun.cjs');
 const STEP=300e3,HOUR=3600e3,DAY=24*HOUR,KWH=STEP/HOUR/1000;          // KWH: van W over één stap naar kWh
 const CFG=Object.freeze({
   minRiseC:0.25,aboveSetC:0.3,maxTempGap:3,                             // temperatuurstijging; niet beginnen ruim boven de instelling; hooguit 15 minuten gat
@@ -16,12 +17,6 @@ const CFG=Object.freeze({
 const fin=v=>typeof v==='number'&&Number.isFinite(v),sum=a=>a.reduce((s,x)=>s+x,0),mean=a=>sum(a)/a.length,r3=v=>fin(v)?Math.round(v*1000)/1000:null;
 const known=a=>a.filter(fin),quantile=(a,q)=>{const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*q,l=Math.floor(i);return s[l]+(s[Math.min(l+1,s.length-1)]-s[l])*(i-l);};
 const dayStart=(now,back)=>{const p=localParts(now);return zonedToUtc(p.year,p.month,p.day-back,0,0);};
-// Zonshoogte midden in Nederland, op een halve graad. Alleen om een omvormer die 's nachts zwijgt als 0 te mogen lezen; overdag blijft een ontbrekende zonmeting ontbreken.
-function sunIsDown(t){
-  const n=t/DAY-10957.5,rad=Math.PI/180,g=(357.528+0.9856003*n)*rad,l=(280.46+0.9856474*n+1.915*Math.sin(g)+0.02*Math.sin(2*g))*rad,e=23.439*rad;
-  const dec=Math.asin(Math.sin(e)*Math.sin(l)),ra=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)),sidereal=(280.46062+360.98564737*n+5.2)*rad;
-  return Math.sin(52.1*rad)*Math.sin(dec)+Math.cos(52.1*rad)*Math.cos(dec)*Math.cos(sidereal-ra)<Math.sin(-2*rad);
-}
 // Restvermogen = net (afname positief) + zon - laadpaal - praktijk, gelijk aan de huisberekening in lib.cjs. Ontbreekt één meting, dan is het restvermogen onbekend.
 function restPower({net,solar,charger,practice}){
   const out=new Map();
