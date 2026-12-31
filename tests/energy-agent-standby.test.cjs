@@ -18,7 +18,7 @@ function build(values,{nights=45}={}){
   const history=new History(null);
   for(let back=nights-1;back>=0;back--){
     const from=zonedToUtc(2026,12,29-back,0,0);
-    for(let i=0;i<24;i++){
+    for(let i=-1;i<=24;i++){ // ook het kwartier voor en na de nacht, nodig voor de marge rond het laden
       // Koelkast die aan en uit gaat plus wat ruis: het minimum is het sluipverbruik.
       const base={house:200+(back*7%5)*3+(i%3)*40,charger:0,...values(back,i)};
       for(const [channel,value] of Object.entries(base))if(value!==null)history.setQuarter(channel,from+i*QUARTER,value);
@@ -45,11 +45,11 @@ test('gelijk verbruik of één hoge nacht geeft geen melding',()=>{
   assert.equal(standbyReport(build(back=>back===1?{house:900}:{}),morning()).status,'normal');
 });
 
-test('een nacht waarin de auto laadt telt niet mee',()=>{
-  // Elke nacht van de laatste week 's nachts even laden, met een hoger huisverbruik als restfout.
+test('kort laden kost alleen de kwartieren eromheen, een hele nacht laden de hele nacht',()=>{
+  // Drie nachten even laden.
   const history=build((back,i)=>back<3?{house:600,charger:i===10?7000:0}:{});
   const report=standbyReport(history,morning());
-  assert.equal(report.status,'normal');assert.equal(report.recentNights,4);
+  assert.equal(report.status,'normal');assert.equal(report.recentNights,7);assert.equal(report.nights.at(-1).hours,3,'van kwartier 12 tot en met 23');
   assert.equal(standbyReport(build(back=>back<7?{house:600,charger:7000}:{}),morning()).status,'insufficient');
 });
 
@@ -80,10 +80,10 @@ test('een vast weekpatroon houdt de melding van een stijging niet tegen',()=>{
   assert.equal(standbyReport(build(weekly(50)),morning()).status,'rising');
 });
 
-test('een nacht met een deels onbekende laadpaal telt niet mee',()=>{
-  // Vier kwartieren zonder laadpaalmeting (een sessie kan daarin vallen), de rest 0 W.
-  const report=standbyReport(build((back,i)=>back<7?{house:600,charger:i>=8&&i<12?null:0}:{}),morning());
-  assert.equal(report.status,'insufficient');assert.equal(report.recentNights,0);
+test('kwartieren met een onbekende laadpaal tellen niet mee, ook niet als het huis daar laag was',()=>{
+  // Kwartier 8 t/m 11 zonder laadpaalmeting, met een laag huisverbruik; kwartier 7 en 12 zijn marge.
+  const report=standbyReport(build((back,i)=>back<7&&i>=7&&i<13?{house:20,charger:i>=8&&i<12?null:0}:{house:200}),morning());
+  assert.equal(report.recentNights,7);assert.equal(report.currentW,200);assert.equal(report.nights.at(-1).hours,2.75);
 });
 
 test('zonder huissensor wordt de praktijkruimte niet nog eens van de berekende huiswaarde afgetrokken',async()=>{
@@ -115,15 +115,16 @@ test('een nieuwe sluipverbruikmelding vervangt die van de vorige week',()=>{
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
-test('laden dat binnen hetzelfde kwartier stopt sluit de nacht toch uit',()=>{
-  const history=build(back=>back<7?{house:600}:{});
+test('laden dat binnen hetzelfde kwartier stopt laat dat kwartier en de marge vervallen',()=>{
+  const history=build((back,i)=>back<7&&i>=7&&i<=9?{house:20}:{house:200});
+  assert.equal(standbyReport(history,morning()).currentW,20,'zonder laden telt de lage waarde');
   for(let back=0;back<7;back++){
     const at=zonedToUtc(2026,12,29-back,2,0)+5*60000;
     history.record({at:new Date(at).toISOString(),powerW:{charger:7000},readings:{}});
     history.record({at:new Date(at+7*60000).toISOString(),powerW:{charger:0},readings:{}});
   }
   const report=standbyReport(history,morning());
-  assert.equal(report.status,'insufficient');assert.equal(report.recentNights,0);
+  assert.equal(report.recentNights,7);assert.equal(report.currentW,200);
 });
 
 test('een korte laadsessie uit de recorderhistorie sluit de nacht ook uit',async()=>{
@@ -217,4 +218,97 @@ test('recorderimport die midden in een nachtelijk kwartier begint houdt alle nac
   for(const back of [1,2,20]){const from=zonedToUtc(2026,12,29-back,0,0);assert.equal(history.quarters('charger',from,from+6*HOUR).size,24,String(back));}
   const report=standbyReport(history,now,{chargerConfigured:true});
   assert.ok(report.recentNights>=6);assert.equal(report.referenceNights,28);assert.equal(report.status,'normal');
+});
+
+// ---- Deels bruikbare nachten
+const reasons=report=>report.nights.map(n=>n.reason);
+test('elke nacht deels laden: de rest van de nacht telt, een echte stijging wordt gemeld',()=>{
+  // Laden van 00.00 tot 03.00; na de marge blijft 03.15 tot 06.00 over. Tijdens het laden is de huiswaarde onbetrouwbaar laag.
+  const run=rise=>standbyReport(build((back,i)=>i<12?{charger:7000,house:5}:{house:200+(back<7?rise:0)}),morning());
+  const up=run(50);assert.deepEqual([up.status,up.currentW,up.referenceW,up.recentNights,up.referenceNights],['rising',250,200,7,28]);
+  assert.equal(up.nights.at(-1).hours,2.75);assert.equal(run(0).status,'normal');
+});
+
+test('een hele nacht laden of te weinig rust telt niet mee, met reden',()=>{
+  const all=standbyReport(build(()=>({charger:7000})),morning());
+  assert.deepEqual([all.status,all.currentW,all.recentNights],['learning',null,0]);assert.ok(reasons(all).every(r=>r==='charging'));assert.equal(all.nights.length,14);
+  // Rust van 04.00 tot 06.00 is met de marge maar 1 uur en 45 minuten; vanaf 03.45 is het precies 2 uur.
+  assert.equal(standbyReport(build((back,i)=>i<16?{charger:7000}:{}),morning()).recentNights,0);
+  assert.equal(standbyReport(build((back,i)=>i<15?{charger:7000}:{}),morning()).recentNights,7);
+});
+
+test('één ontbrekend kwartier van laadpaal, huis of praktijk kost niet de hele nacht',()=>{
+  for(const gap of [{charger:null},{house:null}]){const report=standbyReport(build((back,i)=>i===10?gap:{}),morning());assert.equal(report.recentNights,7,JSON.stringify(gap));assert.equal(report.status,'normal');}
+});
+
+test('redenen: laden onbekend, te weinig metingen en praktijk onbekend',()=>{
+  const last=values=>standbyReport(build(values),morning()).nights.at(-1).reason;
+  assert.equal(last(()=>({charger:null})),null,'zonder laadpaal is er niets uit te sluiten');
+  assert.equal(standbyReport(build(()=>({charger:null})),morning(),{chargerConfigured:true}).nights.at(-1).reason,'charger_unknown');
+  assert.equal(last((back,i)=>back===0&&i%6===0?{charger:null}:{}),'charger_unknown');
+  assert.equal(last((back,i)=>back===0&&i>3?{house:null}:{}),'few_measurements');
+  assert.equal(last((back,i)=>back===0&&i%2?{house:null}:{}),'few_measurements','de helft van een lange periode is te weinig');
+});
+
+test('laden over middernacht of vlak na 06.00 uur kost ook het eerste of laatste kwartier',()=>{
+  const history=build(()=>({})),midnight=zonedToUtc(2026,12,29,0,0),six=zonedToUtc(2026,12,29,6,0);
+  history.setQuarter('charger',midnight-QUARTER,7000);history.setQuarter('charger',midnight-24*HOUR-QUARTER,0);history.setQuarter('charger',six,7000);
+  assert.equal(standbyReport(history,morning()).nights.at(-1).hours,5.5);
+  const gap=build((back,i)=>i===24?{charger:null}:{});assert.equal(standbyReport(gap,morning()).nights.at(-1).hours,5.75,'onbekend na 06.00 uur kost de marge');
+});
+
+test('zomer- en wintertijd: nachten van 5 en 7 uur worden op kloktijd vergeleken',()=>{
+  for(const [y,m,d,hours] of [[2027,3,28,5],[2026,10,25,7]]){
+    const history=new History(null),now=zonedToUtc(y,m,d,9,0);
+    for(let back=40;back>=0;back--)for(let t=zonedToUtc(y,m,d-back,0,0)-QUARTER;t<=zonedToUtc(y,m,d-back,6,0);t+=QUARTER){
+      // Na 04.00 uur kloktijd draait er elke nacht iets extra; laden tot 03.00 uur.
+      const late=t>=zonedToUtc(y,m,d-back,4,0);
+      history.setQuarter('charger',t,t<zonedToUtc(y,m,d-back,1,0)?7000:0);history.setQuarter('house',t,(late?300:200)+(back<7?50:0));
+    }
+    const report=standbyReport(history,now);
+    assert.equal(report.recentNights,7);assert.equal(report.status,'rising');assert.equal(report.currentW-report.referenceW,50);
+    assert.equal(report.nights.at(-1).hours,hours-1.25);
+  }
+});
+
+test('korte nachten geven geen valse stijging, ook niet als het huis tegen de ochtend meer verbruikt',()=>{
+  // Referentie: hele nachten van 200 W met 300 W na 04.00 uur. Laatste week: alleen 03.45 tot 06.00 uur over.
+  const house=(i,rise)=>(i>=14?300:200)+rise,run=rise=>standbyReport(build((back,i)=>back<7&&i<14?{charger:7000}:{house:house(i,back<7?rise:0)}),morning());
+  const same=run(0);assert.equal(same.recentNights,7);assert.equal(same.currentW,300,'zelf hoger dan een hele nacht');assert.equal(same.referenceW,300,'maar zo is het in dit tijdvak altijd');assert.equal(same.status,'normal');
+  assert.equal(run(50).status,'rising');
+});
+
+test('nachten zonder genoeg gedeelde kwartieren worden niet vergeleken',()=>{
+  // Eerder alleen de vroege nacht vrij, nu alleen de late.
+  const report=standbyReport(build((back,i)=>(back<7?i<12:i>=12)?{charger:7000}:{house:back<7?300:200}),morning());
+  assert.equal(report.recentNights,7);assert.equal(report.referenceNights,28);assert.equal(report.status,'insufficient');assert.equal(report.currentW,300);assert.equal(report.referenceW,null);
+});
+
+test('korte nachten met koelkast en pomp: zelden een valse stijging, een echte wordt gevonden',()=>{
+  let seed=11;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  const trial=rise=>{
+    const shift=Array.from({length:45},()=>[rnd()*60,rnd()*90]);
+    return standbyReport(build((back,i)=>{const m=i*15+rnd()*15,on=(k,p,d)=>((m+shift[back][k])%p)/p<d;const w=180+rnd()*10+(on(0,60,.4)?80:0)+(on(1,90,.35)?70:0)+(i>=16?45:0)+(back<7?rise:0);return back<7&&i<15?{charger:7000,house:w}:{house:w};}),morning()).status;
+  };
+  const count=rise=>Array.from({length:60},()=>trial(rise)).filter(s=>s==='rising').length;
+  const wrong=count(0),found=count(60);assert.ok(wrong<=1,'vals '+wrong);assert.ok(found>=48,'gevonden '+found);
+});
+
+test('een later ingestelde praktijkmeter wordt alsnog ingelezen; zonder die historie telt geen nacht',async()=>{
+  // Verzonnen maand: huis en laadpaal in de historie sinds de 5e, de praktijk pas sinds de 17e; laden op oneven dagen en vanaf de 17e elke nacht.
+  const now=zonedToUtc(2026,11,19,15,0),free=[6,8,10,12,14,16],dir=fs.mkdtempSync(path.join(os.tmpdir(),'eh-standby-')),entities={net:'sensor.net',solar:'sensor.zon',charger:'sensor.laadpaal',house:'sensor.huis',practice:'sensor.praktijk'};
+  const at=t=>{const d=Number(new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric'}).format(t)),q=Math.round((t-zonedToUtc(2026,11,d,0,0))/QUARTER),practice=q>36&&q<60?1500:40,charger=q>=4&&q<16&&!free.includes(d)?7000:0,house=260+(q%3)*30+practice;return {d,practice,charger,house,solar:0,net:house+charger};};
+  try{
+    const history=new History(path.join(dir,'state.history.json'));
+    for(let t=zonedToUtc(2026,11,5,0,0);t<now;t+=QUARTER){const v=at(t);for(const c of Object.keys(entities))if(c!=='practice'||v.d>=17)history.setQuarter(c,t,v[c]);}
+    history.data.backfilledAt='2026-11-08T09:00:00.000Z';
+    const before=standbyReport(history,now,{chargerConfigured:true});
+    assert.deepEqual([before.status,before.recentNights,before.referenceNights,before.weeks.length,before.practice],['learning',0,0,0,'excluded']);assert.ok(reasons(before).includes('practice_unknown'));
+    let calls=0;const states=Object.fromEntries(Object.values(entities).map(id=>[id,{state:'0',attributes:{unit_of_measurement:'W'}}]));
+    const reader={states:async()=>states,history:async(ids,start,end)=>{calls++;return end<=zonedToUtc(2026,11,5,0,0)?[]:Object.entries(entities).map(([c,id])=>{const rows=[];for(let t=Math.max(start,zonedToUtc(2026,11,5,0,0));t<end;t+=QUARTER)rows.push({entity_id:id,last_changed:new Date(t).toISOString(),state:String(at(t)[c])});return rows;}).filter(r=>r.length);}};
+    const agent=()=>new EnergyAgent({config:{entities,historyBackfillDays:28,sensorMaxAgeMinutes:30,features:{}},reader,store:Object.assign(new JsonStore(path.join(dir,'state.json')),{data:null}),history,clock:()=>now,logger:{error(){}}});
+    assert.equal((await agent().backfill()).status,'done');assert.equal(calls,28);
+    const after=standbyReport(history,now,{chargerConfigured:true});assert.ok(after.recentNights>=2);assert.ok(after.referenceNights>=4);assert.ok(!reasons(after).includes('practice_unknown'));
+    assert.equal((await agent().backfill()).status,'skipped');assert.equal(calls,28,'niet elke start opnieuw');
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

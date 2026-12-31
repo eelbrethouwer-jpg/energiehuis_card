@@ -2,7 +2,7 @@
 from datetime import timedelta
 import logging
 from homeassistant.components.sensor import SensorEntity
-from .bridge import read_advice_snapshot, read_boiler_snapshot, read_floor_snapshot, read_price_snapshot, read_snapshot, read_year_snapshot
+from .bridge import read_advice_snapshot, read_boiler_snapshot, read_floor_snapshot, read_price_snapshot, read_snapshot, read_standby_snapshot, read_year_snapshot
 
 _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(seconds=30)
@@ -31,7 +31,7 @@ BOILER_SENSORS = (
 )
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([EnergyAgentSensor(), EnergyAgentYearSensor(), EnergyAgentAdviceSensor(), EnergyAgentPriceSensor(), *(EnergyAgentFloorSensor(*item) for item in FLOOR_SENSORS), *(EnergyAgentBoilerSensor(*item) for item in BOILER_SENSORS)], True)
+    async_add_entities([EnergyAgentSensor(), EnergyAgentYearSensor(), EnergyAgentAdviceSensor(), EnergyAgentPriceSensor(), *(EnergyAgentFloorSensor(*item) for item in FLOOR_SENSORS), *(EnergyAgentBoilerSensor(*item) for item in BOILER_SENSORS), EnergyAgentStandbySensor()], True)
 
 class EnergyAgentSensor(SensorEntity):
     _attr_name = "Energiehuis Energy Agent"
@@ -180,6 +180,34 @@ class EnergyAgentBoilerSensor(SensorEntity):
         self._attr_native_value = item["value"]
         self._attr_extra_state_attributes = {
             **{key: value for key, value in item.items() if key != "value"},
+            "label": "schatting",
+            "bijgewerkt": data["as_of"],
+        }
+
+
+class EnergyAgentStandbySensor(SensorEntity):
+    """Sluipverbruik uit de Beta (optioneel). Geen state_class: het is een schatting. Te weinig nachten is onbekend, nooit 0."""
+    _attr_name = "Energiehuis Energy Agent sluipverbruik"
+    _attr_unique_id = "energiehuis_energy_agent_sluipverbruik"
+    _attr_icon = "mdi:power-sleep"
+    _attr_native_unit_of_measurement = "W"
+    _attr_device_class = "power"
+    _attr_suggested_display_precision = 0
+    _attr_should_poll = True
+    _unrecorded_attributes = frozenset({"weken"})
+    _attr_available = False
+
+    async def async_update(self):
+        try:
+            data = await self.hass.async_add_executor_job(read_standby_snapshot)
+        except (OSError, ValueError, UnicodeError):
+            self._attr_available = False
+            self._attr_extra_state_attributes = {}
+            return
+        self._attr_available = True
+        self._attr_native_value = data["value"]
+        self._attr_extra_state_attributes = {
+            **{key: value for key, value in data.items() if key not in ("value", "as_of")},
             "label": "schatting",
             "bijgewerkt": data["as_of"],
         }

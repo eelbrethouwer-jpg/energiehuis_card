@@ -1,7 +1,7 @@
 """Read a bounded local snapshot. No network or service calls."""
 import json
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 SNAPSHOT = Path("/share/energiehuis_energy_agent/status.json")
@@ -132,6 +132,48 @@ def read_floor_snapshot(path=FLOOR_SNAPSHOT, now=None):
         raise ValueError("invalid snapshot")
     values = {key: _pick(item, FLOOR_FIELDS) for key, item in data["values"].items()}
     return {"as_of": data["asOf"], "status": data["status"], "practice_status": data["practiceStatus"], "values": values}
+
+STANDBY_SNAPSHOT = Path("/share/energiehuis_energy_agent/beta-sluipverbruik.json")
+STANDBY_STATUS = ("leert_nog", "geen_gegevens", "normaal", "gestegen")
+STANDBY_PRACTICE = ("afgetrokken", "niet_afgetrokken", "onbekend")
+
+def read_standby_snapshot(path=STANDBY_SNAPSHOT, now=None):
+    """Sluipverbruik in watt; alleen bekende velden, hooguit acht weken."""
+    now = now or datetime.now(timezone.utc)
+    with path.open("rb") as f:
+        raw = f.read(32769)
+    if len(raw) > 32768:
+        raise ValueError("snapshot too large")
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("schema") != 1 or not isinstance(data.get("weken"), list):
+        raise ValueError("invalid snapshot")
+    if data.get("status") not in STANDBY_STATUS or data.get("praktijk") not in STANDBY_PRACTICE:
+        raise ValueError("invalid snapshot")
+    value = _number(data.get("value"))
+    if (value is None) != (data["status"] == "geen_gegevens"):
+        raise ValueError("invalid snapshot")
+    if now - _moment(data.get("asOf")) > ADVICE_MAX_AGE:
+        raise ValueError("snapshot too old")
+    weeks = []
+    for week in data["weken"][-8:]:
+        if not isinstance(week, dict):
+            raise ValueError("invalid snapshot")
+        weeks.append({
+            "van": date.fromisoformat(str(week.get("van"))).isoformat(),
+            "tot": date.fromisoformat(str(week.get("tot"))).isoformat(),
+            "nachten": _number(week.get("nachten")),
+            "watt": _number(week.get("watt")),
+        })
+    return {
+        "as_of": data["asOf"],
+        "value": value,
+        "status": data["status"],
+        "eerder": _number(data.get("eerder")),
+        "nachten": _number(data.get("nachten")),
+        "nachten_eerder": _number(data.get("nachten_eerder")),
+        "praktijk": data["praktijk"],
+        "weken": weeks,
+    }
 
 def read_snapshot(path=SNAPSHOT):
     with path.open("rb") as f:

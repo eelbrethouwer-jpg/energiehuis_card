@@ -1,5 +1,5 @@
 'use strict';
-// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking van de adviezen, van de prijsverwachting van de vloerverwarming en van de cv-ketel, elk voor HA-sensoren.
+// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking van de adviezen, van de prijsverwachting van de vloerverwarming, van de cv-ketel en van het sluipverbruik, elk voor HA-sensoren.
 // Alleen vooraf gekozen velden verlaten de app; geen token, geen ruwe metingen, geen uurreeksen.
 const {NOT_CORRECTED,outdoorText}=require('./year-comparison.cjs');
 const {dayStart,CFG:FLOOR}=require('../predictive/floor-heating.cjs');
@@ -92,4 +92,14 @@ function boilerSnapshot(v,now=Date.now()){
   return {schema:1,asOf:v.asOf,validUntil:new Date(dayStart(now,-1)).toISOString(),values};
 }
 const writeBoilerSnapshot=(view,dest,now=Date.now())=>view.asOf?writeFile(boilerSnapshot(view,now),dest):null;
-module.exports={boilerSnapshot,writeBoilerSnapshot,BOILER_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-cv-ketel.json',floorSnapshot,writeFloorSnapshot,FLOOR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-vloerverwarming.json',priceSnapshot,writePriceSnapshot,PRICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-prijsverwachting.json',yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};
+// Sluipverbruik: één waarde uit patterns.standby, zonder eigen berekening. Zonder genoeg nachten is de stand onbekend, nooit 0.
+const PRACTICE={excluded:'afgetrokken',not_subtracted:'niet_afgetrokken',unknown:'onbekend'};
+function standbySnapshot(s,asOf){
+  const watt=v=>num(v)===null?null:Math.round(v),value=watt(s.currentW);
+  return {schema:1,asOf,value,status:value===null?'geen_gegevens':s.status==='rising'?'gestegen':s.status==='normal'?'normaal':'leert_nog',
+    eerder:value===null?null:watt(s.referenceW),nachten:s.recentNights,nachten_eerder:s.referenceNights,praktijk:PRACTICE[s.practice]||'onbekend',
+    weken:(s.weeks||[]).slice(-8).map(w=>({van:w.from,tot:w.to,nachten:w.nights,watt:watt(w.watts)}))};
+}
+// latest = laatste geslaagde analyse. Lukt de analyse niet meer, dan veroudert het bestand vanzelf.
+const writeStandbySnapshot=(latest,dest)=>latest?.at&&latest.patterns?.standby?writeFile(standbySnapshot(latest.patterns.standby,latest.at),dest):null;
+module.exports={standbySnapshot,writeStandbySnapshot,STANDBY_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-sluipverbruik.json',boilerSnapshot,writeBoilerSnapshot,BOILER_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-cv-ketel.json',floorSnapshot,writeFloorSnapshot,FLOOR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-vloerverwarming.json',priceSnapshot,writePriceSnapshot,PRICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-prijsverwachting.json',yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};

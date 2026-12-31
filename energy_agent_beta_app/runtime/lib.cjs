@@ -340,12 +340,16 @@ class EnergyAgent{
   }
   backfill(){
     if(this.backfillInflight)return this.backfillInflight;
-    if(!this.config.historyBackfillDays||this.history.data.backfilledAt||!['net','solar','charger','practice','house','price'].some(key=>this.config.entities[key]))return Promise.resolve({status:'skipped'});
+    // Per kanaal bijhouden: een sensor die later is ingesteld (zoals de praktijkmeter) wordt alsnog ingelezen.
+    // Oudere bestanden kennen alleen backfilledAt; die worden één keer aangevuld, uitsluitend in lege kwartieren.
+    const {BACKFILL_CHANNELS}=require('./energy/backfill.cjs'),done=Array.isArray(this.history.data.backfilledChannels)?this.history.data.backfilledChannels:[],missing=key=>Boolean(this.config.entities[key])&&!done.includes(key);
+    if(!this.config.historyBackfillDays||!BACKFILL_CHANNELS.some(missing))return Promise.resolve({status:'skipped'});
     this.backfillInflight=(async()=>{
       const {backfill}=require('./energy/backfill.cjs');
       const states=await this.tools.invoke('ha.states');
+      if(!BACKFILL_CHANNELS.some(key=>missing(key)&&states[this.config.entities[key]]))return {status:'skipped'};
       const result=await backfill({reader:{history:(...args)=>this.tools.invoke('ha.history',...args)},history:this.history,config:this.config,states,finite,now:this.clock(),days:this.config.historyBackfillDays});
-      if(result.status==='done'){this.history.data.backfilledAt=new Date(this.clock()).toISOString();this.history.dirty=true;this.history.save();this.audit?.append({type:'history_backfill',agent:'energy',samples:result.samples,days:result.days});}
+      if(result.status==='done'){this.history.data.backfilledAt=new Date(this.clock()).toISOString();this.history.data.backfilledChannels=[...new Set([...done,...result.channels])];this.history.dirty=true;this.history.save();this.audit?.append({type:'history_backfill',agent:'energy',samples:result.samples,days:result.days});}
       return result;
     })().catch(error=>{this.logger.error('Energy Agent history:',error.message);return {status:'failed',reason:error.message};}).finally(()=>{this.backfillInflight=null;});
     return this.backfillInflight;
