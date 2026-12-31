@@ -163,7 +163,24 @@ function client(){
       fl.append(det('Praktijk per dag',...F.days.map(ph),el('small',P.separated?'Blokken van ongeveer '+Math.round(P.w)+' W gaan samen met een stijgende temperatuur en tellen als verwarming.':'Alleen praktijk totaal: '+P.reason+'.')));
       [...F.problems,...(F.error?[F.error]:[])].forEach(x=>fl.append(el('small',x,'warn')));
     }
-    fill('t-overzicht',adv,tips,now,fl,bud,kans);
+    // Cv-ketel: warmtevraag is niet de vlam; de drie delen zijn een schatting en samen het dagtotaal.
+    const K=d.boiler,cv=el('section',null,'wide');cv.append(el('h2','Cv-ketel (schatting)'));
+    if(!K||!K.asOf)cv.append(el('p',K&&K.error?'Niet beschikbaar: '+K.error:'Wordt kort na de start berekend.','muted'));
+    else{
+      const m3=n=>ok(n)?new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+' m³':'—',dur=n=>{const m=Math.round(n);return m<60?m+' min':Math.floor(m/60)+' u '+m%60+' min';},pc=n=>Math.round(n*100)+'%';
+      const clock=t=>new Date(t).toLocaleTimeString('nl-NL',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit'}),part=x=>ok(x.heatingM3)?'verwarming '+m3(x.heatingM3)+' · warm water '+m3(x.waterM3)+' · onduidelijk '+m3(x.unclearM3):x.demandCoverage===0?'verdeling onbekend':'verdeling: leert nog';
+      const run=x=>ok(x.starts)?x.starts+' keer aan · '+dur(x.minutes)+(x.firstStart?' · eerste start '+clock(x.firstStart):''):'warmtevraag onbekend';
+      const wash=x=>{const s=x.showers;if(!s)return 'douches: onbekend';return (s.count===0?'geen douche herkend':'± '+s.count+(s.count===1?' douche':' douches')+(s.list.length?' ('+s.list.map(y=>'rond '+clock(y.t)+', '+y.minMinutes+'–'+y.maxMinutes+' min'+(y.long?', mogelijk meer dan één of een bad':'')).join('; ')+')':''))+(s.possible?' · '+s.possible+' mogelijk tijdens verwarmen':'');};
+      const box=(l,x,t)=>{const b=el('div',null,'tile');b.append(el('small',l),el('b',x&&ok(x.totalM3)?m3(x.totalM3):'geen gegevens'));if(x){if(ok(x.totalM3))b.append(el('small',part(x)));b.append(el('small',run(x)),el('small',wash(x)));if(x.coverage<.9)b.append(el('small','onvolledig: '+pc(x.coverage)+' gemeten','warn'));}if(t)b.append(el('small',t));return b;};
+      const tk=el('div',null,'tiles'),G=K.average,ga=el('div',null,'tile');ga.append(el('small','Gemiddeld per dag'),el('b',G?m3(G.totalM3):'leert nog'),...(G?[el('small',part(G)),el('small',Math.round(G.starts)+' keer aan · '+dur(G.minutes)+' · '+G.days+' dag(en)'),el('small','± '+new Intl.NumberFormat('nl-NL',{maximumFractionDigits:1}).format(G.showers)+' douches per dag')]:[]));
+      tk.append(box('Vandaag',K.today,'tot '+when(K.asOf)),box('Gisteren',K.yesterday),ga);cv.append(tk);
+      if(K.status!=='ok')cv.append(el('p','Leert nog: '+K.turnsSeen+' van '+K.turnsNeeded+' bruikbare beurten gemeten.','muted'));
+      cv.append(row('Pendelen',K.cycling.active?'op '+K.cycling.days+' van '+K.cycling.measuredDays+' dagen: controleren':K.cycling.measuredDays<K.cycling.needed?'leert nog ('+K.cycling.measuredDays+' van '+K.cycling.needed+' volledige dagen)':'niet op meerdere dagen gezien',K.cycling.active?'warn':''),el('small','Grens: '+K.cycling.limit+', op minstens '+K.cycling.needed+' van de laatste 7 dagen.'));
+      const dayBox=x=>{const b=el('div');b.append(row(x.date,ok(x.totalM3)?m3(x.totalM3):'geen gasgegevens',x.coverage<.9?'warn':''),el('small',[ok(x.totalM3)?part(x):null,run(x),wash(x),x.showers&&x.showers.short?x.showers.short+' keer kort warm water':null,x.shortTurns?x.shortTurns+' kort':null,x.withoutGas?x.withoutGas+' zonder gas':null,x.coverage<.9?pc(x.coverage)+' gemeten':null].filter(Boolean).join(' · ')));return b;};
+      cv.append(det('Per dag',...K.days.map(dayBox),el('small','Aan = warmtevraag van de thermostaat, niet de vlam. Onduidelijk = veel meer gas dan gewoon tijdens verwarmen, of een moment zonder meting.'),el('small','Douches zijn afgeleid uit het gas, niet gemeten. Twee douches met minder dan ongeveer 10 minuten ertussen tellen als één; een bad of lange afwas kan op een douche lijken.')));
+      [...K.problems,...(K.error?[K.error]:[])].forEach(x=>cv.append(el('small',x,'warn')));
+    }
+    fill('t-overzicht',adv,tips,now,fl,cv,bud,kans);
     // ---- Slim laden
     const veh=el('section');veh.append(el('h2','Cupra Born en Alfen'),...vehicleBlock(d));
     const need=el('section');need.append(el('h2','Laadbehoefte'));const ne=sn.neededEnergy;

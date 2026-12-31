@@ -1,4 +1,10 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.21
+- Nieuw op Overzicht: de cv-ketel. Gas per dag verdeeld in verwarming, waarschijnlijk warm water en onduidelijk (schatting, samen het dagtotaal), met eerste start, aantal keer aan en totale tijd.
+- Schatting van het aantal douches per dag, met tijdstip en ongeveer hoelang, afgeleid uit het gas voor warm water.
+- Advies om de ketelinstellingen te controleren als er op minstens drie van de laatste zeven dagen veel korte verwarmingsbeurten zijn.
+- Het gas voor verwarming wordt apart vergeleken met de buitentemperatuur. Zodra dat kan, vervangt het de vergelijking van al het gas, zodat warm water niet meer stoort.
+- De Beta leest hiervoor `binary_sensor.ketel_verwarmt_woonkamer` en `sensor.gas_meter_gas`, alleen lezen.
 ## 0.5.0-beta.20
 - Nieuwe optie `publish_floor_snapshot` (standaard uit): verbruik en kosten van de badkamervloer (vandaag, gisteren, gemiddeld per dag, deze maand) en de praktijkverwarming als tien HA-sensoren. Daarvoor is integratie `energiehuis_energy_agent` 0.5.0 nodig. Te weinig gegevens is onbekend, nooit 0.
 ## 0.5.0-beta.19
