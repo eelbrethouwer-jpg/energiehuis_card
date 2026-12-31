@@ -73,10 +73,10 @@ function practiceReport(history,now){
   return {quality:daily.length>=7?'indicative':'limited',daily:daily.slice(-14),averageKwhPerDay:recentAvg,previousAverageKwhPerDay:previousAvg,changeFraction:previousAvg>0?(recentAvg-previousAvg)/previousAvg:null,nightStandbyW:night.length?median(night):null};
 }
 // Sluipverbruik: het laagste huisverbruik per nacht (00:00-06:00), zonder nachten waarin de auto laadt.
-// Een stijging telt pas als bijna de hele laatste week hoger ligt dan de vier weken ervoor. Vergeleken wordt rang voor rang
-// (laagste nacht met laagste, hoogste met hoogste), zodat vaste verschillen binnen de week de melding niet tegenhouden.
+// Een stijging telt pas als bijna de hele laatste week hoger ligt dan de vier weken ervoor. Elke nacht wordt vergeleken met
+// dezelfde weekdag, zodat een vast weekpatroon niet stoort, ook niet als een deel van de week door laden wegvalt.
 // Drie bruikbare nachten zijn genoeg voor wie vaak 's nachts laadt, maar dan moeten ze alle drie hoger liggen.
-const STANDBY=Object.freeze({minQuarters:16,chargingW:100,recentDays:7,recentMin:3,referenceDays:28,referenceMin:10,riseW:35,weeks:8});
+const STANDBY=Object.freeze({minQuarters:16,chargingW:100,recentDays:7,recentMin:3,referenceDays:28,referenceMin:10,sameMin:3,riseW:35,weeks:8});
 // Per nacht de op een na laagste kwartierwaarde, zodat één meetfout niet telt. subtract = praktijkruimte van het huis aftrekken.
 function nightLows(history,now,subtract,chargerConfigured){
   const p=localParts(now),out=[],days=STANDBY.weeks*7,first=now-(days+1)*DAY;
@@ -97,15 +97,23 @@ function nightLows(history,now,subtract,chargerConfigured){
   }
   return out;
 }
+const weekday=night=>new Date(night.date+'T12:00:00Z').getUTCDay(),weekend=day=>day===0||day===6;
+// Normale waarde voor deze nacht: dezelfde weekdag; zijn dat er te weinig, dan doordeweeks of weekend. Anders onbekend.
+function usualWatts(night,reference){
+  const day=weekday(night),same=reference.filter(n=>weekday(n)===day),rows=same.length>=STANDBY.sameMin?same:reference.filter(n=>weekend(weekday(n))===weekend(day));
+  return rows.length>=STANDBY.sameMin?median(rows.map(n=>n.watts)):null;
+}
+// referenceW = wat voor deze zelfde nachten normaal is, dus niet het gemiddelde van alle nachten.
 function standbyJudge(nights){
-  const watts=rows=>rows.map(n=>n.watts);
   const recent=nights.filter(n=>n.back<STANDBY.recentDays),reference=nights.filter(n=>n.back>=STANDBY.recentDays&&n.back<STANDBY.recentDays+STANDBY.referenceDays);
-  const currentW=recent.length>=STANDBY.recentMin?median(watts(recent)):null,referenceW=reference.length>=STANDBY.referenceMin?median(watts(reference)):null;
-  const base={currentW,referenceW,recentNights:recent.length,referenceNights:reference.length};
-  if(referenceW===null)return {status:'learning',...base};
-  if(currentW===null)return {status:'insufficient',...base};
-  const higher=watts(recent).sort((a,b)=>a-b).filter((w,i)=>w-quantile(watts(reference),(i+0.5)/recent.length)>=STANDBY.riseW/2).length;
-  return {status:currentW-referenceW>=STANDBY.riseW&&higher>=Math.max(STANDBY.recentMin,recent.length-1)?'rising':'normal',...base};
+  const known=reference.length>=STANDBY.referenceMin,compared=known?recent.map(n=>({watts:n.watts,usual:usualWatts(n,reference)})).filter(n=>n.usual!==null):[];
+  const enough=compared.length>=STANDBY.recentMin,rises=compared.map(n=>n.watts-n.usual),riseW=enough?median(rises):null;
+  const currentW=enough?median(compared.map(n=>n.watts)):recent.length>=STANDBY.recentMin?median(recent.map(n=>n.watts)):null;
+  const base={currentW,referenceW:enough?currentW-riseW:known?median(reference.map(n=>n.watts)):null,recentNights:recent.length,referenceNights:reference.length};
+  if(!known)return {status:'learning',...base};
+  if(!enough)return {status:'insufficient',...base};
+  const higher=rises.filter(w=>w>=STANDBY.riseW/2).length;
+  return {status:riseW>=STANDBY.riseW&&higher>=Math.max(STANDBY.recentMin,compared.length-1)?'rising':'normal',...base};
 }
 // houseDerived = er is geen huissensor: de huiswaarde is berekend en de praktijkruimte is er al vanaf.
 // De praktijk gaat er alleen af als vaststaat dat de huissensor haar meetelt. Is dat onbekend ('unknown'), dan wordt de

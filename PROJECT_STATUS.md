@@ -1,5 +1,10 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent · concept · sluipverbruik per week
+
+- **Basis:** PR #172 (`claude/cockpit-60`, `e20752f`) samengevoegd met actuele `main`, plus herstel van twee bevindingen uit review 4: vergelijken met dezelfde weekdag en importvensters op kwartiergrenzen.
+- **Status:** gebouwd en automatisch getest met verzonnen gegevens; niet praktisch getest, niet onafhankelijk herbeoordeeld, niet gepubliceerd. Geen versieverhoging; daarvoor is een aparte release nodig.
+
 ## Energy Agent Beta 0.5.0-beta.22 · concept · cv-ketel als HA-sensoren
 
 - **Basis:** `main` `47fa390` (#177 gemerged); branch `claude/ecstatic-cannon-opaviz`. Opdracht van de eigenaar op 2026-12-31; merge, release en wijzigingen in Home Assistant vragen apart akkoord.

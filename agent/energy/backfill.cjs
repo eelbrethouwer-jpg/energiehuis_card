@@ -29,7 +29,8 @@ async function backfill({reader,history,config,states,finite,now,days}){
   const wanted=CHANNELS.map(channel=>({channel,id:config.entities[channel]})).filter(x=>x.id&&states[x.id]);
   if(!wanted.length||!days)return {status:'skipped'};
   let samples=0;
-  for(let start=now-days*DAY;start<now;start+=DAY){
+  // Vensters sluiten op een kwartiergrens aan; anders valt het kwartier op elke overgang in geen van beide vensters.
+  for(let start=Math.ceil((now-days*DAY)/QUARTER)*QUARTER;start<now;start+=DAY){
     const end=Math.min(now,start+DAY);
     const series=await reader.history(wanted.map(x=>x.id),start,end);
     // De begintoestand die HA op het startmoment meegeeft, bewijst niet dat de recorder toen liep.

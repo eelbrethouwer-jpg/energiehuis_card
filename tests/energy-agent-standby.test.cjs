@@ -184,3 +184,37 @@ test('vier laadnachten per week: drie bruikbare nachten zijn genoeg, als ze alle
   assert.equal(standbyReport(build(weekly(back=>back%7===4?200:250)),morning()).status,'normal','twee van de drie is niet consistent');
   assert.equal(standbyReport(build(back=>back%7<5?{charger:7000}:{house:back<7?250:200}),morning()).status,'learning','bij vijf laadnachten is er te weinig om te beoordelen');
 });
+
+// 29 december 2026 is een dinsdag: back 0 = dinsdag, 1 = maandag, 2 = zondag, 3 = zaterdag, 4 = vrijdag, 5 = donderdag, 6 = woensdag.
+const weekendNight=back=>[2,3].includes(back%7);
+test('vast weekpatroon met vier laadnachten: vergeleken wordt met dezelfde weekdagen',()=>{
+  // Doordeweeks 200 W, weekend 300 W; in de laatste week alles 50 W hoger en laden van donderdag tot en met zondag.
+  const charging=back=>back>=2&&back<=5;
+  const run=rise=>standbyReport(build(back=>charging(back)?{charger:7000,house:900}:{house:(weekendNight(back)?300:200)+(back<7?rise:0)}),morning());
+  const up=run(50);assert.equal(up.recentNights,3);assert.equal(up.status,'rising');assert.equal(up.currentW,250);assert.equal(up.referenceW,200);
+  assert.equal(run(0).status,'normal');
+});
+
+test('alleen de duurdere weekendnachten over: het vaste weekpatroon is geen stijging',()=>{
+  const run=rise=>standbyReport(build(back=>back<7&&[0,1,6].includes(back)?{charger:7000}:{house:(back%7>=2&&back%7<=5?300:200)+(back<7?rise:0)}),morning());
+  assert.equal(run(0).status,'normal');assert.equal(run(0).referenceW,300);assert.equal(run(50).status,'rising');
+});
+
+test('nachten zonder vergelijkbare weekdagen worden niet beoordeeld',()=>{
+  // In de referentie laadde de auto elk weekend; nu zijn er maar twee doordeweekse nachten te vergelijken.
+  const report=standbyReport(build(back=>back>=7?(weekendNight(back)?{charger:7000}:{house:200}):[0,1,2,3].includes(back)?{house:400}:{charger:7000}),morning());
+  assert.equal(report.recentNights,4);assert.equal(report.status,'insufficient');
+});
+
+test('recorderimport die midden in een nachtelijk kwartier begint houdt alle nachten bruikbaar',async()=>{
+  const now=zonedToUtc(2026,12,29,2,7),days=40,history=new History(null),windows=[];
+  const row=(id,at,state)=>({entity_id:id,last_changed:new Date(at).toISOString(),state});
+  // De laadpaal meldt onafgebroken 0 W (dus alleen de begintoestand); het huis meldt elke 5 minuten.
+  const reader={history:async(ids,start,end)=>{windows.push([start,end]);const house=[];for(let t=start;t<end;t+=300000)house.push(row('sensor.huis',t,'200'));return [house,[row('sensor.laadpaal',start,'0')]];}};
+  const states={'sensor.huis':{attributes:{unit_of_measurement:'W'}},'sensor.laadpaal':{attributes:{unit_of_measurement:'W'}}};
+  await backfill({reader,history,config:{entities:{house:'sensor.huis',charger:'sensor.laadpaal'}},states,finite,now,days});
+  assert.equal(windows.length,days);assert.ok(windows.every(([a,b],i)=>a%QUARTER===0&&b-a<=24*HOUR&&(i===0||a===windows[i-1][1])));assert.equal(windows.at(-1)[1],now);
+  for(const back of [1,2,20]){const from=zonedToUtc(2026,12,29-back,0,0);assert.equal(history.quarters('charger',from,from+6*HOUR).size,24,String(back));}
+  const report=standbyReport(history,now,{chargerConfigured:true});
+  assert.ok(report.recentNights>=6);assert.equal(report.referenceNights,28);assert.equal(report.status,'normal');
+});
