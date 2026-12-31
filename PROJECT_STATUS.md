@@ -5,8 +5,6 @@
 - **Basis:** PR #172 (`claude/cockpit-60`, `e20752f`) samengevoegd met actuele `main`, plus herstel van twee bevindingen uit review 4: vergelijken met dezelfde weekdag en importvensters op kwartiergrenzen.
 - **Status:** gebouwd en automatisch getest met verzonnen gegevens; niet praktisch getest, niet onafhankelijk herbeoordeeld, niet gepubliceerd. Geen versieverhoging; daarvoor is een aparte release nodig.
 
-## Energy Agent Beta 0.5.0-beta.22 · concept · cv-ketel als HA-sensoren
-
 ## HACS-kaart · concept · weekpieken en de 40 A: drie punten uit review 3 (gemerged, #179)
 
 - **Basis:** `main` `cb1ec4d` (#178 gemerged); branch `claude/ecstatic-cannon-opaviz`. Herstelt de open bevindingen op PR #155 (`c1d961c`): lopend uur, meetdekking en de grens van 60 seconden.
