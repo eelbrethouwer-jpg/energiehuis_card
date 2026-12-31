@@ -111,7 +111,8 @@ function dayView(date,d,rate,config={}){
   const burning=d.turns.filter(x=>x.gas===null||x.gas>=cfg.minGas),short=burning.filter(x=>!x.cut&&x.minutes<cfg.shortMinutes).length;
   return {date,complete:d.complete&&!d.lost&&d.coverage>=cfg.minCoverage,coverage:d.coverage,demandCoverage:d.demandCoverage,gasCoverage:d.gasCoverage,totalM3:gas?Math.round(d.total*100)/100:null,heatingM3:heating,waterM3:water,unclearM3:unclear,
     firstStart:d.turns.length?new Date(d.turns[0].t).toISOString():null,starts:seen?d.turns.length:null,minutes:seen?d.minutes:null,shortTurns:seen?short:null,withoutGas:seen&&gas?d.turns.filter(x=>!x.cut&&x.gas!==null&&x.gas<cfg.minGas).length:null,
-    showers:gas&&seen?showers(d,high,cfg):null,
+    // Zonder geleerd tempo is niet te zien of er tijdens verwarmen gedoucht is: dan onbekend, geen 0.
+    showers:gas&&seen?{...showers(d,high,cfg),...(rate||all<cfg.minGas?{}:{possible:null})}:null,closed:d.complete&&!d.lost,
     cycling:seen&&short>=cfg.shortTurns&&short>=cfg.shortShare*d.turns.length};
 }
 // Nieuwe uitkomsten VERVANGEN een dag, behalve als er intussen minder metingen over zijn. Na detailDays blijft alleen het dagtotaal over.
@@ -149,4 +150,4 @@ function boilerAdvice(v,config={}){
     text:`Op die dagen gemiddeld ${Math.round(c.shortTurns)} beurten korter dan ${cfg.shortMinutes} minuten. Gemeten is de warmtevraag van de thermostaat, niet de vlam. De oorzaak is niet gemeten.`,
     action:'Controleer of de aanvoertemperatuur en het ingestelde ketelvermogen passen bij de woning.',basis:`grens: ${cfg.shortTurns} korte beurten per dag en minstens de helft van alle beurten, op ${cfg.shortDays} dagen`,validUntil:new Date(at+3*HOUR).toISOString()}];
 }
-module.exports={CFG,STEP,demandSegments,gasSteps,measureDays,learnRate,dayView,mergeDays,heatingUsage,boilerView,boilerAdvice};
+module.exports={CFG,STEP,demandSegments,gasSteps,measureDays,learnRate,dayView,mergeDays,heatingUsage,roundParts,boilerView,boilerAdvice};

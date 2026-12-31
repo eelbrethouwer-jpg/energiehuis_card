@@ -1,8 +1,9 @@
 'use strict';
-// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking van de adviezen, van de prijsverwachting en van de vloerverwarming, elk voor HA-sensoren.
+// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking van de adviezen, van de prijsverwachting van de vloerverwarming en van de cv-ketel, elk voor HA-sensoren.
 // Alleen vooraf gekozen velden verlaten de app; geen token, geen ruwe metingen, geen uurreeksen.
 const {NOT_CORRECTED,outdoorText}=require('./year-comparison.cjs');
 const {dayStart,CFG:FLOOR}=require('../predictive/floor-heating.cjs');
+const {roundParts,CFG:BOILER}=require('../predictive/boiler.cjs');
 const fs=require('node:fs'),path=require('node:path');
 const NAMES={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',gasM3:'Gas',practiceImportKwh:'Praktijkruimte'};
 const ORDER=['gasM3','gridImportKwh','gridExportKwh'];      // praktijkruimte alleen als er genoeg data is, maar niet in de korte regel
@@ -73,4 +74,22 @@ function floorSnapshot(v,now=Date.now()){
   return {schema:1,asOf:v.asOf,validUntil:new Date(dayStart(now,-1)).toISOString(),status,practiceStatus:v.practice.separated?'ok':p&&p.coverage>0?'leert_nog':'geen_gegevens',values};
 }
 const writeFloorSnapshot=(view,dest,now=Date.now())=>view.asOf?writeFile(floorSnapshot(view,now),dest):null;
-module.exports={floorSnapshot,writeFloorSnapshot,FLOOR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-vloerverwarming.json',priceSnapshot,writePriceSnapshot,PRICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-prijsverwachting.json',yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};
+// Cv-ketel: vijf waarden uit boilerView, zonder eigen berekening. Alleen aantallen douches, nooit tijden. status per waarde: ok, leert_nog (verdeling nog niet geleerd) of geen_gegevens.
+function boilerSnapshot(v,now=Date.now()){
+  const values={},some=d=>(d?.coverage||0)>0;
+  const gas=(key,d,use)=>{
+    const ok=use&&d.gasCoverage>=BOILER.minCoverage&&num(d.totalM3)!==null,split=ok&&num(d.heatingM3)!==null;
+    values['cv_gas_'+key]={value:ok?d.totalM3:null,verwarming:split?d.heatingM3:null,warm_water:split?d.waterM3:null,onduidelijk:split?d.unclearM3:null,dekking_procent:d?Math.round(d.coverage*100):0,status:split?'ok':ok&&d.demandCoverage>0?'leert_nog':'geen_gegevens'};
+  };
+  const wash=(key,d,use)=>{
+    const s=use&&d.coverage>=BOILER.minCoverage?d.showers:null;
+    values['douches_'+key]={value:s?s.count:null,mogelijk:s?num(s.possible):null,status:!s?'geen_gegevens':num(s.possible)===null?'leert_nog':'ok'};
+  };
+  // Kort na middernacht is gisteren nog niet volledig gelezen: dan onbekend.
+  for(const f of [gas,wash]){f('vandaag',v.today,Boolean(v.today));f('gisteren',v.yesterday,v.yesterday?.closed===true);}
+  const a=v.average,p=a?roundParts(a.totalM3,[a.heatingM3,a.waterM3,a.unclearM3]):[null,null,null];
+  values.cv_gas_gemiddeld={value:a?Math.round(a.totalM3*100)/100:null,verwarming:p[0],warm_water:p[1],onduidelijk:p[2],gemeten_dagen:a?a.days:0,status:a?'ok':some(v.today)||some(v.yesterday)?'leert_nog':'geen_gegevens'};
+  return {schema:1,asOf:v.asOf,validUntil:new Date(dayStart(now,-1)).toISOString(),values};
+}
+const writeBoilerSnapshot=(view,dest,now=Date.now())=>view.asOf?writeFile(boilerSnapshot(view,now),dest):null;
+module.exports={boilerSnapshot,writeBoilerSnapshot,BOILER_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-cv-ketel.json',floorSnapshot,writeFloorSnapshot,FLOOR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-vloerverwarming.json',priceSnapshot,writePriceSnapshot,PRICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-prijsverwachting.json',yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};

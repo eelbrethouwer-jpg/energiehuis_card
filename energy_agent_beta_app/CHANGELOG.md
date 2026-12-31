@@ -1,4 +1,7 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.22
+- Nieuwe optie `publish_boiler_snapshot` (standaard uit): gas van de cv-ketel met verdeling (vandaag, gisteren, gemiddeld) en het geschatte aantal douches als vijf HA-sensoren. Daarvoor is integratie `energiehuis_energy_agent` 0.6.0 nodig. Douchetijden verlaten de app niet.
+- Hersteld: zolang het gewone gastempo niet geleerd is, zijn douches tijdens verwarmen onbekend in plaats van 0.
 ## 0.5.0-beta.21
 - Nieuw op Overzicht: de cv-ketel. Gas per dag verdeeld in verwarming, waarschijnlijk warm water en onduidelijk (schatting, samen het dagtotaal), met eerste start, aantal keer aan en totale tijd.
 - Schatting van het aantal douches per dag, met tijdstip en ongeveer hoelang, afgeleid uit het gas voor warm water.
