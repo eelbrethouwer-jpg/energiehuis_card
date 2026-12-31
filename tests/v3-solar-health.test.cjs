@@ -30,8 +30,8 @@ function rows(factor=()=>1,now=NOW,years=3){
 const assess=(factor,now=NOW,years)=>ehZgAssess(ehZgDays({[ID]:rows(factor,now,years)},ID,h),new Date(now));
 const html=result=>ehZgHtml({_ehZg:{result}});
 
-test('een nagebootste daling van 20% over acht weken wordt gemeld',()=>{
- const r=assess(age=>age<=56?.8:1);
+test('een nagebootste daling van 20% over negen weken wordt gemeld',()=>{
+ const r=assess(age=>age<=63?.8:1);
  assert.equal(r.status,'drop');
  assert.match(html(r),/role="alert"/);
  assert.match(html(r),/Blijvende daling/);
@@ -40,6 +40,18 @@ test('een bewolkte week geeft geen melding',()=>{
  const r=assess(age=>age<=7?.2:1);
  assert.equal(r.status,'ok');
  assert.doesNotMatch(html(r),/role="alert"/);
+});
+test('een bewolkte week over de periodegrens geeft geen vals alarm',()=>{
+ // Alle jaren 12 kWh, met in eerdere jaren zeven zonnige dagen (20 kWh) rond de grens; dit jaar was die week bewolkt.
+ const n=new Date(NOW),days=new Map();
+ for(let y=0;y<=3;y++)for(let age=1;age<=70;age++){
+  const d=new Date(n.getFullYear()-y,n.getMonth(),n.getDate()-age);
+  days.set(d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),y&&age>=26&&age<=32?20:12);
+ }
+ assert.notEqual(ehZgAssess(days,n).status,'drop');
+});
+test('waar een bewolkte week ook valt, zij alleen geeft nooit een melding',()=>{
+ for(let start=1;start<=70;start++)assert.notEqual(assess(age=>age>=start&&age<start+7?.2:1).status,'drop','week vanaf dag '+start);
 });
 test('normaal jaar is in orde; een daling van alleen de laatste vier weken is nog niet blijvend',()=>{
  assert.equal(assess().status,'ok');
@@ -62,7 +74,7 @@ test('de kaart leest alleen dagstatistiek, één keer per dag, en toont de meldi
  const calls=[],card=Object.create(EnergiehuisCard.prototype);
  Object.defineProperty(card,'isConnected',{value:true});
  card.config={pv_total_energy:ID};card._schedule=()=>{};
- card._hass={states:h.states,callWS:async m=>{calls.push(m);return {[ID]:rows(age=>age<=56?.8:1)};}};
+ card._hass={states:h.states,callWS:async m=>{calls.push(m);return {[ID]:rows(age=>age<=63?.8:1)};}};
  await card._ehZgLoad();await card._ehZgLoad();
  assert.equal(calls.length,1);
  assert.equal(calls[0].type,'recorder/statistics_during_period');

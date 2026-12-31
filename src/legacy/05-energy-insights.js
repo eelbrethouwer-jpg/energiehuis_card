@@ -42,9 +42,10 @@ function eh18Graphic(rows,kind,selected) {
 }
 /* Zonnepanelen-gezondheidscheck: alleen lezen (Recorder-dagstatistiek), geen opslag of servicecalls.
  * Zonder weerhistorie gelden de beste dagen van een periode als zonnig: een bewolkte week verandert die niet.
- * Vergeleken met dezelfde kalenderdagen in eerdere jaren; pas twee lage perioden na elkaar tellen als blijvend.
+ * Vergeleken met dezelfde kalenderdagen in eerdere jaren; pas twee lage perioden tellen als blijvend.
+ * Tussen die perioden zit een week die niet meetelt, zodat één bewolkte week nooit beide kan verlagen.
  */
-const EHZG=Object.freeze({days:28,periods:2,years:5,minDays:20,top:5,drop:.15,season:.4});
+const EHZG=Object.freeze({days:28,gap:7,periods:2,years:5,minDays:20,top:5,drop:.15,season:.4});
 // Kalenderdag als sleutel; rekent in lokale datums, dus zonder zomertijdverschuiving.
 function ehZgKey(y,m,d){const x=new Date(y,m,d);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();}
 function ehZgDays(response,id,h){
@@ -72,7 +73,7 @@ function ehZgAssess(days,now){
  const all=[...days.values()].sort((a,b)=>b-a),peak=all.length>=EHZG.top?all[EHZG.top-1]:0;
  const periods=[];
  for(let p=0;p<EHZG.periods;p++){
-  const offset=p*EHZG.days,recent=ehZgBest(days,now,offset,0),earlier=[];
+  const offset=p*(EHZG.days+EHZG.gap),recent=ehZgBest(days,now,offset,0),earlier=[];
   for(let y=1;y<=EHZG.years;y++){const v=ehZgBest(days,now,offset,y);if(v!==null)earlier.push(v);}
   earlier.sort((a,b)=>a-b);
   const n=earlier.length,reference=n?(earlier[(n-1)>>1]+earlier[n>>1])/2:null;
@@ -90,11 +91,11 @@ function ehZgHtml(card){
  if(!r||(!r.result&&!r.error))text='Vergelijking met eerdere jaren wordt opgehaald…';
  else if(r.error)text=r.error;
  else{
-  const [a,b]=r.result.periods,pct=x=>ehFmt(100*(1-x.ratio),0)+'%',weeks=EHZG.days*EHZG.periods/7;
+  const [a,b]=r.result.periods,pct=x=>ehFmt(100*(1-x.ratio),0)+'%',weeks=(EHZG.days*EHZG.periods+EHZG.gap*(EHZG.periods-1))/7;
   if(r.result.status==='drop'){
    warn=true;
-   text='Blijvende daling: op de beste dagen leveren de panelen al '+weeks+' weken minder dan in eerdere jaren (laatste 4 weken '+pct(a)+', de 4 weken ervoor '+pct(b)+'). Laatste 4 weken: '+ehFmt(a.recent,1)+' kWh per dag, eerder '+ehFmt(a.reference,1)+' kWh. Controleer op vuil, nieuwe schaduw of een uitgevallen omvormerstreng; uitzonderlijk weer of bewust terugschakelen kan ook de oorzaak zijn.';
-  }else if(r.result.status==='watch')text='De laatste 4 weken lag de opbrengst op de beste dagen '+pct(a)+' lager dan in eerdere jaren. Nog geen blijvende daling: dat geldt pas als ook de 4 weken ervoor laag waren.';
+   text='Blijvende daling: op de beste dagen leveren de panelen over '+weeks+' weken minder dan in eerdere jaren (laatste 4 weken '+pct(a)+', 4 weken daarvoor '+pct(b)+', met een week ertussen). Laatste 4 weken: '+ehFmt(a.recent,1)+' kWh per dag, eerder '+ehFmt(a.reference,1)+' kWh. Controleer op vuil, nieuwe schaduw of een uitgevallen omvormerstreng; uitzonderlijk weer of bewust terugschakelen kan ook de oorzaak zijn.';
+  }else if(r.result.status==='watch')text='De laatste 4 weken lag de opbrengst op de beste dagen '+pct(a)+' lager dan in eerdere jaren. Nog geen blijvende daling: dat geldt pas als ook een eerdere periode van 4 weken (met een week ertussen) laag was.';
   else if(r.result.status==='ok')text='Geen blijvende daling gezien op de beste dagen van de laatste '+weeks+' weken.';
   else if(r.result.status==='season')text='Nu niet te beoordelen: in dit seizoen is er te weinig zon voor een betrouwbare vergelijking.';
   else if(r.result.status==='history')text='Nog niet te beoordelen: er is geen vergelijkbare periode uit een eerder jaar in de Recorder-statistiek.';
@@ -192,7 +193,7 @@ function eh18Css() {
   this._ehZg={key};
   let out;
   try{
-   const from=new Date(now.getFullYear()-EHZG.years,now.getMonth(),now.getDate()-EHZG.days*EHZG.periods-1);
+   const from=new Date(now.getFullYear()-EHZG.years,now.getMonth(),now.getDate()-(EHZG.days+EHZG.gap)*EHZG.periods-1);
    const to=new Date(now.getFullYear(),now.getMonth(),now.getDate());
    const stats=await h.callWS({type:'recorder/statistics_during_period',start_time:from.toISOString(),end_time:to.toISOString(),statistic_ids:[id],period:'day',types:['change']});
    out={key,at:Date.now(),result:ehZgAssess(ehZgDays(stats,id,h),now)};
