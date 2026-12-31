@@ -1,4 +1,10 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.24
+- Sluipverbruik: laadt de auto een deel van de nacht, dan telt de rest van de nacht mee zodra er minstens 2 uur achter elkaar overblijft. Een kwartier voor en na het laden vervalt ook. Onbekend laden telt nooit als niet laden.
+- Korte nachten worden vergeleken met hetzelfde tijdvak van eerdere nachten, zodat ze geen valse stijging geven.
+- Nieuw onder **Energie nu**: per nacht of hij meetelt en zo niet, waarom niet.
+- Hersteld: een sensor die later is ingesteld, zoals de praktijkmeter, wordt alsnog uit de recorder gelezen. Bij de eerste start na deze update worden lege kwartieren één keer aangevuld (alleen lezen).
+- Nieuwe optie `publish_standby_snapshot` (standaard uit): sluipverbruik als HA-sensor. Daarvoor is integratie `energiehuis_energy_agent` 0.7.0 nodig.
 ## 0.5.0-beta.23
 - Nieuw: sluipverbruik. Per week het laagste huisverbruik tussen 00:00 en 06:00, zonder nachten waarin de auto laadde. Bij een blijvende stijging van ongeveer 35 W of meer komt er een advies. Elke nacht wordt vergeleken met dezelfde weekdag. Zonder genoeg vergelijkbare nachten komt er geen oordeel.
 - Hersteld: bij het eenmalig inlezen van oude gegevens viel per dag een kwartier weg.
