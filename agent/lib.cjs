@@ -324,7 +324,7 @@ class EnergyAgent{
   enrich(result,states){
     const now=Date.parse(result.at),part=(name,fn)=>{try{result[name]=fn();}catch(error){result[name]={status:'failed',quality:'failed',reason:error.message};this.logger.error(`Energy Agent ${name}:`,error.message);}};
     part('historyStatus',()=>{this.history.record(result);this.history.prune(now);return {status:'ok',hours:Object.keys(this.history.data.hours).length,backfilledAt:this.history.data.backfilledAt};});
-    part('patterns',()=>require('./energy/patterns.cjs').analyzePatterns(this.history,{...result.powerW,house:require('./energy/history.cjs').houseValue(result)},now));
+    part('patterns',()=>require('./energy/patterns.cjs').analyzePatterns(this.history,{...result.powerW,house:require('./energy/history.cjs').houseValue(result)},now,{houseDerived:(result.readings?.house?.quality??'not_configured')==='not_configured'}));
     part('chargingPlan',()=>require('./energy/charging.cjs').planSessions({priceEntity:states[this.config.entities.price],settings:this.config.charging,solar:result.patterns?.solar,now}));
     part('monthForecast',()=>{
       const {historyForecast,trackAccuracy}=require('./energy/forecast.cjs'),{dateKey}=require('./energy/time.cjs');

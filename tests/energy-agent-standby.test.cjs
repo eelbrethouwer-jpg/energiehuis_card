@@ -1,11 +1,15 @@
 'use strict';
 const test=require('node:test');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
 const assert=require('node:assert/strict');
 const {History,HOUR,QUARTER}=require('../agent/energy/history.cjs');
-const {standbyReport}=require('../agent/energy/patterns.cjs');
+const {standbyReport,analyzePatterns}=require('../agent/energy/patterns.cjs');
 const {zonedToUtc}=require('../agent/energy/time.cjs');
 const {adviceFrom}=require('../agent/intelligence.cjs');
 const {adviceList}=require('../agent/beta/advice-list.cjs');
+const {EnergyAgent,JsonStore}=require('../agent/lib.cjs');
 
 // Nagebootste nachten rond december 2026. `back` = aantal nachten voor vandaag (0 = afgelopen nacht).
 const morning=(back=0)=>zonedToUtc(2026,12,29-back,7,0);
@@ -66,4 +70,46 @@ test('een stijging in de praktijkruimte is geen sluipverbruik van het huis',()=>
 test('onbekend of de praktijk in de huissensor zit: geen melding door een dalende praktijk',()=>{
   const report=standbyReport(build(back=>({practice:back<7?20:120})),morning());
   assert.equal(report.practice,'unknown');assert.equal(report.status,'normal');
+});
+
+test('een vast weekpatroon houdt de melding van een stijging niet tegen',()=>{
+  // Vijf nachten 200 W en twee 260 W per week; daarna alles 50 W hoger.
+  const weekly=rise=>back=>({house:(back%7<2?260:200)+(back<7?rise:0)});
+  assert.equal(standbyReport(build(weekly(0)),morning()).status,'normal');
+  assert.equal(standbyReport(build(weekly(50)),morning()).status,'rising');
+});
+
+test('een nacht met een deels onbekende laadpaal telt niet mee',()=>{
+  // Vier kwartieren zonder laadpaalmeting (een sessie kan daarin vallen), de rest 0 W.
+  const report=standbyReport(build((back,i)=>back<7?{house:600,charger:i>=8&&i<12?null:0}:{}),morning());
+  assert.equal(report.status,'insufficient');assert.equal(report.recentNights,0);
+});
+
+test('zonder huissensor wordt de praktijkruimte niet nog eens van de berekende huiswaarde afgetrokken',async()=>{
+  // Berekende huiswaarde (praktijk al eraf) en praktijk (altijd onder 200 W) stijgen allebei 50 W.
+  const history=build(back=>({house:back<7?250:200,practice:back<7?150:100}));
+  assert.equal(standbyReport(history,morning()).status,'normal','zonder herkomst dubbel afgetrokken');
+  const report=standbyReport(history,morning(),{houseDerived:true});
+  assert.equal(report.status,'rising');assert.equal(report.practice,'excluded');assert.equal(report.currentW,250);
+});
+
+test('de analyse geeft door dat de huiswaarde berekend is',()=>{
+  const history=build(back=>({house:back<7?250:200,practice:back<7?150:100}));
+  assert.equal(analyzePatterns(history,{},morning(),{houseDerived:true}).standby.status,'rising');
+  const result={at:new Date(morning()).toISOString(),readings:{},powerW:{}},agent={history,config:{entities:{},historyRetentionDays:90},logger:{error(){}},store:{data:{memory:{}}}};
+  EnergyAgent.prototype.enrich.call(agent,result,{});
+  assert.equal(result.patterns.standby.status,'rising');
+});
+
+test('een nieuwe sluipverbruikmelding vervangt die van de vorige week',()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'eh-standby-'));
+  try{
+    const store=new JsonStore(path.join(dir,'state.json'));store.load();
+    const standby={status:'rising',currentW:250,referenceW:200,practice:'not_subtracted'};
+    const advise=at=>adviceFrom({at:new Date(at).toISOString(),costs:{electricityMonth:null},patterns:{standby}},{});
+    const week=7*86400000,boundary=Math.ceil(morning()/week)*week;
+    for(const at of [boundary-3600000,boundary-1800000,boundary+3600000])for(const item of advise(at))store.addDecisionOnce(item);
+    const shown=adviceList({decisions:store.data.decisions,now:boundary+7200000});
+    assert.equal(store.data.decisions.length,2);assert.equal(shown.length,1);assert.equal(shown[0].id,store.data.decisions[1].id);
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
