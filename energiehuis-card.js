@@ -9429,19 +9429,22 @@ function ehAgCss(){return '/* EHAG AGENT */ .ehag{display:grid;gap:12px;color:#e
 /* Energie › Batterij: hoogste netbelasting per week ten opzichte van de 1×40 A-aansluiting.
  * Alleen lezen: Recorder-statistiek van de vermogenssensoren; geen servicecalls, geen opslagkeys.
  * De weekpiek is de hoogste 'max' van de P1-vermogensreeks. Een ontbrekend uur blijft ontbrekend (nooit 0).
- * Dekking binnen een uur volgt uit de 5-minutenstatistiek; is die er niet meer, dan is volledigheid niet vast te stellen.
+ * Dekking: ontbrekende uren en 5-minutenvakken zijn zichtbaar, uitval binnen een vak alleen in de ruwe historie.
+ * Die wordt alleen rond de weekpieken en voor het lopende uur gelezen; volledige dekking wordt daarom nooit beweerd.
  * Ampère is een schatting uit vermogen bij 230 V; het is geen gemeten stroom.
  */
 const EHPK_WEEKS=8;
 const EHPK_HOUR=3600000;
+const EHPK_SLOT=300000; // zo vaak verversen: de Recorder maakt elke 5 minuten statistiek
+const EHPK_SETTLE=60000; // tijd die de Recorder krijgt om een afgelopen vak te verwerken
 const EHPK_VOLT=230;
 const EHPK_LIMIT_A=40;
 const EHPK_ON_W=200; // lager dan dit telt een apparaat niet als onderdeel van de combinatie
 const EHPK_SYNC=60000; // wisselt een apparaat binnen deze marge rond de piek, dan is aan/uit onzeker
 
-// Kalenderweken vanaf maandag (lokale tijd), nieuwste eerst. Alleen volledige, verstreken uren tellen mee.
+// Kalenderweken vanaf maandag (lokale tijd), nieuwste eerst. until = einde van het laatste volledige uur; het lopende uur telt apart mee.
 function ehPkWeeks(now){
- const d=new Date(now),monday=d.getDate()-(d.getDay()+6)%7,done=Math.floor(now/EHPK_HOUR)*EHPK_HOUR;
+ const d=new Date(now),monday=d.getDate()-(d.getDay()+6)%7,done=Math.floor((now-EHPK_SETTLE)/EHPK_HOUR)*EHPK_HOUR;
  return Array.from({length:EHPK_WEEKS},(_,i)=>{
   const from=new Date(d.getFullYear(),d.getMonth(),monday-7*i).getTime();
   const to=new Date(d.getFullYear(),d.getMonth(),monday-7*i+7).getTime();
@@ -9475,8 +9478,22 @@ function ehPkLoad(row,sign){
  const imp=sign==='export_positive'?-row.min:row.max,exp=sign==='export_positive'?row.max:-row.min;
  return exp>imp?{w:Math.max(0,exp),dir:'teruglevering'}:{w:Math.max(0,imp),dir:'afname'};
 }
-// fineRows = 5-minutenreeks van het netvermogen: 12 vakken per volledig gemeten uur.
-function ehPkWeekPeaks(rows,weeks,sign,fineRows){
+// Milliseconden in [from,to) waarin de sensor volgens de ruwe historie geen waarde gaf.
+function ehPkGap(samples,from,to){
+ return samples.reduce((sum,s,i)=>s.v!==null?sum:sum+Math.max(0,Math.min(to,samples[i+1]?samples[i+1].t:to)-Math.max(from,s.t)),0);
+}
+// Hoogste belasting in het lopende uur, uit 5-minutenvakken en ruwe metingen; null = nog niets gemeten.
+function ehPkOpenPeak(from,sign,fineRows,samples){
+ const end=from+EHPK_HOUR,loads=[];
+ for(const [t,row] of (fineRows||[]))if(t>=from&&t<end)loads.push(ehPkLoad(row,sign));
+ (samples||[]).forEach((s,i)=>{
+  if(s.v!==null&&s.t<end&&!(samples[i+1]&&samples[i+1].t<=from))loads.push(ehPkLoad({max:s.v,min:s.v},sign));
+ });
+ const best=loads.filter(Boolean).reduce((a,b)=>a&&a.w>=b.w?a:b,null);
+ return best&&{t:from,w:best.w,dir:best.dir,open:true};
+}
+// fineRows = 5-minutenreeks van het netvermogen: 12 vakken per uur zonder zichtbaar gat.
+function ehPkWeekPeaks(rows,weeks,sign,fineRows,openSamples){
  const blocks=new Map();let oldest=Infinity;
  for(const [t,row] of (fineRows||[])){
   if(!ehPkLoad(row,sign))continue;
@@ -9492,10 +9509,13 @@ function ehPkWeekPeaks(rows,weeks,sign,fineRows){
    hours++;
    const n=blocks.get(t)||0;
    // Het oudste uur kan door het opschonen van de Recorder zijn afgekapt: niet vast te stellen.
-   if(n<12){if(n&&t!==oldest)partial++;else unknown++;}
-   if(!peak||load.w>peak.w)peak={t,w:load.w,dir:load.dir};
+   const cover=n>=12?'filled':n&&t!==oldest?'partial':'unknown';
+   if(cover==='partial')partial++;else if(cover==='unknown')unknown++;
+   if(!peak||load.w>peak.w)peak={t,w:load.w,dir:load.dir,cover};
   }
-  return Object.assign({},week,{peak,hours,partial,unknown,missing:Math.max(0,week.expected-hours)});
+  const open=week.current?ehPkOpenPeak(week.until,sign,fineRows,openSamples):null;
+  if(open&&(!peak||open.w>peak.w))peak=open;
+  return Object.assign({},week,{peak,open:!!open,hours,partial,unknown,missing:Math.max(0,week.expected-hours)});
  });
 }
 // Ruwe historie in watt, op tijd. Niet-numeriek (unavailable) blijft null.
@@ -9522,7 +9542,8 @@ function ehPkInstant(samples,peak,sign){
 function ehPkAt(samples,at){
  let before=null;const near=[];
  for(const s of samples){
-  if(s.t<=at-EHPK_SYNC)before=s;else if(s.t<=at+EHPK_SYNC)near.push(s);
+  // Beide grenzen horen bij de marge: precies 60 seconden ervoor of erna is ook onzeker.
+  if(s.t<at-EHPK_SYNC)before=s;else if(s.t<=at+EHPK_SYNC)near.push(s);
  }
  const around=before?[before].concat(near):near,now=around.filter(s=>s.t<=at).pop();
  if(!now||around.some(s=>s.v===null))return {w:null};
@@ -9555,21 +9576,41 @@ function ehPkCombination(peak,hourStats,fineStats,history,h,c,sign){
  }
  return {at,minutes,parts,pv:none?undefined:pv,pvChanging:!!sun.changing,pvUnlinked:!none&&!c.zonnepanelen,rest,restMinimum};
 }
-async function ehPkFetch(h,c,now){
+// Uitval in het piekuur die in de vakken niet te zien was, telt alsnog als gedeeltelijk gemeten.
+function ehPkMarkGap(w,samples){
+ if(w.peak.open||w.peak.cover==='partial'||!ehPkGap(samples,w.peak.t,w.peak.t+EHPK_HOUR))return;
+ if(w.peak.cover==='unknown')w.unknown--;
+ w.partial++;w.peak.cover='partial';
+}
+// previous = weken uit de vorige verversing met dezelfde instellingen: hun ruwe historie hoeft niet opnieuw.
+async function ehPkFetch(h,c,now,previous){
  const weeks=ehPkWeeks(now),sign=eh3Sign(c);
  const ids=[...new Set([c.net,c.zonnepanelen].concat(ehPkSources(c).map(s=>s.id)).filter(Boolean))];
  const read=(from,to,period)=>h.callWS({type:'recorder/statistics_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),statistic_ids:ids,period,types:['max','min','mean']});
  const raw=(from,to)=>h.callWS({type:'history/history_during_period',start_time:new Date(from).toISOString(),end_time:new Date(to).toISOString(),entity_ids:ids,include_start_time_state:true,significant_changes_only:false,minimal_response:true,no_attributes:true});
  const from=weeks[weeks.length-1].from,to=weeks[0].until;
- const hourStats=to>from?await read(from,to,'hour'):{};
+ const hourStats=await read(from,to,'hour');
  // De Recorder bewaart 5-minutenstatistiek en ruwe historie maar beperkt; zonder geldt het uur.
- let fine={};
- if(to>from)try{fine=await read(from,to,'5minute');}catch(_){ /* dekking dan niet vast te stellen */ }
- const out=ehPkWeekPeaks(ehPkRows(hourStats,h,c.net),weeks,sign,ehPkRows(fine,h,c.net));
+ let fine={},openRaw={};
+ await Promise.all([
+  read(from,now,'5minute').then(x=>{fine=x;},()=>{ /* dekking dan niet vast te stellen */ }),
+  raw(to-5*60000,now).then(x=>{openRaw=x;},()=>{ /* dan alleen de 5-minutenvakken */ })
+ ]);
+ const out=ehPkWeekPeaks(ehPkRows(hourStats,h,c.net),weeks,sign,ehPkRows(fine,h,c.net),ehPkSamples(openRaw,h,c.net));
  await Promise.all(out.map(async w=>{
   if(!w.peak)return;
+  const old=(previous||[]).find(p=>p.rawRead&&p.from===w.from&&!p.peak.open&&!w.peak.open&&p.peak.t===w.peak.t&&p.peak.w===w.peak.w&&p.peak.dir===w.peak.dir);
+  if(old){
+   w.rawRead=true;w.combination=old.combination;w.gap=old.gap;
+   if(w.gap)ehPkMarkGap(w,[{t:w.peak.t,v:null}]);
+   return;
+  }
   let history={};
-  try{history=await raw(w.peak.t-5*60000,w.peak.t+EHPK_HOUR+EHPK_SYNC);}catch(_){ /* dan alleen gemiddelden */ }
+  if(w.peak.open)history=openRaw;
+  else try{history=await raw(w.peak.t-5*60000,w.peak.t+EHPK_HOUR+EHPK_SYNC);w.rawRead=true;}catch(_){ /* dan alleen gemiddelden */ }
+  const samples=ehPkSamples(history,h,c.net);
+  w.gap=ehPkGap(samples,w.peak.t,w.peak.t+EHPK_HOUR)>0;
+  ehPkMarkGap(w,samples);
   w.combination=ehPkCombination(w.peak,hourStats,fine,history,h,c,sign);
  }));
  return out;
@@ -9596,8 +9637,8 @@ function ehPkCombinationText(k){
 function ehPkWeekHtml(w){
  const label=(w.current?'Deze week':'Week van '+ehPkDay(w.from));
  const short=[w.missing?w.missing+' van '+w.expected+' uur zonder meting':'',w.partial?w.partial+' uur maar gedeeltelijk gemeten':''].filter(Boolean).join(', ');
- const gap=[short?short+'; de echte piek kan hoger zijn.':'',w.unknown?'Van '+w.unknown+' uur is niet vast te stellen of het volledig is gemeten.':''].filter(Boolean).join(' ');
- if(!w.peak)return '<li><strong>'+label+'</strong> <span>'+(w.expected?'Ontbreekt: geen metingen.':'Nog geen volledig uur gemeten.')+'</span></li>';
+ const gap=[short?short+'; de echte piek kan hoger zijn.':'',w.unknown?'Van '+w.unknown+' uur is niet vast te stellen of het volledig is gemeten.':'',w.current?(w.open?'Het lopende uur telt mee, maar is nog niet compleet.':'Het lopende uur heeft nog geen metingen.'):''].filter(Boolean).join(' ');
+ if(!w.peak)return '<li><strong>'+label+'</strong> <span>'+(w.expected?'Ontbreekt: geen metingen.':'Nog geen metingen.')+'</span></li>';
  const amp=ehPkAmp(w.peak.w),pct=w.peak.w/(EHPK_VOLT*EHPK_LIMIT_A)*100;
  return '<li><strong>'+label+'</strong> <span>≈ '+amp+' A · '+ehPkKw(w.peak.w)+(w.peak.dir==='teruglevering'?' teruglevering':'')+' · '+ehFmt(pct,0)+'% van 40 A</span>'+
   '<div class="ehpk-bar" aria-hidden="true"><i class="'+(pct>=100?'over':pct>=80?'high':'')+'" style="width:'+Math.min(100,pct).toFixed(1)+'%"></i></div>'+
@@ -9612,15 +9653,15 @@ function ehPkHtml(card){
  else if(!r.weeks.some(w=>w.peak))body='<p class="subtle">Ontbreekt: de sensor voor netvermogen heeft geen meetreeks. Controleer de koppeling, de eenheid (W of kW) en state_class.</p>';
  else{
   const top=r.weeks.filter(w=>w.peak).reduce((a,b)=>b.peak.w>a.peak.w?b:a);
-  const room=EHPK_LIMIT_A*EHPK_VOLT-top.peak.w,gaps=r.weeks.some(w=>w.missing||w.partial),unsure=r.weeks.some(w=>w.unknown);
+  const room=EHPK_LIMIT_A*EHPK_VOLT-top.peak.w,gaps=r.weeks.some(w=>w.missing||w.partial);
   body='<p><strong>Hoogste in '+EHPK_WEEKS+' weken: ≈ '+ehPkAmp(top.peak.w)+' A.</strong> '+
-   (room>=0.5?(gaps||unsure?'Daarboven bleef hoogstens ':'Daarboven bleef ')+'≈ '+ehPkAmp(room)+' A ('+ehPkKw(room)+') over.':
+   (room>=0.5?'Daarboven bleef hoogstens ≈ '+ehPkAmp(room)+' A ('+ehPkKw(room)+') over.':
     room>-0.5?'Daarmee is de aansluiting van 40 A bereikt: controleer de belasting of de sensor.':
-    'Dat is meer dan de aansluiting van 40 A: controleer de belasting of de sensor.')+(gaps?' Er ontbreken metingen.':unsure?' Volledige dekking is niet voor alle uren vast te stellen.':'')+'</p>'+
+    'Dat is meer dan de aansluiting van 40 A: controleer de belasting of de sensor.')+(gaps?' Er ontbreken metingen.':'')+' Of alles is gemeten, staat niet vast.'+'</p>'+
    '<ul class="ehpk-list">'+r.weeks.map(ehPkWeekHtml).join('')+'</ul>';
  }
  return '<section class="subsection ehpk"><div class="section-title">'+ehIcon('bolt')+' Hoe dicht zit je tegen de 40 A?</div>'+body+
-  '<p class="subtle">Ampère is geschat uit het P1-vermogen bij 230 V, niet als stroom gemeten. Pieken korter dan het meetinterval van de sensor zijn niet zichtbaar, en uitval korter dan 5 minuten niet. Sensoren melden niet exact tegelijk. Alleen apart gemeten apparaten krijgen een naam; de rest (bijvoorbeeld oven of kookplaat zonder eigen meter) is overig huis. Dit is geen elektrotechnische keuring.</p></section>';
+  '<p class="subtle">Ampère is geschat uit het P1-vermogen bij 230 V, niet als stroom gemeten. Pieken korter dan het meetinterval van de sensor zijn niet zichtbaar, en korte uitval van de sensor (tot bijna 10 minuten) is buiten de piekuren niet te zien. Sensoren melden niet exact tegelijk. Alleen apart gemeten apparaten krijgen een naam; de rest (bijvoorbeeld oven of kookplaat zonder eigen meter) is overig huis. Dit is geen elektrotechnische keuring.</p></section>';
 }
 function ehPkCss(){
  return ['/* EHPK PIEK */',
@@ -9637,13 +9678,15 @@ function ehPkCss(){
   const h=this._hass,c=this.config;
   if(!h?.callWS||!c)return;
   const now=Date.now();
-  const key=[Math.floor(now/EHPK_HOUR),c.net,c.zonnepanelen,c.geen_zonnepanelen===true,eh3Sign(c)].concat(ehPkSources(c).map(s=>s.id+'='+s.name)).join('|');
+  const cfg=[c.net,c.zonnepanelen,c.geen_zonnepanelen===true,eh3Sign(c)].concat(ehPkSources(c).map(s=>s.id+'='+s.name)).join('|');
+  const key=Math.floor((now-EHPK_SETTLE)/EHPK_SLOT)+'|'+cfg;
   if(this._ehPk?.key===key)return;
-  // Oude uitkomst blijft staan tijdens verversen; een fout wordt pas het volgende uur opnieuw geprobeerd.
+  const previous=this._ehPk?.cfg===cfg?this._ehPk.weeks:null;
+  // Oude uitkomst blijft staan tijdens verversen; een fout wordt na 5 minuten opnieuw geprobeerd.
   this._ehPk=Object.assign({},this._ehPk,{key});
   let next;
-  try{next={key,weeks:await ehPkFetch(h,c,now)};}
-  catch(_){next={key,error:'Meetreeks niet beschikbaar. Controleer de Recorder-integratie.'};}
+  try{next={key,cfg,weeks:await ehPkFetch(h,c,now,previous)};}
+  catch(_){next={key,cfg,error:'Meetreeks niet beschikbaar. Controleer de Recorder-integratie.'};}
   if(this._ehPk.key===key){this._ehPk=next;this._schedule();}
  };
  P._render=function(){
