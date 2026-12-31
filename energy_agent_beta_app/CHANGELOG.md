@@ -1,4 +1,6 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.20
+- Nieuwe optie `publish_floor_snapshot` (standaard uit): verbruik en kosten van de badkamervloer (vandaag, gisteren, gemiddeld per dag, deze maand) en de praktijkverwarming als tien HA-sensoren. Daarvoor is integratie `energiehuis_energy_agent` 0.5.0 nodig. Te weinig gegevens is onbekend, nooit 0.
 ## 0.5.0-beta.19
 - Nieuw op Overzicht: het geschatte stroomverbruik van de elektrische badkamervloer (vandaag, gisteren, gemiddeld per dag), met bandbreedte, aantal keer aan, minuten en kosten. Bij te weinig metingen staat er "leert nog", nooit 0.
 - Praktijk: verwarming apart van andere apparaten als dat aantoonbaar kan, anders "praktijk totaal".

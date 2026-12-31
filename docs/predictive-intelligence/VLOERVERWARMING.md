@@ -72,10 +72,13 @@ HA_URL=http://homeassistant.local:8123 HA_TOKEN="$HA_TOKEN" node scripts/floor-h
 
 Geen enkel advies noemt een oorzaak.
 
-## 4. Weergave in Home Assistant (voorstel, niet gebouwd)
+## 4. Weergave in Home Assistant
 
-De adviezen lopen al mee in `sensor.energiehuis_energy_agent_adviezen` als `publish_advice_snapshot` aanstaat. Dat bestand bevat geen losse cijfers per dag. Voor een regel bij de tegel Badkamer (dashboard energie-nieuw, tab Huis) is dus een extra sensor nodig:
+De Beta (0.5.0-beta.20, optie `publish_floor_snapshot`, standaard uit) en integratie 0.5.0 leveren tien sensoren; zie `custom_components/energiehuis_energy_agent/README.md`.
 
-1. Beta: optie `publish_floor_snapshot` (standaard uit) die `/share/energiehuis_energy_agent/beta-vloerverwarming.json` schrijft.
-2. Integratie 0.5.0: `sensor.energiehuis_energy_agent_vloerverwarming`, stand = kWh van gisteren, attributen vandaag, gemiddelde, bandbreedte, kosten, status en tijdstip. Geen `state_class`, want het is een schatting die nog kan worden bijgewerkt.
-3. Dashboard: tegel Badkamer in de optie "zones" aan die sensor koppelen. Tab Huis toont alleen adviezen met kanaal `gas`, `gasM3`, `practice` of `practiceImportKwh`; badkameradviezen staan daar pas als `/local/energie-dashboard-card.js` ook `bathroom` toelaat. Die kaart staat niet in deze repository.
+- "Gemiddeld" is het gemiddelde van hooguit de laatste 14 volledig gemeten dagen.
+- "Maand" telt volledig gemeten dagen plus vandaag tot nu. `gemeten_dagen` en `verstreken_dagen` tonen wat er ontbreekt; er wordt niets bijgeschat.
+- "Warm verwarmd" telt vanaf 2 °C boven de instelling, omdat de temperatuurmeting ruis heeft.
+- De bandbreedte van gemiddelde en maand telt de dagbanden op en is daardoor aan de ruime kant.
+
+Nog open: de tegel Badkamer op dashboard energie-nieuw, tab Huis, aan deze sensoren koppelen. Tab Huis toont alleen adviezen met kanaal `gas`, `gasM3`, `practice` of `practiceImportKwh`; badkameradviezen staan daar pas als `/local/energie-dashboard-card.js` ook `bathroom` toelaat. Die kaart staat niet in deze repository.

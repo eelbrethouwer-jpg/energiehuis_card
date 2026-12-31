@@ -40,6 +40,27 @@ de vergelijking met de buitentemperatuur. Verlopen adviezen vallen weg; is het
 bestand ouder dan twee uur, dan is de sensor niet beschikbaar.
 Terugdraaien: optie uitzetten en het bestand verwijderen.
 
+## Vloerverwarming van de Beta (optioneel)
+Zet in de Energy Agent Beta (vanaf 0.5.0-beta.20) de optie
+`publish_floor_snapshot` aan. Nodig: integratie 0.5.0. De Beta schrijft
+dan tien waarden naar
+`/share/energiehuis_energy_agent/beta-vloerverwarming.json`. Alle sensoren
+beginnen met `sensor.energiehuis_energy_agent_`:
+
+| Sensor | Eenheid |
+| --- | --- |
+| `badkamervloer_vandaag`, `_gisteren`, `_gemiddeld`, `_maand` | kWh |
+| `badkamervloer_kosten_vandaag`, `_gisteren`, `_gemiddeld`, `_maand` | EUR |
+| `praktijk_verwarming_vandaag` | kWh |
+| `praktijk_warm_verwarmd_24u` | uur |
+
+`status` is `ok`, `leert_nog` of `geen_gegevens`. Bij te weinig gegevens is de
+stand onbekend, nooit 0. Is het bestand ouder dan twee uur of van gisteren, dan
+zijn de sensoren niet beschikbaar. De waarden zijn schattingen en een deel van
+een bestaand totaal (attribuut `waarvan`); tel ze daar niet bij op. Ze hebben
+daarom geen `state_class`.
+Terugdraaien: optie uitzetten en het bestand verwijderen.
+
 ## Prijsverwachting van de Beta (optioneel)
 Zet in de Energy Agent Beta (vanaf 0.5.0-beta.17) de optie
 `publish_price_snapshot` aan. Nodig: integratie 0.4.0. De Beta schrijft

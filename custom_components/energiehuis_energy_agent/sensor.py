@@ -2,13 +2,27 @@
 from datetime import timedelta
 import logging
 from homeassistant.components.sensor import SensorEntity
-from .bridge import read_advice_snapshot, read_price_snapshot, read_snapshot, read_year_snapshot
+from .bridge import read_advice_snapshot, read_floor_snapshot, read_price_snapshot, read_snapshot, read_year_snapshot
 
 _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(seconds=30)
 
+# sleutel in het bestand, naam, eenheid, soort. Geen state_class: een schatting kan later worden bijgesteld en hoort niet in het energiedashboard.
+FLOOR_SENSORS = (
+    ("badkamervloer_vandaag", "badkamervloer vandaag", "kWh", "energy"),
+    ("badkamervloer_gisteren", "badkamervloer gisteren", "kWh", "energy"),
+    ("badkamervloer_gemiddeld", "badkamervloer gemiddeld", "kWh", "energy"),
+    ("badkamervloer_maand", "badkamervloer maand", "kWh", "energy"),
+    ("badkamervloer_kosten_vandaag", "badkamervloer kosten vandaag", "EUR", "monetary"),
+    ("badkamervloer_kosten_gisteren", "badkamervloer kosten gisteren", "EUR", "monetary"),
+    ("badkamervloer_kosten_gemiddeld", "badkamervloer kosten gemiddeld", "EUR", "monetary"),
+    ("badkamervloer_kosten_maand", "badkamervloer kosten maand", "EUR", "monetary"),
+    ("praktijk_verwarming_vandaag", "praktijk verwarming vandaag", "kWh", "energy"),
+    ("praktijk_warm_verwarmd_24u", "praktijk warm verwarmd 24u", "h", "duration"),
+)
+
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([EnergyAgentSensor(), EnergyAgentYearSensor(), EnergyAgentAdviceSensor(), EnergyAgentPriceSensor()], True)
+    async_add_entities([EnergyAgentSensor(), EnergyAgentYearSensor(), EnergyAgentAdviceSensor(), EnergyAgentPriceSensor(), *(EnergyAgentFloorSensor(*item) for item in FLOOR_SENSORS)], True)
 
 class EnergyAgentSensor(SensorEntity):
     _attr_name = "Energiehuis Energy Agent"
@@ -95,3 +109,37 @@ class EnergyAgentPriceSensor(SensorEntity):
         self._attr_available = True
         self._attr_native_value = len(data["hours"])
         self._attr_extra_state_attributes = data
+
+
+class EnergyAgentFloorSensor(SensorEntity):
+    """Vloerverwarming uit de Beta (optioneel). Te weinig gegevens is onbekend, nooit 0."""
+    _attr_should_poll = True
+    _attr_available = False
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, key, name, unit, device_class):
+        self._key = key
+        self._attr_name = f"Energiehuis Energy Agent {name}"
+        self._attr_unique_id = f"energiehuis_energy_agent_{key}"
+        self._attr_icon = "mdi:heating-coil"
+        self._attr_native_unit_of_measurement = unit
+        self._attr_device_class = device_class
+
+    async def async_update(self):
+        try:
+            data = await self.hass.async_add_executor_job(read_floor_snapshot)
+            item = data["values"][self._key]
+        except (OSError, ValueError, UnicodeError, KeyError):
+            self._attr_available = False
+            self._attr_extra_state_attributes = {}
+            return
+        practice = self._key.startswith("praktijk")
+        self._attr_available = True
+        self._attr_native_value = item["value"]
+        self._attr_extra_state_attributes = {
+            **{key: value for key, value in item.items() if key != "value"},
+            "status": data["practice_status" if practice else "status"],
+            "label": "schatting",
+            "waarvan": "praktijk" if practice else "huis zonder praktijk",
+            "bijgewerkt": data["as_of"],
+        }
