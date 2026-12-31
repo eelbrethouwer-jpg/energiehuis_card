@@ -23,7 +23,7 @@ const {readFloorSeries}=require('./floor-statistics.cjs');
 const boiler=require('../predictive/boiler.cjs');
 const {readBoiler}=require('./boiler-source.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
-const VERSION='0.5.0-beta.24';
+const VERSION='0.5.0-beta.25';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,priceLearning:null,evaluationRule:2,imports:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;

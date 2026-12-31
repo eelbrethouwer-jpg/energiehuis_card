@@ -1,4 +1,9 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.25
+- Sluipverbruik werkt nu ook als de huissensor 's nachts niets meldt. Ontbrekende kwartieren worden berekend uit net min laadpaal, alleen als de zon onder is en altijd zonder praktijkruimte. Per nacht staat erbij hoeveel kwartieren berekend zijn; ze worden niet als meting bewaard (#182).
+- Krijgt een kanaal een andere sensor, dan wordt het opnieuw uit de recorder gelezen, alleen in lege kwartieren. Na deze update gebeurt dat één keer voor alle kanalen (#182).
+- Duidelijkere reden per nacht, zoals "huissensor had geen metingen" (#182).
+- Nieuw advies als de huissensor in vijf of meer van de laatste zeven nachten zwijgt (#182).
 ## 0.5.0-beta.24
 - Sluipverbruik: laadt de auto een deel van de nacht, dan telt de rest van de nacht mee zodra er minstens 2 uur achter elkaar overblijft. Een kwartier voor en na het laden vervalt ook. Onbekend laden telt nooit als niet laden.
 - Korte nachten worden vergeleken met hetzelfde tijdvak van eerdere nachten, zodat ze geen valse stijging geven.

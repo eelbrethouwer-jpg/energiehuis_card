@@ -1,13 +1,21 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.24 · concept · deels bruikbare nachten en sluipverbruik als HA-sensor
+## Energy Agent Beta 0.5.0-beta.25 · releasevoorstel · sluipverbruik als de huissensor 's nachts zwijgt
+
+- **Basis:** `main` `f34a4e1` (#182 gemerged); branch `claude/cockpit-issue-129`. Akkoord van de eigenaar op 2026-12-31 om samen te voegen en te publiceren.
+- **Gebouwd:** nachtkwartieren berekend uit net min laadpaal zonder praktijk, opnieuw inlezen bij een andere sensor, duidelijkere redenen en een advies bij een zwijgende huissensor. De gewone app blijft 0.4.0; integratie 0.7.0 is niet gewijzigd.
+- **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de release-PR.
+- **Praktisch getest:** nog niet.
+- **Gepubliceerd:** nog niet. Home Assistant ziet de nieuwe versie pas na de merge en het bijwerken van kanaal `beta-apps`.
+
+## Energy Agent Beta 0.5.0-beta.24 · gepubliceerd 2026-12-31 · deels bruikbare nachten en sluipverbruik als HA-sensor
 
 - **Basis:** `main` `9376ef1` (#180 gemerged); branch `claude/ecstatic-cannon-opaviz`. Voorstel door de eigenaar goedgekeurd op 2026-12-31; merge, release en wijzigingen in Home Assistant vragen apart akkoord.
 - **Oorzaak ontbrekende nachten:** de praktijkmeter zit pas sinds beta.16 (29 december) in de historie en werd niet alsnog ingelezen. Nagespeeld met verzonnen gegevens; niet bevestigd op het historiebestand van de eigenaar.
 - **Gebouwd:** laden kost alleen kwartieren, vergelijking per tijdvak, reden per nacht, aanvullende import, optie `publish_standby_snapshot` en integratie 0.7.0. De gewone app blijft 0.4.0.
 - **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de PR.
-- **Praktisch getest:** nog niet.
-- **Gepubliceerd:** nee.
+- **Praktisch getest:** door de eigenaar op 2026-12-31: alle 14 nachten `few_measurements`, omdat de huissensor 's nachts zwijgt. Zie beta.25.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `e42c06d`.
 
 ## Energy Agent Beta 0.5.0-beta.23 · gepubliceerd 2026-12-31 · sluipverbruik per week
 
