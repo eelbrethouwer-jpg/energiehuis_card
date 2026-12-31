@@ -12,7 +12,7 @@ function sim({now=NOW,days=4,plan,rows=null,gapGas=()=>false,seed=0}={}){
   const from=dayStart(now,days)-8*H,n=Math.round((now-from)/MIN),burn=new Float64Array(n+1),dem=new Uint8Array(n+1),truth={};
   for(let b=days;b>=0;b--){const p=localParts(dayStart(now,b)+12*H),key=dateKey(dayStart(now,b)+12*H);truth[key]={heat:0,water:0};
     for(const e of plan(b)){const [h,m]=e.at.split(':').map(Number),s=Math.round((zonedToUtc(p.year,p.month,p.day,h,m)-from)/MIN);
-      for(let i=s;i<s+e.min&&i<n;i++){if(e.demand)dem[i]=1;const r=e.gas==='water'?WATER:e.gas==='heat'?HEAT:0;if(r){burn[i]=Math.max(burn[i],r);truth[key][e.gas]+=r;}}}}
+      for(let i=s;i<s+e.min&&i<n;i++){if(e.demand)dem[i]=1;const r=e.gas==='water'?e.rate||WATER:e.gas==='heat'?HEAT:0;if(r){burn[i]=Math.max(burn[i],r);truth[key][e.gas]+=r;}}}}
   const list=[];let last=null;for(let i=0;i<n;i++){const s=dem[i]?'on':'off';if(s!==last)list.push({state:s,last_changed:iso(from+i*MIN)});last=s;}
   const meter=new Map();let sum=1000,shown=1000;
   for(let i=0;i<n;i++){sum+=burn[i];if(i%5===(2+seed)%5)shown=Math.round(sum*1000)/1000;if(i%5===4&&!gapGas(from+(i-4)*MIN))meter.set(from+(i-4)*MIN,shown);}
@@ -76,7 +76,33 @@ test('zomer- en wintertijd: 23 en 25 uur, elke beurt één keer; een beurt over 
 test('dagen vervangen, nooit optellen; opgeruimde gegevens verkleinen niets; oude dagen houden hun totaal en verdwijnen na 400 dagen',()=>{
   const h=sim({plan:()=>[morning,...shorts(3),shower()]}),once=B.mergeDays({},measure(h),NOW),twice=B.mergeDays(once,measure(h),NOW);assert.deepEqual(twice,once);
   const purged=B.mergeDays(once,measure({...h,rows:h.rows.filter(r=>Date.parse(r.last_changed)>NOW-2*24*H)}),NOW);assert.deepEqual(purged['2026-02-08'],once['2026-02-08']);
-  const y=view(once).yesterday,later=B.mergeDays(once,{},NOW+60*24*H,B.learnRate(once,NOW).rate);assert.deepEqual(later[Y].final,y);assert.equal(later[Y].inside,undefined);assert.deepEqual(B.mergeDays(once,{},NOW+500*24*H),{});
+  const y=view(once).yesterday,later=B.mergeDays(once,{},NOW+60*24*H,B.learnRate(once,NOW).rate);assert.deepEqual(later[Y].final,{...y,showers:{...y.showers,list:[]}});assert.equal(later[Y].inside,undefined);assert.deepEqual(B.mergeDays(once,{},NOW+500*24*H),{});
+});
+// ---- Douches (rate in m³ per minuut; 270 liter per m³)
+const flow=(l,at,min)=>({at,min,gas:'water',demand:false,rate:l/270}),wash=(list,o={})=>view(measure(sim({plan:b=>b===1?[morning,...shorts(3),...list]:[morning,...shorts(3)],...o}))).yesterday.showers;
+test('douche: herkend met tijdstip en een duur waar de echte duur in valt, bij elke meterverschuiving',()=>{
+  for(const l of [8,10,12])for(const min of [6,9,15])for(let seed=0;seed<5;seed++){const s=wash([flow(l,'21:03',min)],{seed}),x=s.list[0],m=`${l} l/min ${min} min ${seed}`;assert.equal(s.count,1,m);assert.equal(s.possible,0);assert.ok(x.minMinutes-0.6<=min&&min<=x.maxMinutes+0.6,`${m}: ${x.minMinutes}-${x.maxMinutes}`);assert.ok(Math.abs(Date.parse(x.t)-zonedToUtc(2026,2,10,21,3))<=6*MIN,m);close(x.litres,l*min,6);}
+});
+test('kort warm water is geen douche; een klein sudderend verbruik ook niet; zonder warm water is het aantal echt 0',()=>{
+  const s=wash([flow(8,'08:00',1),flow(6,'13:30',2),flow(0.6,'20:00',90)]);assert.equal(s.count,0);assert.equal(s.short,3);assert.equal(wash([]).count,0);assert.equal(wash([]).short,0);
+});
+test('twee douches: apart bij genoeg tijd ertussen, direct na elkaar samen één met een langere duur',()=>{
+  assert.equal(wash([flow(10,'21:00',8),flow(10,'21:30',8)]).count,2);const s=wash([flow(10,'21:00',14),flow(10,'21:15',14)]);assert.equal(s.count,1);assert.equal(s.list[0].long,true);
+});
+test('meter die een keer te laat meldt splitst een douche niet',()=>{
+  const h=sim({plan:b=>b===1?[morning,...shorts(3),flow(10,'21:00',14)]:[morning,...shorts(3)]}),t=zonedToUtc(2026,2,10,21,5);h.meter.set(t,h.meter.get(t-S));const s=view(measure(h)).yesterday.showers;assert.equal(s.count,1);assert.ok(s.list[0].minMinutes<=14&&s.list[0].maxMinutes>=14);
+});
+test('douche tijdens verwarmen is hooguit mogelijk; loopt hij door in de warmtevraag, dan telt hij één keer',()=>{
+  const a=wash([{at:'06:00',min:12,gas:'water',demand:true}]);assert.equal(a.count,0);assert.equal(a.possible,1);
+  const b=wash([{at:'19:00',min:12,gas:'water',demand:false},{at:'19:08',min:40,gas:'heat',demand:true}]);assert.equal(b.count,1);assert.equal(b.possible,0);assert.ok(b.list[0].maxMinutes>=11);
+});
+test('douche over middernacht telt op de begindag; een lopende douche nog niet; zonder warmtevraag of gas onbekend, nooit 0',()=>{
+  const d=measure(sim({plan:b=>b===1?[morning,...shorts(3),flow(10,'23:55',12)]:[morning,...shorts(3)]})),v=view(d);assert.equal(v.yesterday.showers.count,1);assert.equal(v.today.showers.count,0);
+  assert.equal(view(measure(sim({plan:b=>b?[]:[flow(10,'13:40',30)]}))).today.showers.count,0);
+  const h=sim({plan:()=>[shower()]});assert.equal(view(measure({...h,rows:[]})).yesterday.showers,null);assert.equal(view(measure({...h,meter:new Map()})).yesterday.showers,null);
+});
+test('van oude dagen blijven aantallen over, geen douchetijden',()=>{
+  const once=B.mergeDays({},measure(sim({plan:()=>[morning,...shorts(3),shower()]})),NOW),later=B.mergeDays(once,{},NOW+60*24*H,1);assert.equal(later[Y].final.showers.count,1);assert.deepEqual(later[Y].final.showers.list,[]);
 });
 // ---- Lezer en Beta
 const socket=(meter,o={})=>({calls:[],async request(type,p){assert.ok(READ_TYPES.has(type));this.calls.push([type,p]);return type.endsWith('ids')?(o.none?[]:[{statistic_id:BOILER_IDS.gas,statistics_unit_of_measurement:o.unit||'m³'}]):{[BOILER_IDS.gas]:[...meter].filter(([t])=>t>=Date.parse(p.start_time)).map(([t,sum])=>({start:t,sum}))};}});

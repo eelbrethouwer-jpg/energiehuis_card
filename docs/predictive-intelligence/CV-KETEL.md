@@ -25,6 +25,18 @@ Grenzen: een koude start met hoog vermogen kan als onduidelijk tellen. Warm wate
 
 Een onderbreking tot drie minuten is geen nieuwe start, want de thermostaat valt soms ongeveer een minuut weg. Een langere uitval is onbekend. Een dag met minder dan 90% metingen telt niet mee in gemiddelden, advies en weervergelijking. Een beurt over middernacht telt als start op de eerste dag; de tijd wordt over beide dagen verdeeld.
 
+## Douches (schatting)
+
+Er is geen watermeter in de berekening. Een douche is een aaneengesloten blok gas zonder warmtevraag van minstens 0,12 m³ (ruim 30 liter), met minstens één stap van 0,06 m³ in 5 minuten. Kleinere blokken heten kort warm water.
+
+- **Liters:** 1 m³ gas verwarmt ongeveer 270 liter van 10 naar 38 °C bij 90% rendement. Dit is een aanname.
+- **Duur:** het aantal liters gedeeld door 8 tot 12 liter per minuut, begrensd door de 5-minutenstappen waarin gas doorging.
+- **Tijdens verwarmen:** veel gas tijdens warmtevraag telt hooguit als "mogelijk". Een blok dat doorloopt in de warmtevraag telt één keer.
+
+Grenzen: twee douches met minder dan ongeveer 10 minuten ertussen tellen als één. Een bad of lange afwas kan op een douche lijken. Douchetijden blijven 45 dagen bewaard onder `/data`; daarna alleen het aantal per dag. Ze gaan niet naar `/share`.
+
+Met een gekoppelde watermeter kan de Beta later echte liters gebruiken in plaats van deze aannames.
+
 ## Advies bij pendelen
 
 Grens per dag: minstens zes beurten korter dan tien minuten, en minstens de helft van alle beurten. Advies vanaf drie van zulke dagen in de laatste zeven.

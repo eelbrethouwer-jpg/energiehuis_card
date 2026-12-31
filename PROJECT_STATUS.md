@@ -3,7 +3,7 @@
 ## Energy Agent Beta 0.5.0-beta.21 · concept · cv-ketel: warmtevraag tegenover gas
 
 - **Basis:** `main` `040ab74` (#176 gemerged); branch `claude/ecstatic-cannon-opaviz`. Opdracht van de eigenaar op 2026-12-31; merge, release en wijzigingen in Home Assistant vragen apart akkoord.
-- **Gebouwd:** gas per dag in drie delen, starts en looptijd, advies bij pendelen en verwarmingsgas in het bestaande weermodel. De gewone app (0.4.0), de integratie (0.5.0) en de HACS-kaart zijn niet veranderd.
+- **Gebouwd:** gas per dag in drie delen, starts en looptijd, schatting van douches, advies bij pendelen en verwarmingsgas in het bestaande weermodel. De gewone app (0.4.0), de integratie (0.5.0) en de HACS-kaart zijn niet veranderd.
 - **Automatisch getest:** met verzonnen reeksen; aantallen en commit staan in de PR.
 - **Praktisch getest:** nog niet.
 - **Gepubliceerd:** nee.
