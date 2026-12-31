@@ -29,7 +29,8 @@ async function backfill({reader,history,config,states,finite,now,days}){
   const wanted=CHANNELS.map(channel=>({channel,id:config.entities[channel]})).filter(x=>x.id&&states[x.id]);
   if(!wanted.length||!days)return {status:'skipped'};
   let samples=0;
-  for(let start=now-days*DAY;start<now;start+=DAY){
+  // Vensters sluiten op een kwartiergrens aan; anders valt het kwartier op elke overgang in geen van beide vensters.
+  for(let start=Math.ceil((now-days*DAY)/QUARTER)*QUARTER;start<now;start+=DAY){
     const end=Math.min(now,start+DAY);
     const series=await reader.history(wanted.map(x=>x.id),start,end);
     // De begintoestand die HA op het startmoment meegeeft, bewijst niet dat de recorder toen liep.
@@ -40,6 +41,11 @@ async function backfill({reader,history,config,states,finite,now,days}){
       if(!item)continue;
       const unit=String(states[item.id].attributes?.unit_of_measurement||'').toLowerCase();
       const convert=state=>{const n=finite(state);if(n===null)return null;return item.channel==='price'?n:unit==='kw'?n*1000:unit==='w'?n:null;};
+      // Ook een korte laadsessie tussen twee kwartierpunten telt als waargenomen laden, in elk kwartier dat zij raakt.
+      if(item.channel==='charger'){
+        const points=rows.map(r=>({t:stampOf(r),value:convert(r.state)})).filter(p=>Number.isFinite(p.t)).sort((a,b)=>a.t-b.t);
+        points.forEach((p,i)=>{if(p.value!==null)history.notePeakSpan(Math.max(p.t,start),points[i+1]?.t??end,p.value);});
+      }
       for(const q of quarterValues(rows,start,end,convert,{maxHoldMs,heartbeats})){history.setQuarter(item.channel,q.t,q.value,{overwrite:false,origin:q.held?'recorder_held':'recorder'});samples++;}
     }
   }

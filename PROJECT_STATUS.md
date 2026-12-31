@@ -1,6 +1,11 @@
 # PROJECT_STATUS — Energiehuis
 
-## HACS-kaart · concept · weekpieken en de 40 A: drie punten uit review 3
+## Energy Agent Beta 0.5.0-beta.23 · akkoord voor publicatie 2026-12-31 · sluipverbruik per week
+
+- **Basis:** PR #172 (`claude/cockpit-60`, `e20752f`) samengevoegd met actuele `main`, plus herstel van twee bevindingen uit review 4: vergelijken met dezelfde weekdag en importvensters op kwartiergrenzen.
+- **Status:** gebouwd en automatisch getest met verzonnen gegevens; niet praktisch getest, niet onafhankelijk herbeoordeeld. De eigenaar gaf akkoord voor merge en publicatie op `beta-apps` na groene GitHub-checks. De gewone app blijft 0.4.0.
+
+## HACS-kaart · concept · weekpieken en de 40 A: drie punten uit review 3 (gemerged, #179)
 
 - **Basis:** `main` `cb1ec4d` (#178 gemerged); branch `claude/ecstatic-cannon-opaviz`. Herstelt de open bevindingen op PR #155 (`c1d961c`): lopend uur, meetdekking en de grens van 60 seconden.
 - **Status:** gebouwd en automatisch getest; niet praktisch getest, niet onafhankelijk herbeoordeeld, niet uitgebracht. `EH_VERSION` blijft 1.47.0; de weekpieken zitten nog niet in een release.
