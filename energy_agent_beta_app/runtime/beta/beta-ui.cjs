@@ -128,6 +128,9 @@ function client(){
     const pw=n=>ok(n)?(Math.abs(n)>=1000?(n/1000).toFixed(1).replace('.',',')+' kW':Math.round(n)+' W'):'—';
     for(const [l,v] of [['Net',pw(P.net)],['Zonnepanelen',pw(P.solar)],['Laden',pw(P.charger)],['Huis',pw(P.house)],['Stroomprijs nu',ok(sn.prices.currentPriceEurKwh)?eur3(sn.prices.currentPriceEurKwh)+' €/kWh':'—']]){const t=el('div',null,'tile');t.append(el('small',l),el('b',v));if(l==='Laden'&&st?.latest?.readings?.charger?.lastChanged)t.append(el('small','laatste wijziging '+when(st.latest.readings.charger.lastChanged)));tl.append(t);}
     now.append(tl);
+    const sb=st?.latest?.patterns?.standby;
+    if(sb){now.append(row('Laagste verbruik \'s nachts (week)',ok(sb.currentW)?pw(sb.currentW)+(ok(sb.referenceW)?' · eerder '+pw(sb.referenceW):''):'nog te weinig nachten',sb.status==='rising'?'warn':''));
+      if(sb.weeks?.length)now.append(det('Sluipverbruik per week',...[...sb.weeks].reverse().map(w=>row(w.from.slice(8)+'-'+w.from.slice(5,7)+' t/m '+w.to.slice(8)+'-'+w.to.slice(5,7),pw(w.watts)+' · '+w.nights+(w.nights===1?' nacht':' nachten'))),el('small','Van 00:00 tot 06:00, zonder nachten waarin de auto laadde.'+(sb.practice==='unknown'?' Onbekend of de praktijkruimte in de huissensor meetelt.':''))));}
     const bud=el('section');bud.append(el('h2','Jaarbudget'));
     if(!bu||bu.status!=='ok')bud.append(el('p',bu&&bu.reason?'Niet beschikbaar: '+bu.reason:'Nog niet berekend.','muted'));
     else{const s=bu.summary;bud.append(el('div',lv[0],'big '+lv[1]),el('small',s.levelReason),row('Verwachte jaarkosten',euro(s.expectedYearEur)+' (schatting)'),row('Jaarbudget',euro(bu.annualBudgetEur)+' · gem. '+euro(bu.averageMonthlyBudgetEur)+'/mnd'),row('Benodigd gemiddeld termijnbedrag',euro(s.requiredAverageInstallmentEur)),el('small',s.installment.text));}
