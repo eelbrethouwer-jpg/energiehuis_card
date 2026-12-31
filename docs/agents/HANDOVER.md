@@ -2,8 +2,8 @@
 
 ## Overdracht Energy Agent Beta · 31 december 2026 · cv-ketel
 
-Branch `claude/ecstatic-cannon-opaviz`, basis `main` `040ab74`, draft-PR met controles en HEAD-SHA.
-Open: controle met echte gegevens (`scripts/boiler-check.cjs`), merge, release op `beta-apps` en app-update in Home Assistant.
+Beta.21 is gemerged (#177) en gepubliceerd. Concept beta.22 met vijf HA-sensoren (integratie 0.6.0) staat op branch `claude/ecstatic-cannon-opaviz`, basis `main` `47fa390`.
+Open: controle met echte gegevens (`scripts/boiler-check.cjs`), merge en release van beta.22, en bijwerken van app en integratie in Home Assistant.
 Eerstvolgende stap: de verdeling van enkele dagen vergelijken met bekende momenten van douchen en verwarmen.
 
 ## Overdracht Energy Agent Beta · 30 december 2026 · vloerverwarming

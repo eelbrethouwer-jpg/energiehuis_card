@@ -61,6 +61,32 @@ een bestaand totaal (attribuut `waarvan`); tel ze daar niet bij op. Ze hebben
 daarom geen `state_class`.
 Terugdraaien: optie uitzetten en het bestand verwijderen.
 
+## Cv-ketel van de Beta (optioneel)
+Zet in de Energy Agent Beta (vanaf 0.5.0-beta.22) de optie
+`publish_boiler_snapshot` aan. Nodig: integratie 0.6.0. De Beta schrijft
+dan vijf waarden naar
+`/share/energiehuis_energy_agent/beta-cv-ketel.json`. Alle sensoren
+beginnen met `sensor.energiehuis_energy_agent_`:
+
+| Sensor | Stand | Attributen |
+| --- | --- | --- |
+| `cv_gas_vandaag`, `cv_gas_gisteren` | m³ | `verwarming`, `warm_water`, `onduidelijk`, `dekking_procent` |
+| `cv_gas_gemiddeld` | m³ per dag | `verwarming`, `warm_water`, `onduidelijk`, `gemeten_dagen` |
+| `douches_vandaag`, `douches_gisteren` | aantal | `mogelijk` |
+
+Elke sensor heeft ook `status`, `label` (schatting) en `bijgewerkt`:
+- `ok`: de waarde en de verdeling zijn bekend.
+- `leert_nog`: de verdeling, het gemiddelde of `mogelijk` is nog onbekend. Het
+  dagtotaal of het aantal douches kan al wel bekend zijn.
+- `geen_gegevens`: er is te weinig gemeten.
+
+Ontbrekende gegevens zijn onbekend, nooit 0. Bij minder dan 90% gasmetingen is
+het gas onbekend; bij minder dan 90% van gas en warmtevraag samen zijn de
+douches onbekend. Is het bestand ouder dan twee uur of van gisteren, dan zijn de
+sensoren niet beschikbaar. Douchetijden staan niet in het bestand. De sensoren
+hebben geen `state_class`, want het gas zit al in de gewone gasmeter.
+Terugdraaien: optie uitzetten en het bestand verwijderen.
+
 ## Prijsverwachting van de Beta (optioneel)
 Zet in de Energy Agent Beta (vanaf 0.5.0-beta.17) de optie
 `publish_price_snapshot` aan. Nodig: integratie 0.4.0. De Beta schrijft

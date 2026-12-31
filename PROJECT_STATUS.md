@@ -1,12 +1,20 @@
 # PROJECT_STATUS — Energiehuis
 
-## Energy Agent Beta 0.5.0-beta.21 · concept · cv-ketel: warmtevraag tegenover gas
+## Energy Agent Beta 0.5.0-beta.22 · concept · cv-ketel als HA-sensoren
+
+- **Basis:** `main` `47fa390` (#177 gemerged); branch `claude/ecstatic-cannon-opaviz`. Opdracht van de eigenaar op 2026-12-31; merge, release en wijzigingen in Home Assistant vragen apart akkoord.
+- **Gebouwd:** optie `publish_boiler_snapshot` (standaard uit) en integratie 0.6.0 met vijf sensoren. De gewone app (0.4.0) en de HACS-kaart zijn niet veranderd.
+- **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de PR.
+- **Praktisch getest:** nog niet.
+- **Gepubliceerd:** nee.
+
+## Energy Agent Beta 0.5.0-beta.21 · gepubliceerd 2026-12-31 · cv-ketel: warmtevraag tegenover gas
 
 - **Basis:** `main` `040ab74` (#176 gemerged); branch `claude/ecstatic-cannon-opaviz`. Opdracht van de eigenaar op 2026-12-31; merge, release en wijzigingen in Home Assistant vragen apart akkoord.
 - **Gebouwd:** gas per dag in drie delen, starts en looptijd, schatting van douches, advies bij pendelen en verwarmingsgas in het bestaande weermodel. De gewone app (0.4.0), de integratie (0.5.0) en de HACS-kaart zijn niet veranderd.
 - **Automatisch getest:** met verzonnen reeksen; aantallen en commit staan in de PR.
-- **Praktisch getest:** nog niet.
-- **Gepubliceerd:** nee.
+- **Praktisch getest:** de eigenaar meldt dat de berekening zonder douches klopt met 9 dagen echte geschiedenis; ophalen en douches zijn nog niet gecontroleerd.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `4b04363`.
 
 ## Energy Agent Beta 0.5.0-beta.20 · gepubliceerd 2026-12-31 · vloerverwarming als HA-sensoren
 

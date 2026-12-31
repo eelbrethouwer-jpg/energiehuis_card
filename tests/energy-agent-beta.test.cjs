@@ -49,6 +49,7 @@ test('Beta-app is een afzonderlijke app: eigen slug, naam, poort, zijbalk, versi
   assert.match(b,/^map:\n  - type: share\n    read_only: false\n(?!  - )/m,'alleen de share-koppeling, geen andere mappen');
   assert.match(b,/^  publish_year_snapshot: false$/m,'het jaarvergelijkingsbestand staat standaard uit');
   assert.match(b,/^  publish_advice_snapshot: false$/m,'het adviezenbestand staat standaard uit');
+  assert.match(b,/^  publish_boiler_snapshot: false$/m,'de cv-ketel staat standaard uit');
   assert.match(b,/^  publish_floor_snapshot: false$/m,'de vloerverwarming staat standaard uit');
   assert.match(b,/^  publish_price_snapshot: false$/m,'de prijsverwachting staat standaard uit');
   assert.doesNotMatch(b,/hassio_api|homeassistant_api|auth_api|full_access|privileged|host_network|devices:/,'geen extra bevoegdheden');
@@ -70,7 +71,7 @@ test('de Beta schrijft alleen in de eigen datamap en kent geen schrijf- of servi
   for(const f of all(path.join(dir,'beta')).concat(all(path.join(dir,'predictive')))){
     const t=yaml(f),exportFile=path.basename(f)==='year-export.cjs';   // enige bestand dat /share mag noemen
     assert.doesNotMatch(t,exportFile?/callService|call_service|\/api\/services|method:\s*['"](POST|PUT|DELETE|PATCH)|\.post\(|child_process|\.storage/i:/callService|call_service|\/api\/services|method:\s*['"](POST|PUT|DELETE|PATCH)|\.post\(|child_process|\/share|\.storage/i,f);
-    if(exportFile){const m=[...t.matchAll(/\/share[^'"`]*/g)].map(x=>x[0]);assert.deepEqual(m.sort(),['/share/energiehuis_energy_agent/beta-adviezen.json','/share/energiehuis_energy_agent/beta-jaarvergelijking.json','/share/energiehuis_energy_agent/beta-prijsverwachting.json','/share/energiehuis_energy_agent/beta-vloerverwarming.json'],'alleen de vier eigen Beta-bestanden, nooit het productiebestand status.json');}
+    if(exportFile){const m=[...t.matchAll(/\/share[^'"`]*/g)].map(x=>x[0]);assert.deepEqual(m.sort(),['/share/energiehuis_energy_agent/beta-adviezen.json','/share/energiehuis_energy_agent/beta-cv-ketel.json','/share/energiehuis_energy_agent/beta-jaarvergelijking.json','/share/energiehuis_energy_agent/beta-prijsverwachting.json','/share/energiehuis_energy_agent/beta-vloerverwarming.json'],'alleen de vijf eigen Beta-bestanden, nooit het productiebestand status.json');}
   }
   assert.match(yaml(path.join(dir,'lib.cjs')),/method:'GET',redirect:'manual'/,'de bestaande leesclient doet alleen GET');
 });

@@ -1,6 +1,6 @@
 # Status agentprogramma — 13 december 2026
 
-## Energy Agent Beta · 31 december 2026 · cv-ketel (concept 0.5.0-beta.21)
+## Energy Agent Beta · 31 december 2026 · cv-ketel (0.5.0-beta.21 gepubliceerd, sensoren in concept 0.5.0-beta.22)
 
 Warmtevraag tegenover gas. Alleen lezen, geen bediening en geen nieuwe websocket-opdrachten. Automatisch getest met verzonnen reeksen; praktisch niet getest. Zie [CV-KETEL.md](../predictive-intelligence/CV-KETEL.md).
 

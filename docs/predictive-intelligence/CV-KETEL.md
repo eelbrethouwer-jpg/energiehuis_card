@@ -33,7 +33,7 @@ Er is geen watermeter in de berekening. Een douche is een aaneengesloten blok ga
 - **Duur:** het aantal liters gedeeld door 8 tot 12 liter per minuut, begrensd door de 5-minutenstappen waarin gas doorging.
 - **Tijdens verwarmen:** veel gas tijdens warmtevraag telt hooguit als "mogelijk". Een blok dat doorloopt in de warmtevraag telt één keer.
 
-Grenzen: twee douches met minder dan ongeveer 10 minuten ertussen tellen als één. Een bad of lange afwas kan op een douche lijken. Douchetijden blijven 45 dagen bewaard onder `/data`; daarna alleen het aantal per dag. Ze gaan niet naar `/share`.
+Grenzen: twee douches met minder dan ongeveer 10 minuten ertussen tellen als één. Een bad of lange afwas kan op een douche lijken. Douchetijden blijven 45 dagen bewaard onder `/data`; daarna alleen het aantal per dag. Ze gaan niet naar `/share`; met `publish_boiler_snapshot` (0.5.0-beta.22, standaard uit) alleen aantallen en gas per dag, zie `custom_components/energiehuis_energy_agent/README.md`.
 
 Met een gekoppelde watermeter kan de Beta later echte liters gebruiken in plaats van deze aannames.
 
