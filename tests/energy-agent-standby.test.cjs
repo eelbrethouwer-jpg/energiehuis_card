@@ -5,11 +5,12 @@ const os=require('node:os');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const {History,HOUR,QUARTER}=require('../agent/energy/history.cjs');
+const {backfill}=require('../agent/energy/backfill.cjs');
 const {standbyReport,analyzePatterns}=require('../agent/energy/patterns.cjs');
 const {zonedToUtc}=require('../agent/energy/time.cjs');
 const {adviceFrom}=require('../agent/intelligence.cjs');
 const {adviceList}=require('../agent/beta/advice-list.cjs');
-const {EnergyAgent,JsonStore}=require('../agent/lib.cjs');
+const {EnergyAgent,JsonStore,finite}=require('../agent/lib.cjs');
 
 // Nagebootste nachten rond december 2026. `back` = aantal nachten voor vandaag (0 = afgelopen nacht).
 const morning=(back=0)=>zonedToUtc(2026,12,29-back,7,0);
@@ -88,7 +89,7 @@ test('een nacht met een deels onbekende laadpaal telt niet mee',()=>{
 test('zonder huissensor wordt de praktijkruimte niet nog eens van de berekende huiswaarde afgetrokken',async()=>{
   // Berekende huiswaarde (praktijk al eraf) en praktijk (altijd onder 200 W) stijgen allebei 50 W.
   const history=build(back=>({house:back<7?250:200,practice:back<7?150:100}));
-  assert.equal(standbyReport(history,morning()).status,'normal','zonder herkomst dubbel afgetrokken');
+  assert.equal(standbyReport(history,morning()).practice,'unknown','zonder herkomst is de samenstelling niet bekend');
   const report=standbyReport(history,morning(),{houseDerived:true});
   assert.equal(report.status,'rising');assert.equal(report.practice,'excluded');assert.equal(report.currentW,250);
 });
@@ -112,4 +113,38 @@ test('een nieuwe sluipverbruikmelding vervangt die van de vorige week',()=>{
     const shown=adviceList({decisions:store.data.decisions,now:boundary+7200000});
     assert.equal(store.data.decisions.length,2);assert.equal(shown.length,1);assert.equal(shown[0].id,store.data.decisions[1].id);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('laden dat binnen hetzelfde kwartier stopt sluit de nacht toch uit',()=>{
+  const history=build(back=>back<7?{house:600}:{});
+  for(let back=0;back<7;back++){
+    const at=zonedToUtc(2026,12,29-back,2,0)+5*60000;
+    history.record({at:new Date(at).toISOString(),powerW:{charger:7000},readings:{}});
+    history.record({at:new Date(at+7*60000).toISOString(),powerW:{charger:0},readings:{}});
+  }
+  const report=standbyReport(history,morning());
+  assert.equal(report.status,'insufficient');assert.equal(report.recentNights,0);
+});
+
+test('een korte laadsessie uit de recorderhistorie sluit de nacht ook uit',async()=>{
+  const now=morning(),night=zonedToUtc(2026,12,29,2,0),history=new History(null);
+  const row=(at,state)=>({entity_id:'sensor.laadpaal',last_changed:new Date(at).toISOString(),state});
+  await backfill({reader:{history:async(ids,start,end)=>night>=start&&night<end?[[row(night+60000,'7000'),row(night+120000,'0')]]:[]},history,config:{entities:{charger:'sensor.laadpaal'}},states:{'sensor.laadpaal':{attributes:{unit_of_measurement:'W'}}},finite,now,days:2});
+  assert.equal(history.chargerPeak(night,night+HOUR),7000);
+});
+
+test('een ingestelde laadpaal die nooit een meting levert maakt de nachten onbekend',()=>{
+  const history=build(back=>({house:back<7?600:200,charger:null}));
+  assert.equal(standbyReport(history,morning()).status,'rising','zonder ingestelde laadpaal tellen de nachten mee');
+  const result={at:new Date(morning()).toISOString(),readings:{charger:{value:null,quality:'unavailable'}},powerW:{charger:null}};
+  const agent={history,config:{entities:{charger:'sensor.laadpaal'},historyRetentionDays:90},logger:{error(){}},store:{data:{memory:{},decisions:[],outcomes:[],approvals:[]}}};
+  EnergyAgent.prototype.enrich.call(agent,result,{});
+  assert.equal(result.patterns.standby.status,'learning');assert.equal(result.patterns.standby.recentNights,0);
+});
+
+test('onbekende samenstelling: een stijging van huis en praktijk samen wordt gekwalificeerd gemeld',()=>{
+  const report=standbyReport(build(back=>({house:back<7?250:200,practice:back<7?150:100})),morning());
+  assert.equal(report.practice,'unknown');assert.equal(report.status,'rising');assert.equal(report.currentW,250);assert.equal(report.referenceW,200);
+  const [item]=adviceFrom({at:new Date(morning()).toISOString(),costs:{electricityMonth:null},patterns:{standby:report}},{});
+  assert.equal(item.title,'Gemeten nachtverbruik is gestegen');assert.match(item.reason,/praktijkruimte daarin meetelt/);
 });

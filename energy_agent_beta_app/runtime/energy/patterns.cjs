@@ -77,15 +77,15 @@ function practiceReport(history,now){
 // (laagste nacht met laagste, hoogste met hoogste), zodat vaste verschillen binnen de week de melding niet tegenhouden.
 const STANDBY=Object.freeze({minQuarters:16,chargingW:100,recentDays:7,recentMin:4,referenceDays:28,referenceMin:10,riseW:35,weeks:8});
 // Per nacht de op een na laagste kwartierwaarde, zodat één meetfout niet telt. subtract = praktijkruimte van het huis aftrekken.
-function nightLows(history,now,subtract){
+function nightLows(history,now,subtract,chargerConfigured){
   const p=localParts(now),out=[],days=STANDBY.weeks*7,first=now-(days+1)*DAY;
-  // Is de laadpaal ooit gemeten, dan telt een nacht alleen als voor elk kwartier vaststaat dat de auto niet laadde.
-  const hasCharger=history.hourly('charger',first,now).length>0;
+  // Is de laadpaal ingesteld of ooit gemeten, dan telt een nacht alleen als voor elk kwartier vaststaat dat de auto niet laadde.
+  const hasCharger=chargerConfigured||history.hourly('charger',first,now).length>0;
   for(let back=days-1;back>=0;back--){
     const from=zonedToUtc(p.year,p.month,p.day-back,0,0),to=zonedToUtc(p.year,p.month,p.day-back,6,0);
     if(to>now)continue;
     const house=history.quarters('house',from,to),charger=history.quarters('charger',from,to),practice=subtract?history.quarters('practice',from,to):null;
-    if((hasCharger&&charger.size<(to-from)/QUARTER)||[...charger.values()].some(c=>c.value>STANDBY.chargingW))continue;
+    if((hasCharger&&charger.size<(to-from)/QUARTER)||[...charger.values()].some(c=>c.value>STANDBY.chargingW)||history.chargerPeak(from,to)>STANDBY.chargingW)continue;
     const values=[];
     for(const [t,h] of house){
       if(practice&&!practice.has(t))continue;
@@ -107,14 +107,11 @@ function standbyJudge(nights){
   return {status:currentW-referenceW>=STANDBY.riseW&&higher>=recent.length-1?'rising':'normal',...base};
 }
 // houseDerived = er is geen huissensor: de huiswaarde is berekend en de praktijkruimte is er al vanaf.
-function standbyReport(history,now,{houseDerived=false}={}){
+// De praktijk gaat er alleen af als vaststaat dat de huissensor haar meetelt. Is dat onbekend ('unknown'), dan wordt de
+// gemeten huiswaarde beoordeeld en zegt de melding dat de stijging ook in de praktijk kan zitten.
+function standbyReport(history,now,{houseDerived=false,chargerConfigured=false}={}){
   const included=!houseDerived&&history.hourly('practice',now-28*DAY,now).length?practiceInHouse(history,now):false;
-  let nights=nightLows(history,now,included!==false),result=standbyJudge(nights),practice=houseDerived||included===true?'excluded':included===false?'not_subtracted':'unknown';
-  // Onbekend of de huissensor de praktijk meetelt: alleen melden als de stijging met én zonder praktijk zichtbaar is.
-  if(included===null){
-    const other=standbyJudge(nightLows(history,now,false));
-    if(result.status==='rising'&&other.status!=='rising')result={...result,status:'normal'};
-  }
+  const nights=nightLows(history,now,included===true,chargerConfigured),result=standbyJudge(nights),practice=houseDerived||included===true?'excluded':included===false?'not_subtracted':'unknown';
   const weeks=[];
   for(let w=STANDBY.weeks-1;w>=0;w--){
     const rows=nights.filter(n=>n.back>=w*7&&n.back<(w+1)*7);
