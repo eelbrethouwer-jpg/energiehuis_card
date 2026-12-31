@@ -206,11 +206,14 @@ function settingEffect(days,config={}){
 function floorView({stored,now,warm=null,asOf=null,problems=[],config={}}){
   const cfg={...CFG,...config},today=dateKey(now),yesterday=dateKey(dayStart(now,1)+12*HOUR),keys=Object.keys(stored).filter(k=>k<=today).sort(),{learned,practice}=learnedFrom(stored,now,cfg);
   const all=keys.map(k=>dayView(k,stored[k],learned,practice,config)),full=all.filter(d=>d.complete&&d.kwh!==null),last=full.slice(-14),avg=(a,f)=>a.length?mean(a.map(f)):null,paid=last.filter(d=>d.costEur!==null);
+  // Deze maand: alleen volledig gemeten dagen plus vandaag tot nu; ontbrekende dagen worden niet bijgeschat.
+  const month=all.filter(d=>d.date.slice(0,7)===today.slice(0,7)&&d.kwh!==null&&(d.complete||d.date===today&&d.coverage>=cfg.minCoverage)),monthPaid=month.filter(d=>d.costEur!==null),add=(a,f)=>a.length?sum(a.map(f)):null;
   const y=all.find(d=>d.date===yesterday)||null,fresh=full.at(-1)?.date===yesterday;
   return {asOf,problems,status:problems.length&&!all.length?'unavailable':learned.ready?'ok':'learning',cyclesSeen:learned.seen,cyclesNeeded:learned.needed,
     cycle:learned.ready?{w:learned.w,kwh:learned.kwh,low:learned.low,high:learned.high,minutes:learned.minutes}:null,
     today:all.find(d=>d.date===today)||null,yesterday:y,
     average:last.length?{days:last.length,kwh:avg(last,d=>d.kwh),low:avg(last,d=>d.low),high:avg(last,d=>d.high),cycles:avg(last,d=>d.cycles),minutes:avg(last,d=>d.minutes),costEur:avg(paid,d=>d.costEur),costDays:paid.length}:null,
+    month:{days:month.filter(d=>d.complete).length,elapsedDays:Number(today.slice(8))-1,kwh:add(month,d=>d.kwh),low:add(month,d=>d.low),high:add(month,d=>d.high),costEur:add(monthPaid,d=>d.costEur),costDays:monthPaid.filter(d=>d.complete).length},
     comparison:fresh?compareSimilar(full,config):{status:'unavailable',reason:'gisteren is niet volledig gemeten'},effect:settingEffect(full.slice(-120),config),
     practice:{separated:practice.ready,w:practice.ready?practice.w:null,reason:practice.ready?null:practice.reason,warm:practice.ready?warm:null},days:all.slice(-14).reverse()};
 }

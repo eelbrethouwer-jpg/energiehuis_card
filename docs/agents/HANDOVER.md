@@ -2,7 +2,7 @@
 
 ## Overdracht Energy Agent Beta · 30 december 2026 · vloerverwarming
 
-Branch `claude/ecstatic-cannon-opaviz`, basis `main` `1c0b202`, draft-PR met controles en HEAD-SHA.
+Beta.19 is gemerged (#175) en gepubliceerd. Concept beta.20 met tien HA-sensoren (integratie 0.5.0) staat op branch `claude/ecstatic-cannon-opaviz`, basis `main` `1146dd9`.
 Open: akkoord voor de vier template-helpers, controle met echte metingen, app-update in Home Assistant, en de weergave in Home Assistant (voorstel in [VLOERVERWARMING.md](../predictive-intelligence/VLOERVERWARMING.md)).
 Eerstvolgende stap: helpers aanmaken; na enkele dagen de geleerde waarden vergelijken met een handmatige controle.
 

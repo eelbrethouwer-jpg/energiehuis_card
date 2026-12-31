@@ -1,7 +1,8 @@
 'use strict';
-// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking van de adviezen en van de prijsverwachting, elk voor een HA-sensor.
+// Opt-in lokale koppeling (alleen bestanden): een klein, begrensd overzicht van de jaarvergelijking van de adviezen, van de prijsverwachting en van de vloerverwarming, elk voor HA-sensoren.
 // Alleen vooraf gekozen velden verlaten de app; geen token, geen ruwe metingen, geen uurreeksen.
 const {NOT_CORRECTED,outdoorText}=require('./year-comparison.cjs');
+const {dayStart,CFG:FLOOR}=require('../predictive/floor-heating.cjs');
 const fs=require('node:fs'),path=require('node:path');
 const NAMES={gridImportKwh:'Stroomafname',gridExportKwh:'Teruglevering',gasM3:'Gas',practiceImportKwh:'Praktijkruimte'};
 const ORDER=['gasM3','gridImportKwh','gridExportKwh'];      // praktijkruimte alleen als er genoeg data is, maar niet in de korte regel
@@ -51,4 +52,25 @@ function priceSnapshot(payload,now=Date.now()){
   return {schema:1,asOf:payload?.snapshot?.generatedAt||new Date(now).toISOString(),method,accuracy:{days:measured.length,maeEurKwh:avg('maeEurKwh'),biasEurKwh:avg('biasEurKwh')},hours};
 }
 const writePriceSnapshot=(payload,dest,now=Date.now())=>writeFile(priceSnapshot(payload,now),dest);
-module.exports={priceSnapshot,writePriceSnapshot,PRICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-prijsverwachting.json',yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};
+// Vloerverwarming: tien waarden voor het dashboard. value is null als er te weinig gemeten is, nooit 0. asOf is het moment van het lezen zelf, zodat een storing het bestand laat verouderen.
+// validUntil: na middernacht betekenen vandaag en gisteren iets anders; een blijvend oud bestand telt dan niet meer.
+function floorSnapshot(v,now=Date.now()){
+  const r2=x=>num(x)===null?null:Math.round(x*100)/100,b=v.status==='ok',seen=(v.today?.coverage||0)+(v.yesterday?.coverage||0)>0,status=b?'ok':seen?'leert_nog':'geen_gegevens',values={};
+  const put=(key,x,days,costDays,extra={})=>{
+    const ok=b&&num(x?.kwh)!==null,euro=ok&&num(x.costEur)!==null,edge=k=>euro&&x.kwh>0?r2(x.costEur*x[k]/x.kwh):null;
+    values['badkamervloer_'+key]={value:ok?r2(x.kwh):null,laag:ok?r2(x.low):null,hoog:ok?r2(x.high):null,gemeten_dagen:days,...extra};
+    values['badkamervloer_kosten_'+key]={value:euro?r2(x.costEur):null,laag:edge('low'),hoog:edge('high'),gemeten_dagen:costDays,...extra};
+  };
+  const one=d=>d&&d.complete?1:0,cover=d=>({dekking_procent:d?Math.round(d.coverage*100):0});
+  put('vandaag',v.today?.coverage>=FLOOR.minCoverage?v.today:null,0,0,cover(v.today));
+  // Kort na middernacht is gisteren nog niet volledig gelezen: dan onbekend.
+  put('gisteren',one(v.yesterday)?v.yesterday:null,one(v.yesterday),v.yesterday?.costEur===null?0:one(v.yesterday),cover(v.yesterday));
+  put('gemiddeld',v.average,v.average?.days||0,v.average?.costDays||0);
+  put('maand',v.month,v.month.days,v.month.costDays,{verstreken_dagen:v.month.elapsedDays});
+  const p=v.today?.practice,w=v.practice.warm;
+  values.praktijk_verwarming_vandaag={value:v.practice.separated?r2(p?.heatingKwh):null,praktijk_totaal:p&&p.coverage>=FLOOR.minCoverage?r2(p.kwh):null};
+  values.praktijk_warm_verwarmd_24u={value:w?r2(w.minutes/60):null,gemeten_temperatuur:r2(w?.tempC),ingestelde_temperatuur:r2(w?.setC),vanaf_graden_boven_instelling:FLOOR.hotAboveC};
+  return {schema:1,asOf:v.asOf,validUntil:new Date(dayStart(now,-1)).toISOString(),status,practiceStatus:v.practice.separated?'ok':p&&p.coverage>0?'leert_nog':'geen_gegevens',values};
+}
+const writeFloorSnapshot=(view,dest,now=Date.now())=>view.asOf?writeFile(floorSnapshot(view,now),dest):null;
+module.exports={floorSnapshot,writeFloorSnapshot,FLOOR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-vloerverwarming.json',priceSnapshot,writePriceSnapshot,PRICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-prijsverwachting.json',yearSnapshot,writeYearSnapshot,writeAdviceSnapshot,ADVICE_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-adviezen.json',YEAR_SNAPSHOT_PATH:'/share/energiehuis_energy_agent/beta-jaarvergelijking.json'};

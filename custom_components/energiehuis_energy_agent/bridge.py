@@ -86,6 +86,34 @@ def read_price_snapshot(path=PRICE_SNAPSHOT, now=None):
         "hours": hours,
     }
 
+FLOOR_SNAPSHOT = Path("/share/energiehuis_energy_agent/beta-vloerverwarming.json")
+FLOOR_STATUS = ("ok", "leert_nog", "geen_gegevens")
+FLOOR_FIELDS = (
+    "laag", "hoog", "gemeten_dagen", "verstreken_dagen", "dekking_procent", "praktijk_totaal",
+    "gemeten_temperatuur", "ingestelde_temperatuur", "vanaf_graden_boven_instelling",
+)
+
+def read_floor_snapshot(path=FLOOR_SNAPSHOT, now=None):
+    """Vloerverwarming; een oud bestand of een bestand van gisteren telt niet mee."""
+    now = now or datetime.now(timezone.utc)
+    with path.open("rb") as f:
+        raw = f.read(32769)
+    if len(raw) > 32768:
+        raise ValueError("snapshot too large")
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("schema") != 1 or not isinstance(data.get("values"), dict):
+        raise ValueError("invalid snapshot")
+    if data.get("status") not in FLOOR_STATUS or data.get("practiceStatus") not in FLOOR_STATUS:
+        raise ValueError("invalid snapshot")
+    if now - _moment(data.get("asOf")) > ADVICE_MAX_AGE or now >= _moment(data.get("validUntil")):
+        raise ValueError("snapshot too old")
+    values = {}
+    for key, item in data["values"].items():
+        if not isinstance(item, dict):
+            raise ValueError("invalid snapshot")
+        values[key] = {"value": _number(item.get("value")), **{f: _number(item[f]) for f in FLOOR_FIELDS if f in item}}
+    return {"as_of": data["asOf"], "status": data["status"], "practice_status": data["practiceStatus"], "values": values}
+
 def read_snapshot(path=SNAPSHOT):
     with path.open("rb") as f:
         raw = f.read(65537)
