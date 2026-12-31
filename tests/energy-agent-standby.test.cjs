@@ -148,3 +148,39 @@ test('onbekende samenstelling: een stijging van huis en praktijk samen wordt gek
   const [item]=adviceFrom({at:new Date(morning()).toISOString(),costs:{electricityMonth:null},patterns:{standby:report}},{});
   assert.equal(item.title,'Gemeten nachtverbruik is gestegen');assert.match(item.reason,/praktijkruimte daarin meetelt/);
 });
+
+test('laden over middernacht sluit de nacht uit, ook als er na middernacht geen laadpiek is gemeten',async()=>{
+  // Laden van 23.50 tot 00.05 uur; het eerste kwartierpunt na middernacht (00.07.30) ziet alweer 0 W.
+  const now=morning(),midnight=zonedToUtc(2026,12,29,0,0),row=(at,state)=>({entity_id:'sensor.laadpaal',last_changed:new Date(at).toISOString(),state});
+  for(const days of [2,1+425/1440]){ // het tweede venster begint midden in de laadsessie, om 23.55 uur
+    const history=new History(null),rows=[row(midnight-3*HOUR,'0'),row(midnight-10*60000,'7000'),row(midnight+5*60000,'0')];
+    // Zoals Home Assistant: elk venster begint met de toestand op het startmoment.
+    const reader={history:async(ids,start,end)=>{const before=rows.filter(r=>Date.parse(r.last_changed)<=start).at(-1);return [[...(before?[row(start,before.state)]:[]),...rows.filter(r=>Date.parse(r.last_changed)>start&&Date.parse(r.last_changed)<end)]];}};
+    await backfill({reader,history,config:{entities:{charger:'sensor.laadpaal'}},states:{'sensor.laadpaal':{attributes:{unit_of_measurement:'W'}}},finite,now,days});
+    assert.equal(history.chargerPeak(midnight,midnight+6*HOUR),7000);assert.equal(history.chargerPeak(midnight+QUARTER,midnight+6*HOUR),0,'na 00.15 uur is er niet geladen');
+  }
+});
+
+test('laden dat precies om middernacht stopt telt niet voor de nacht erna',async()=>{
+  const now=morning(),midnight=zonedToUtc(2026,12,29,0,0),history=new History(null),row=(at,state)=>({entity_id:'sensor.laadpaal',last_changed:new Date(at).toISOString(),state});
+  await backfill({reader:{history:async(ids,start,end)=>midnight>start&&midnight<end?[[row(midnight-HOUR,'7000'),row(midnight,'0')]]:[]},history,config:{entities:{charger:'sensor.laadpaal'}},states:{'sensor.laadpaal':{attributes:{unit_of_measurement:'W'}}},finite,now,days:1});
+  assert.equal(history.chargerPeak(midnight-HOUR,midnight),7000);assert.equal(history.chargerPeak(midnight,midnight+6*HOUR),0);
+});
+
+test('live: laden dat tussen twee metingen rond middernacht stopt sluit de nacht uit',()=>{
+  const midnight=zonedToUtc(2026,12,29,0,0),live=(history,at,charger)=>history.record({at:new Date(at).toISOString(),powerW:{charger},readings:{}});
+  const history=new History(null);live(history,midnight-5*60000,7000);live(history,midnight+10*60000,0);
+  assert.equal(history.chargerPeak(midnight,midnight+6*HOUR),7000);
+  // Na een lange onderbreking wordt niets aangenomen: de ontbrekende kwartieren sluiten de nacht al uit.
+  const gap=new History(null);live(gap,midnight-5*60000,7000);live(gap,midnight+3*HOUR,0);
+  assert.equal(gap.chargerPeak(midnight,midnight+6*HOUR),0);
+});
+
+test('vier laadnachten per week: drie bruikbare nachten zijn genoeg, als ze alle drie hoger liggen',()=>{
+  const weekly=watts=>back=>back%7<4?{charger:7000,house:900}:{house:back<7?watts(back):200};
+  const report=standbyReport(build(weekly(()=>250)),morning());
+  assert.equal(report.recentNights,3);assert.equal(report.referenceNights,12);assert.equal(report.status,'rising');
+  assert.equal(standbyReport(build(weekly(()=>200)),morning()).status,'normal');
+  assert.equal(standbyReport(build(weekly(back=>back%7===4?200:250)),morning()).status,'normal','twee van de drie is niet consistent');
+  assert.equal(standbyReport(build(back=>back%7<5?{charger:7000}:{house:back<7?250:200}),morning()).status,'learning','bij vijf laadnachten is er te weinig om te beoordelen');
+});

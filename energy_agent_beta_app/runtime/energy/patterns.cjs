@@ -75,7 +75,8 @@ function practiceReport(history,now){
 // Sluipverbruik: het laagste huisverbruik per nacht (00:00-06:00), zonder nachten waarin de auto laadt.
 // Een stijging telt pas als bijna de hele laatste week hoger ligt dan de vier weken ervoor. Vergeleken wordt rang voor rang
 // (laagste nacht met laagste, hoogste met hoogste), zodat vaste verschillen binnen de week de melding niet tegenhouden.
-const STANDBY=Object.freeze({minQuarters:16,chargingW:100,recentDays:7,recentMin:4,referenceDays:28,referenceMin:10,riseW:35,weeks:8});
+// Drie bruikbare nachten zijn genoeg voor wie vaak 's nachts laadt, maar dan moeten ze alle drie hoger liggen.
+const STANDBY=Object.freeze({minQuarters:16,chargingW:100,recentDays:7,recentMin:3,referenceDays:28,referenceMin:10,riseW:35,weeks:8});
 // Per nacht de op een na laagste kwartierwaarde, zodat één meetfout niet telt. subtract = praktijkruimte van het huis aftrekken.
 function nightLows(history,now,subtract,chargerConfigured){
   const p=localParts(now),out=[],days=STANDBY.weeks*7,first=now-(days+1)*DAY;
@@ -104,7 +105,7 @@ function standbyJudge(nights){
   if(referenceW===null)return {status:'learning',...base};
   if(currentW===null)return {status:'insufficient',...base};
   const higher=watts(recent).sort((a,b)=>a-b).filter((w,i)=>w-quantile(watts(reference),(i+0.5)/recent.length)>=STANDBY.riseW/2).length;
-  return {status:currentW-referenceW>=STANDBY.riseW&&higher>=recent.length-1?'rising':'normal',...base};
+  return {status:currentW-referenceW>=STANDBY.riseW&&higher>=Math.max(STANDBY.recentMin,recent.length-1)?'rising':'normal',...base};
 }
 // houseDerived = er is geen huissensor: de huiswaarde is berekend en de praktijkruimte is er al vanaf.
 // De praktijk gaat er alleen af als vaststaat dat de huissensor haar meetelt. Is dat onbekend ('unknown'), dan wordt de

@@ -40,6 +40,11 @@ class History{
     const peaks=hour.chargerPeak||=[null,null,null,null];
     if(peaks[q]===null||value>peaks[q]){peaks[q]=value;this.dirty=true;}
   }
+  // Een gemeten laadvermogen geldt tot de volgende meting: elk kwartier dat het interval raakt telt mee, ook over middernacht.
+  notePeakSpan(from,to,value){
+    if(!Number.isFinite(from)||!Number.isFinite(to))return;
+    for(let t=Math.floor(from/QUARTER)*QUARTER;t<to;t+=QUARTER)this.notePeak(t,value);
+  }
   chargerPeak(from,to){
     let peak=0;
     for(let t=Math.floor(from/HOUR)*HOUR;t<to;t+=HOUR){
@@ -51,6 +56,10 @@ class History{
   record(result){
     const at=Date.parse(result.at),power=result.powerW||{};
     for(const channel of ['net','solar','charger','practice'])this.setQuarter(channel,at,power[channel]);
+    // Tussen twee metingen is niet bekend wanneer het laden stopte. Tot de volgende meting (hooguit een uur) telt het als laden.
+    const last=this.lastCharger;
+    if(last&&at>last.at&&at-last.at<=HOUR)this.notePeakSpan(last.at,at,last.value);
+    this.lastCharger=Number.isFinite(power.charger)?{at,value:power.charger}:null;
     this.setQuarter('house',at,houseValue(result));
     this.setQuarter('price',at,result.readings?.price?.value);
     for(const field of DAY_FIELDS){
