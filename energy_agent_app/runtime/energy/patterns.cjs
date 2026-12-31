@@ -1,7 +1,7 @@
 'use strict';
 // Deterministische patroonherkenning: mediaan en MAD per lokaal uur. Geen getraind model.
 const {localParts,dateKey,zonedToUtc}=require('./time.cjs');
-const {HOUR}=require('./history.cjs');
+const {HOUR,QUARTER}=require('./history.cjs');
 const DAY=86400000;
 function median(values){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 function quantile(values,q){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b),i=(s.length-1)*q,lo=Math.floor(i);return s[lo]+(s[Math.ceil(i)]-s[lo])*(i-lo);}
@@ -72,7 +72,55 @@ function practiceReport(history,now){
   const recentAvg=avg(recent),previousAvg=previous.length===7?avg(previous):null;
   return {quality:daily.length>=7?'indicative':'limited',daily:daily.slice(-14),averageKwhPerDay:recentAvg,previousAverageKwhPerDay:previousAvg,changeFraction:previousAvg>0?(recentAvg-previousAvg)/previousAvg:null,nightStandbyW:night.length?median(night):null};
 }
-function analyzePatterns(history,powerW,now){
-  return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};
+// Sluipverbruik: het laagste huisverbruik per nacht (00:00-06:00), zonder nachten waarin de auto laadt.
+// Een stijging telt pas als bijna de hele laatste week hoger ligt dan de vier weken ervoor. Vergeleken wordt rang voor rang
+// (laagste nacht met laagste, hoogste met hoogste), zodat vaste verschillen binnen de week de melding niet tegenhouden.
+// Drie bruikbare nachten zijn genoeg voor wie vaak 's nachts laadt, maar dan moeten ze alle drie hoger liggen.
+const STANDBY=Object.freeze({minQuarters:16,chargingW:100,recentDays:7,recentMin:3,referenceDays:28,referenceMin:10,riseW:35,weeks:8});
+// Per nacht de op een na laagste kwartierwaarde, zodat één meetfout niet telt. subtract = praktijkruimte van het huis aftrekken.
+function nightLows(history,now,subtract,chargerConfigured){
+  const p=localParts(now),out=[],days=STANDBY.weeks*7,first=now-(days+1)*DAY;
+  // Is de laadpaal ingesteld of ooit gemeten, dan telt een nacht alleen als voor elk kwartier vaststaat dat de auto niet laadde.
+  const hasCharger=chargerConfigured||history.hourly('charger',first,now).length>0;
+  for(let back=days-1;back>=0;back--){
+    const from=zonedToUtc(p.year,p.month,p.day-back,0,0),to=zonedToUtc(p.year,p.month,p.day-back,6,0);
+    if(to>now)continue;
+    const house=history.quarters('house',from,to),charger=history.quarters('charger',from,to),practice=subtract?history.quarters('practice',from,to):null;
+    if((hasCharger&&charger.size<(to-from)/QUARTER)||[...charger.values()].some(c=>c.value>STANDBY.chargingW)||history.chargerPeak(from,to)>STANDBY.chargingW)continue;
+    const values=[];
+    for(const [t,h] of house){
+      if(practice&&!practice.has(t))continue;
+      const watts=h.value-(practice?practice.get(t).value:0);
+      if(watts>=0)values.push(watts);
+    }
+    if(values.length>=STANDBY.minQuarters)out.push({back,date:dateKey(from),watts:values.sort((a,b)=>a-b)[1]});
+  }
+  return out;
 }
-module.exports={median,quantile,profile,practiceInHouse,anomalies,solarSurplus,dailyEnergy,practiceReport,analyzePatterns};
+function standbyJudge(nights){
+  const watts=rows=>rows.map(n=>n.watts);
+  const recent=nights.filter(n=>n.back<STANDBY.recentDays),reference=nights.filter(n=>n.back>=STANDBY.recentDays&&n.back<STANDBY.recentDays+STANDBY.referenceDays);
+  const currentW=recent.length>=STANDBY.recentMin?median(watts(recent)):null,referenceW=reference.length>=STANDBY.referenceMin?median(watts(reference)):null;
+  const base={currentW,referenceW,recentNights:recent.length,referenceNights:reference.length};
+  if(referenceW===null)return {status:'learning',...base};
+  if(currentW===null)return {status:'insufficient',...base};
+  const higher=watts(recent).sort((a,b)=>a-b).filter((w,i)=>w-quantile(watts(reference),(i+0.5)/recent.length)>=STANDBY.riseW/2).length;
+  return {status:currentW-referenceW>=STANDBY.riseW&&higher>=Math.max(STANDBY.recentMin,recent.length-1)?'rising':'normal',...base};
+}
+// houseDerived = er is geen huissensor: de huiswaarde is berekend en de praktijkruimte is er al vanaf.
+// De praktijk gaat er alleen af als vaststaat dat de huissensor haar meetelt. Is dat onbekend ('unknown'), dan wordt de
+// gemeten huiswaarde beoordeeld en zegt de melding dat de stijging ook in de praktijk kan zitten.
+function standbyReport(history,now,{houseDerived=false,chargerConfigured=false}={}){
+  const included=!houseDerived&&history.hourly('practice',now-28*DAY,now).length?practiceInHouse(history,now):false;
+  const nights=nightLows(history,now,included===true,chargerConfigured),result=standbyJudge(nights),practice=houseDerived||included===true?'excluded':included===false?'not_subtracted':'unknown';
+  const weeks=[];
+  for(let w=STANDBY.weeks-1;w>=0;w--){
+    const rows=nights.filter(n=>n.back>=w*7&&n.back<(w+1)*7);
+    if(rows.length)weeks.push({from:rows[0].date,to:rows.at(-1).date,nights:rows.length,watts:median(rows.map(n=>n.watts))});
+  }
+  return {...result,practice,weeks};
+}
+function analyzePatterns(history,powerW,now,options){
+  return {anomalies:anomalies(history,powerW,now),solar:solarSurplus(history,now),practice:practiceReport(history,now),standby:standbyReport(history,now,options),houseProfile:profile(history,'house',now).map(h=>h.n>=3?h.median:null)};
+}
+module.exports={median,quantile,profile,practiceInHouse,anomalies,solarSurplus,dailyEnergy,practiceReport,standbyReport,analyzePatterns};
