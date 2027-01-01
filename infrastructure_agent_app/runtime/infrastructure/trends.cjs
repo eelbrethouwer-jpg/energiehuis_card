@@ -41,5 +41,5 @@ function anomaly(rows,value,now,{margin=20,days=28}={}){
   const usual=median(same),spread=1.4826*median(same.map(v=>Math.abs(v-usual)));
   return value>usual+Math.max(4*spread,margin)?{value,usual,days:same.length}:null;
 }
-function peak(rows,q=0.95){const v=usable(rows).map(r=>Number.isFinite(r.max)?r.max:r.mean);return v.length>=MIN_TREND_DAYS*24*0.8?{value:quantile(v,q),highest:Math.max(...v),hours:v.length}:null;}
+function peak(rows,q=0.95){const list=usable(rows),v=list.map(r=>Number.isFinite(r.max)?r.max:r.mean),t=list.map(r=>r.t);return v.length>=MIN_TREND_DAYS*24*0.8?{value:quantile(v,q),highest:Math.max(...v),hours:v.length,days:(Math.max(...t)-Math.min(...t))/DAY}:null;}
 module.exports={trend,evening,anomaly,peak,HOUR,DAY,MIN_TREND_DAYS,MIN_EVENINGS};
