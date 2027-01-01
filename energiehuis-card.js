@@ -2310,6 +2310,76 @@ function eh18Graphic(rows,kind,selected) {
  const circles=valid.map(p=>'<circle tabindex="0" role="button" aria-label="'+ehEsc(p.label+' '+ehFmt(p.v,2))+'" data-eh18-series="'+kind+'" data-eh18-point="'+p.i+'" cx="'+x(p.i).toFixed(1)+'" cy="'+scale(p.v).toFixed(1)+'" r="'+(selected===p.i?6:4)+'" fill="'+(selected===p.i?'#ffe19a':'#56dcb8')+'" stroke="#0a2335" stroke-width="2"><title>'+ehEsc(p.label+': '+ehFmt(p.v,2)+(kind==='gas'?' m³':' kWh'))+'</title></circle>').join('');
  return '<svg class="eh18-chart" role="group" aria-label="Interactieve '+(kind==='gas'?'gasverbruik':'zonneopwek')+' grafiek" viewBox="0 0 '+W+' '+H+'"><line x1="'+L+'" x2="'+(W-R)+'" y1="'+scale(0)+'" y2="'+scale(0)+'" stroke="#9fbccc55"/><text x="3" y="'+(T+8)+'" fill="#a6c2d1" font-size="12">'+ehFmt(max,1)+'</text><text x="3" y="'+scale(0)+'" fill="#a6c2d1" font-size="12">0</text><polyline points="'+pts+'" fill="none" stroke="#50dda9" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'+circles+'</svg><p class="subtle">Tik op een punt voor de exacte meetperiode en waarde.</p>';
 }
+/* Zonnepanelen-gezondheidscheck: alleen lezen (Recorder-dagstatistiek), geen opslag of servicecalls.
+ * Zonder weerhistorie gelden de beste dagen van een periode als zonnig: een bewolkte week verandert die niet.
+ * Vergeleken met dezelfde kalenderdagen in eerdere jaren; pas twee lage perioden tellen als blijvend.
+ * Tussen die perioden zit een week die niet meetelt, zodat één bewolkte week nooit beide kan verlagen.
+ * Ook de beste dag van een periode moet laag zijn: is alleen het gemiddelde laag, dan waren er mogelijk
+ * te weinig zonnige dagen en volgt geen melding.
+ */
+const EHZG=Object.freeze({days:28,gap:7,periods:2,years:5,minDays:20,top:5,drop:.15,season:.4});
+// Kalenderdag als sleutel; rekent in lokale datums, dus zonder zomertijdverschuiving.
+function ehZgKey(y,m,d){const x=new Date(y,m,d);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();}
+function ehZgDays(response,id,h){
+ const rows=new Map();
+ for(const row of Array.isArray(response?.[id])?response[id]:[]){
+  const t=ehStatTime(row.start),kwh=eh18Unit(row.change,id,h,'energy');
+  if(!Number.isFinite(t)||kwh===null||kwh<0)continue;
+  const d=new Date(t);rows.set(ehZgKey(d.getFullYear(),d.getMonth(),d.getDate()),{d,kwh});
+ }
+ // Na een gat kan een doortellende meter meerdere dagen in één dag boeken: die dag telt niet mee.
+ const out=new Map();
+ for(const [key,{d,kwh}] of rows)if(rows.has(ehZgKey(d.getFullYear(),d.getMonth(),d.getDate()-1)))out.set(key,kwh);
+ return out;
+}
+const ehZgMean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const ehZgMedian=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return (s[(n-1)>>1]+s[n>>1])/2;};
+function ehZgBest(days,now,offset,yearsBack){
+ const values=[];
+ for(let i=1;i<=EHZG.days;i++){
+  const v=days.get(ehZgKey(now.getFullYear()-yearsBack,now.getMonth(),now.getDate()-offset-i));
+  if(v!==undefined)values.push(v);
+ }
+ if(values.length<EHZG.minDays)return null;
+ values.sort((a,b)=>b-a);
+ return {mean:ehZgMean(values.slice(0,EHZG.top)),best:values[0]};
+}
+function ehZgAssess(days,now){
+ const all=[...days.values()].sort((a,b)=>b-a),peak=all.length>=EHZG.top?all[EHZG.top-1]:0;
+ const periods=[];
+ for(let p=0;p<EHZG.periods;p++){
+  const offset=p*(EHZG.days+EHZG.gap),now0=ehZgBest(days,now,offset,0),earlier=[];
+  for(let y=1;y<=EHZG.years;y++){const v=ehZgBest(days,now,offset,y);if(v!==null)earlier.push(v);}
+  const n=earlier.length,recent=now0?now0.mean:null,reference=n?ehZgMedian(earlier.map(x=>x.mean)):null;
+  const reason=recent===null?'recent':reference===null?'history':!(reference>0)||reference<EHZG.season*peak?'season':null;
+  periods.push({recent,reference,years:n,reason,ratio:reason?null:recent/reference,
+   bestRatio:reason?null:now0.best/ehZgMedian(earlier.map(x=>x.best))});
+ }
+ const blocked=periods.find(x=>x.reason);
+ const below=v=>v!==null&&v<1-EHZG.drop;
+ const low=x=>below(x.ratio)&&below(x.bestRatio),unsure=x=>below(x.ratio)&&!below(x.bestRatio);
+ const status=blocked?blocked.reason:periods.every(low)?'drop':low(periods[0])?'watch':periods.some(unsure)?'unsure':'ok';
+ return {status,periods};
+}
+function ehZgHtml(card){
+ const r=card._ehZg;
+ let text,warn=false;
+ if(!r||(!r.result&&!r.error))text='Vergelijking met eerdere jaren wordt opgehaald…';
+ else if(r.error)text=r.error;
+ else{
+  const [a,b]=r.result.periods,pct=x=>ehFmt(100*(1-x.ratio),0)+'%',weeks=(EHZG.days*EHZG.periods+EHZG.gap*(EHZG.periods-1))/7;
+  if(r.result.status==='drop'){
+   warn=true;
+   text='Blijvende daling: op de beste dagen leveren de panelen over '+weeks+' weken minder dan in eerdere jaren (laatste 4 weken '+pct(a)+', 4 weken daarvoor '+pct(b)+', met een week ertussen). Laatste 4 weken: '+ehFmt(a.recent,1)+' kWh per dag, eerder '+ehFmt(a.reference,1)+' kWh. Controleer op vuil, nieuwe schaduw of een uitgevallen omvormerstreng; uitzonderlijk weer of bewust terugschakelen kan ook de oorzaak zijn.';
+  }else if(r.result.status==='watch')text='De laatste 4 weken lag de opbrengst op de beste dagen '+pct(a)+' lager dan in eerdere jaren. Nog geen blijvende daling: dat geldt pas als ook een eerdere periode van 4 weken (met een week ertussen) laag was.';
+  else if(r.result.status==='ok')text='Geen blijvende daling gezien op de beste dagen van de laatste '+weeks+' weken.';
+  else if(r.result.status==='unsure')text='Geen melding: de beste dagen waren gemiddeld lager dan in eerdere jaren, maar de allerbeste dag niet genoeg. Waarschijnlijk waren er te weinig zonnige dagen om te vergelijken.';
+  else if(r.result.status==='season')text='Nu niet te beoordelen: in dit seizoen is er te weinig zon voor een betrouwbare vergelijking.';
+  else if(r.result.status==='history')text='Nog niet te beoordelen: er is geen vergelijkbare periode uit een eerder jaar in de Recorder-statistiek.';
+  else text='Nu niet te beoordelen: in de laatste '+weeks+' weken ontbreken te veel dagmetingen.';
+ }
+ return '<div class="ehzg"'+(warn?' role="alert"':'')+'><p class="'+(warn?'eh18-note':'subtle')+'"><strong>Gezondheidscheck zonnepanelen.</strong> '+ehEsc(text)+'</p></div>';
+}
 function eh18Insight(card,h,c,kind) {
  const period=eh18Period(card,kind), state=card._eh18Results?.[kind],ready=state?.period===period;
  const periodButtons=EH18_CHOICES.map(([id,label])=>'<button type="button" data-eh18-period="'+id+'" data-eh18-series="'+kind+'" class="'+(period===id?'chosen':'')+'">'+label+'</button>').join('');
@@ -2327,7 +2397,7 @@ function eh18Insight(card,h,c,kind) {
  const main='<div class="eh18-kpi"><div><small>'+ (kind==='gas'?'Verbruik':'Opwek')+'</small><strong>'+ (current===null?'—':ehFmt(current,2)+' '+(kind==='gas'?'m³':'kWh'))+'</strong></div>'+ (kind==='sun'?'<div><small>Direct gebruikt</small><strong>'+(direct===null?'—':ehFmt(direct,2)+' kWh')+'</strong></div><div><small>Teruggeleverd</small><strong>'+(exported===null?'—':ehFmt(exported,2)+' kWh')+'</strong></div><div><small>Zelfverbruik</small><strong>'+(direct!==null&&sum>0?ehFmt(100*direct/sum,0)+'%':'—')+'</strong></div><div><small>Netafname</small><strong>'+(imported===null?'—':ehFmt(imported,2)+' kWh')+'</strong></div>':'')+'</div>';
  const detail=selected&&Number.isFinite(selected[field])?'<p class="eh18-selected"><strong>'+ehEsc(selected.label)+'</strong> '+ehFmt(selected[field],2)+(kind==='gas'?' m³':' kWh')+'</p>':'';
  const source=kind==='gas'?'Bron: '+c.gas+' / '+c.gas_today:'Bron: '+(c.pv_total_energy||c.zonne_energie)+' / '+c.export+' / '+c.import;
- return '<section class="subsection eh18-panel"><h3>'+ehIcon(kind==='gas'?'gas':'sun')+' '+title+'</h3><div class="eh18-periods">'+periodButtons+'</div>'+main+quality+(ready?eh18Graphic(rows,kind,selectedIndex):'')+detail+'<p class="subtle">'+ehEsc(source)+'</p>'+(kind==='sun'?'<p class="subtle">Direct zelfverbruik = zonneopwek min netteruglevering, alleen als beide meters over dezelfde tijdvakken bruikbaar zijn. Het aandeel van de auto kan niet zonder extra synchronisatie betrouwbaar worden vastgesteld.</p>':'<p class="subtle">Gasverbruik in m³; gasprijzen van Engie ontbreken totdat een kostensensor of tarief is gekoppeld.</p>')+'</section>';
+ return '<section class="subsection eh18-panel"><h3>'+ehIcon(kind==='gas'?'gas':'sun')+' '+title+'</h3><div class="eh18-periods">'+periodButtons+'</div>'+main+quality+(ready?eh18Graphic(rows,kind,selectedIndex):'')+detail+(kind==='sun'?ehZgHtml(card):'')+'<p class="subtle">'+ehEsc(source)+'</p>'+(kind==='sun'?'<p class="subtle">Direct zelfverbruik = zonneopwek min netteruglevering, alleen als beide meters over dezelfde tijdvakken bruikbaar zijn. Het aandeel van de auto kan niet zonder extra synchronisatie betrouwbaar worden vastgesteld.</p>':'<p class="subtle">Gasverbruik in m³; gasprijzen van Engie ontbreken totdat een kostensensor of tarief is gekoppeld.</p>')+'</section>';
 }
 function eh18Health(h,c){
  const def=[['Gas dag',c.gas_today,'m³'],['Gas totaal',c.gas,'m³'],['Zonne-energie dag',c.zonne_energie,'kWh'],['Netimport',c.import,'kWh'],['Netexport',c.export,'kWh']];
@@ -2391,11 +2461,34 @@ function eh18Css() {
    if(eh18Period(this,type)===period)this._eh18Results[type]={period,rows:[],at:Date.now(),error:'Recorder-historie voor '+type+' is niet beschikbaar.'};
   }finally{this._eh18Loading.delete(key);if(this.isConnected)this._schedule();}
  };
+ P._ehZgLoad=async function() {
+  if(!this.isConnected||!this._hass?.callWS||!this.config)return;
+  const h=this._hass,c=this.config,id=c.pv_total_energy||c.zonne_energie,now=new Date();
+  // Zonder bruikbare eenheid valt elke dagmeting af: niets ophalen of bewaren, later opnieuw proberen.
+  const scale=eh18Unit(1,id,h,'energy'),key=id+'|'+ehDayKey(now)+'|'+scale;
+  const have=this._ehZg;
+  if(id&&scale===null){
+   if(!have?.result)this._ehZg={error:'Gezondheidscheck wacht op de zonne-energiesensor: die heeft nu geen bruikbare eenheid (kWh of Wh).'};
+   return;
+  }
+  // Eén keer per dag; na een fout op zijn vroegst na vijf minuten opnieuw.
+  if(!id||(have?.key===key&&(!have.error||Date.now()-have.at<5*60000)))return;
+  this._ehZg={key};
+  let out;
+  try{
+   const from=new Date(now.getFullYear()-EHZG.years,now.getMonth(),now.getDate()-(EHZG.days+EHZG.gap)*EHZG.periods-1);
+   const to=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+   const stats=await h.callWS({type:'recorder/statistics_during_period',start_time:from.toISOString(),end_time:to.toISOString(),statistic_ids:[id],period:'day',types:['change']});
+   out={key,at:Date.now(),result:ehZgAssess(ehZgDays(stats,id,h),now)};
+  }catch(e){out={key,at:Date.now(),error:'Gezondheidscheck niet beschikbaar: de Recorder-historie kon niet worden opgehaald.'};}
+  if(this._ehZg?.key!==key)return;
+  this._ehZg=out;if(this.isConnected)this._schedule();
+ };
  P._moreHtml=function(h,c){
   const original=oldMore.call(this,h,c);
   const issues=eh18Health(h,c);
   const status='<section class="subsection eh18-panel"><h3>'+ehIcon('shield')+' Datakwaliteit · extra controles</h3>'+(issues.length?'<div class="eh18-note">'+issues.map(e=>'<p>'+ehEsc(e)+'</p>').join('')+'</div>':'<p class="subtle">Geen extra problemen herkend in de beschikbare sensorwaarden.</p>')+'<p class="subtle">HomeWizard-watermeter: aansluiten in een volgende versie; dit is geen foutmelding.</p></section>';
-  if(this.isConnected){this._eh18Load('gas');this._eh18Load('sun');}
+  if(this.isConnected){this._eh18Load('gas');this._eh18Load('sun');this._ehZgLoad();}
   return original.replace('</main>',eh18Insight(this,h,c,'gas')+eh18Insight(this,h,c,'sun')+status+'</main>');
  };
  P._costsHtml=function(h,c){return oldCosts.call(this,h,c).replace('</main>',eh18Costs(h,c)+'</main>');};
