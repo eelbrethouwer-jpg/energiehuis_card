@@ -44,7 +44,7 @@ TZ=Europe/Amsterdam node --test tests/*.test.cjs
 
 ## 6. Merge, tag, release en publicatie
 - **Geen merge, tag, release of HACS-publicatie zonder expliciet akkoord** van de eigenaar (`eelbrethouwer-jpg`) voor die specifieke actie.
-- De 14 historische `publish-v*.yml`-workflows voor v1.15.0–v1.24.1 zijn buiten werking gesteld: geen `push`-trigger, publicatiejob permanent geblokkeerd en alleen leesrechten. Schakel ze niet opnieuw in. Voor nieuwe releases is een afzonderlijk gereviewde, handmatige publicatieworkflow met expliciete bevestiging vereist. `publish-v1250.yml` blijft handmatig en is niet gewijzigd.
+- De 14 historische `publish-v*.yml`-workflows voor v1.15.0–v1.24.1 zijn buiten werking gesteld: geen `push`-trigger, publicatiejob permanent geblokkeerd en alleen leesrechten. Schakel ze niet opnieuw in. Een nieuwe release gaat via **Merge en release** in de cockpit: die knop is het expliciete akkoord van de eigenaar. De starter maakt daarna de release, alleen op de samengevoegde commit en na geslaagde controles op die commit. Bestaat die versie al op een andere commit, dan stopt hij en meldt hij geen release. Zonder de cockpit blijft een afzonderlijk gereviewde, handmatige publicatieworkflow met expliciete bevestiging vereist. Cloudtaken en agents maken zelf geen releases. `publish-v1250.yml` blijft handmatig en is niet gewijzigd.
 - Versie-updates (`EH_VERSION` en de kaartnaam in `src/`) horen in een aparte release-PR.
 
 ## 7. Statusbegrippen
