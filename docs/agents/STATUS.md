@@ -1,5 +1,9 @@
 # Status agentprogramma — 13 december 2026
 
+## Energy Agent Beta · 1 januari 2027 · release 0.5.0-beta.26 voorbereid
+
+Start ook bij een beschadigd bestand met laadadviezen (#186). Op hetzelfde kanaal volgt Infrastructure Agent 0.1.0-beta.2 (#160). Praktisch niet getest; nog niet gepubliceerd.
+
 ## HACS-kaart · 1 januari 2027 · release 1.48.0 voorbereid
 
 Zonnepanelencheck (#163) en weekpieken (#155, #179). Alleen lezen. Praktisch niet getest; nog niet gepubliceerd. App en integratie ongewijzigd.
