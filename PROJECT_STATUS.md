@@ -1,12 +1,23 @@
 # PROJECT_STATUS — Energiehuis
 
-## Infrastructure Agent 0.1.0-beta.2 · concept · niet gemerged
+## Energy Agent Beta 0.5.0-beta.26 · releasevoorstel · start ook bij een beschadigd bestand met laadadviezen
 
-- **Basis:** `main` `96ad410`; branch `feature/infrastructure-agent-beta2`.
+- **Basis:** `main` `3ebaae4` (#186 gemerged); branch `claude/release-89`. Akkoord van de eigenaar op 2027-01-01 (cockpit: Merge en release).
+- **Gebouwd:** een afgekapt of leeg `beta-predictive.json` blokkeert de start niet meer; het oude bestand blijft bewaard en Beheer → Diagnostiek meldt het (#186). Sinds beta.25 is ook Infrastructure Agent 0.1.0-beta.2 (#160) samengevoegd; zie hieronder. De gewone app (0.4.0), integratie 0.7.0 en HACS-kaart 1.48.0 zijn niet veranderd. #185 wijzigt alleen een projectregel.
+- **Automatisch getest:** met verzonnen gegevens en een nagebootste Home Assistant; aantallen en commit staan in de release-PR.
+- **Praktisch getest:** nog niet.
+- **Bekend:** `tests/browser/agent-savings.cjs` mislukte bij #186 op "overloop beta 320", ook zonder die wijziging.
+- **Gepubliceerd:** nog niet. Kanaal `beta-apps` wordt na de merge bijgewerkt.
+
+## Infrastructure Agent 0.1.0-beta.2 · gemerged (#160) · nog niet op `beta-apps`
+
+- **Basis:** `main` `96ad410`; branch `feature/infrastructure-agent-beta2`, samengevoegd als `062166d`.
 - **Gewijzigd:** een VM die volgens Proxmox vol lijkt, geeft geen blijvende waarschuwing meer maar hooguit één tip; Proxmox telt cache mee. Dashboardtegel “Vrij geheugen” vervangen door “RAM in gebruik”.
 - **Aanleiding:** op de echte server stonden VM 100 en 103 op 97 % en 99 %, terwijl er binnenin 44 % en 55 % beschikbaar was.
-- **Review:** nog niet onafhankelijk beoordeeld.
-- **Gepubliceerd:** nee.
+- **Automatisch getest:** `78a2eed`; aantallen staan in #160.
+- **Praktisch getest:** de app en het nieuwe dashboard nog niet.
+- **Review:** volgens #160 door Codex: eerst NO-GO op `3c89528`, na herstel GO MET OPMERKINGEN op `78a2eed`.
+- **Gepubliceerd:** nog niet.
 
 ## HACS-kaart 1.48.0 · releasevoorstel · zonnepanelencheck en weekpieken
 

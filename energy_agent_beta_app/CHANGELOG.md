@@ -1,4 +1,6 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.26
+- Is het bestand met laadadviezen beschadigd (afgekapt of leeg), dan start de app nu gewoon en maakt hij nieuwe adviezen. Onder Beheer → Diagnostiek staat dat eerdere adviezen en leerresultaten niet gelezen konden worden; het oude bestand blijft onder een andere naam bewaard (#186).
 ## 0.5.0-beta.25
 - Sluipverbruik werkt nu ook als de huissensor 's nachts niets meldt. Ontbrekende kwartieren worden berekend uit net min laadpaal, alleen als de zon onder is en altijd zonder praktijkruimte. Per nacht staat erbij hoeveel kwartieren berekend zijn; ze worden niet als meting bewaard (#182).
 - Krijgt een kanaal een andere sensor, dan wordt het opnieuw uit de recorder gelezen, alleen in lege kwartieren. Na deze update gebeurt dat één keer voor alle kanalen (#182).

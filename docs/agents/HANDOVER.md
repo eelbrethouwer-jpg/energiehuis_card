@@ -1,5 +1,10 @@
 # Overdracht
 
+## Overdracht Energy Agent Beta · 1 januari 2027 · release 0.5.0-beta.26
+
+Releasevoorstel op branch `claude/release-89`, basis `main` `3ebaae4`.
+Open: merge, bijwerken van kanaal `beta-apps` (gaat na de merge vanzelf), bijwerken van de apps in Home Assistant en praktijkcontrole.
+
 ## Overdracht HACS-kaart · 1 januari 2027 · release 1.48.0
 
 Releasevoorstel op branch `claude/release-73`, basis `main` `263f7f9`.
