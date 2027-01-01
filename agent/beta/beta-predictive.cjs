@@ -1,7 +1,7 @@
 'use strict';
 // Energiehuis Energy Agent BETA · voorspellende laag naast de ONGEWIJZIGDE productie-runtime. Alleen lezen: gebruikt de bestaande HomeAssistantReader (uitsluitend GET) en schrijft uitsluitend
 // in de eigen datamap van de Beta-app (beta-predictive.json). Geen servicecalls, geen apparaatbediening, geen automatiseringen.
-const path=require('node:path');
+const fs=require('node:fs'),path=require('node:path');
 const {readJson,writeJsonAtomic}=require('../core/store.cjs');
 const {buildSnapshot}=require('../predictive/snapshot.cjs');
 const E=require('../predictive/forecast-evaluation.cjs');
@@ -33,7 +33,8 @@ const VEHICLE_FIELDS=['socPct','capacityKwh','availableKwh','targetPct','odomete
 class BetaPredictive{
   constructor({dir,config,history,clock=()=>Date.now(),file=null}){
     this.config=config;this.history=history;this.clock=clock;this.file=file||path.join(dir,'beta-predictive.json');
-    const none={},stored=readJson(this.file,none),fresh=stored===none;
+    // Een afgekapt of leeg bestand mag de start niet blokkeren: het wordt apart bewaard en de Beta begint opnieuw.
+    const none={},existed=fs.existsSync(this.file),at=clock(),stored=readJson(this.file,none,{recoverCorrupt:true,clock:()=>at}),fresh=stored===none;
     this.state={...empty(),...stored};
     if(!Array.isArray(this.state.decisions))this.state.decisions=[];if(!Array.isArray(this.state.outcomes))this.state.outcomes=[];
     // Tot en met beta.12 gold een advies al als beoordeeld na het eerste verwachte uur. Die uitkomsten vervallen; de vastgelegde adviezen worden opnieuw en volledig beoordeeld.
@@ -44,6 +45,12 @@ class BetaPredictive{
     this.boilerFile=path.join(path.dirname(this.file),'beta-boiler.json');
     const keptBoiler=readJson(this.boilerFile,null,{recoverCorrupt:true,clock});this.boiler={schema:1,days:{},readAt:null,rate:null,problems:[],...(keptBoiler?.schema===1?keptBoiler:{})};this.boilerError=null;
     this.last=null;this.usageWeather={};this.usageAt=null;this.weather=null;this.weatherError=null;this.climate=null;this.climateError=null;
+    if(existed&&fresh){
+      // Vastgelegd in het nieuwe bestand en meteen weggeschreven, zodat de melding op de pagina een herstart overleeft.
+      this.state.unreadable={at:iso(at),file:`${path.basename(this.file)}.corrupt-${at}`};
+      console.error(`Energy Agent Beta: ${path.basename(this.file)} was beschadigd en is bewaard als ${this.state.unreadable.file}; de laadadviezen beginnen opnieuw.`);
+      try{writeJsonAtomic(this.file,this.state);}catch(error){this.saveError=String(error.message||error);}
+    }
   }
   setWeather(weather){this.weather=weather;this.weatherError=null;this.state.priceLearning=null;}      // nieuwe verwachting: opnieuw toetsen
   setClimate(climate){this.climate=climate;this.climateError=null;}                                     // landelijke temperatuur van het afgelopen jaar
@@ -220,7 +227,8 @@ class BetaPredictive{
       sources:[['price','Zonneplan-prijs'],['net','P1 (net)'],['solar','GoodWe zonnepanelen'],['charger','Alfen laadvermogen'],['house','Huisverbruik'],['electricityCostMonth','Elektriciteitskosten maand'],['gasCostMonth','Gaskosten maand'],['gasToday','Gas vandaag']].map(([k,l])=>({role:k,label:l,entity:e[k]||null,configured:!!e[k]})),
       sensors:{mapping:eff.mapping,source:eff.source,problems:eff.problems,unmapped:d.unmapped,notes:d.notes,roles:Object.fromEntries(Object.entries(d.roles).map(([r,v])=>[r,{label:v.label,chosen:v.chosen?{entity:v.chosen.entity,confidence:v.chosen.confidence,reason:v.chosen.reason}:null,alternatives:(v.candidates||[]).filter(c=>c.entity!==v.chosen?.entity).slice(0,3).map(c=>c.entity),ambiguous:!!v.ambiguous}])),candidates:(d.candidates||[]).slice(0,80)},
       history:{hours:keys.length,priceHours,firstHour:keys[0]||null,lastHour:keys.at(-1)||null,monthsMeasured:Object.keys(this.history?.data?.months||{}).length,monthsImported:Object.keys(imp?.months||{}).length,retentionDays:this.config.historyRetentionDays||90,import:imp?{at:imp.at,inventory:imp.inventory,price:imp.price,skipped:imp.skipped,errors:imp.errors}:null},
-      diagnostics:{price:s?{problems:s.prices.problems,health:s.prices.health,details:s.prices.diagnostics,currentPriceEurKwh:s.prices.currentPriceEurKwh}:null,errors:[this.saveError,this.recordError].filter(Boolean)},
+      diagnostics:{price:s?{problems:s.prices.problems,health:s.prices.health,details:s.prices.diagnostics,currentPriceEurKwh:s.prices.currentPriceEurKwh}:null,
+        notices:this.state.unreadable?[`Eerdere laadadviezen en leerresultaten konden niet gelezen worden (${dateKey(Date.parse(this.state.unreadable.at))}). Het beschadigde bestand is bewaard als ${this.state.unreadable.file}.`]:[],errors:[this.saveError,this.recordError].filter(Boolean)},
       historicalUsage:this.historicalUsageView(),
       version:{app:VERSION,channel:'beta-apps',productionAppUntouched:true,readOnly:true},
       findings:FINDINGS};

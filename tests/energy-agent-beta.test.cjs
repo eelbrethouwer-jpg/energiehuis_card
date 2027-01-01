@@ -120,3 +120,38 @@ test('echte start: alleen GET naar Home Assistant, eigen bestanden, advies met l
     for(const f of files){const full=path.join(dir,f);if(fs.statSync(full).isFile())assert.ok(!fs.readFileSync(full,'utf8').includes('synthetisch-token-123'),'token in '+f);}
   }finally{child.kill('SIGTERM');ha.close();}
 });
+
+for(const [naam,inhoud] of [['afgekapt','{"schema":1,"decisions":[{"id":"1-NOW","decid'],['leeg','']])test(`${naam} bestand met laadadviezen: de Beta start, bewaart het origineel, meldt het onder Beheer en meldt een tweede keer niets`, async () => {
+  const hour=3600e3,now=Date.now(),t0=Math.ceil(now/hour)*hour,iso=ms=>new Date(ms).toISOString();
+  const states=[{entity_id:'sensor.prijs',state:'0.30',last_reported:iso(now-60000),last_updated:iso(now-60000),last_changed:iso(now-60000),attributes:{unit_of_measurement:'EUR/kWh',forecast:Array.from({length:30*4},(_,i)=>({datetime:iso(t0+i*900000),price:0.30+(i%8)*0.001}))}}];
+  const ha=http.createServer((req,res)=>{res.writeHead(200,{'content-type':'application/json'});res.end(req.url==='/api/states'?JSON.stringify(states):'[]');});
+  await new Promise(r=>ha.listen(0,'127.0.0.1',r));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ehb-kapot-')),cfgFile=path.join(dir,'beta-runtime-config.json'),file=path.join(dir,'beta-predictive.json');
+  const {validateConfig}=require('../agent/lib.cjs');
+  const cfg=port=>validateConfig({homeAssistantUrl:`http://127.0.0.1:${ha.address().port}`,stateFile:path.join(dir,'beta-agent-state.json'),statusPort:port,statusHost:'127.0.0.1',entities:{price:'sensor.prijs'},vehicle:{},
+    charging:{enabled:true,maxChargeKw:11,departureTime:'07:00'},predictive:{manualNeededKwh:30,intervalMinutes:1,firstTickMs:300},historyBackfillDays:0,simulation:true,features:{analysis:true,chargingAdvice:false,ai:false,deviceControl:false}});
+  const start=async port=>{
+    fs.writeFileSync(cfgFile,JSON.stringify(cfg(port)));
+    const child=spawn(process.execPath,[path.join(BETA,'runtime/beta/beta-run.cjs'),cfgFile],{env:{...process.env,HA_TOKEN:'synthetisch-token-123'},stdio:['ignore','pipe','pipe']});
+    let out='';child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>out+=d);
+    const closed=new Promise(r=>child.on('close',r));
+    try{
+      for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,250));try{const j=await new Promise((res,rej)=>http.get({port,host:'127.0.0.1',path:'/beta'},r=>{let s='';r.on('data',c=>s+=c);r.on('end',()=>res(JSON.parse(s)));}).on('error',rej));if(j.snapshot)return {body:j,log:()=>out};}catch{}}
+      assert.fail('geen momentopname ontvangen: '+out);
+    }finally{child.kill('SIGTERM');await closed;}
+  };
+  try{
+    fs.writeFileSync(file,inhoud);
+    const port=19600+Math.floor(Math.random()*200)*2,first=await start(port);
+    const kept=fs.readdirSync(dir).filter(f=>f.startsWith('beta-predictive.json.corrupt-'));
+    assert.equal(kept.length,1);assert.equal(fs.readFileSync(path.join(dir,kept[0]),'utf8'),inhoud,'origineel ongewijzigd bewaard');
+    assert.match(first.log(),/beta-predictive\.json was beschadigd/);
+    assert.equal(first.body.decisions.length,1,'er worden weer nieuwe adviezen gemaakt');
+    const notice=first.body.management.diagnostics.notices;
+    assert.match(notice[0],/Eerdere laadadviezen en leerresultaten konden niet gelezen worden/);assert.ok(notice[0].includes(kept[0]));
+    const second=await start(port+1);
+    assert.doesNotMatch(second.log(),/beschadigd/);
+    assert.deepEqual(second.body.management.diagnostics.notices,notice,'de melding blijft op de pagina staan');
+    assert.deepEqual(fs.readdirSync(dir).filter(f=>f.includes('.corrupt-')),kept);
+  }finally{ha.close();fs.rmSync(dir,{recursive:true,force:true});}
+});
