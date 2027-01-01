@@ -1,5 +1,5 @@
 name: Infrastructure Agent
-version: 0.1.0-beta.1
+version: 0.1.0-beta.2
 slug: infrastructure_agent
 description: "BETA (alleen lezen): bewaakt de Proxmox-server via Home Assistant, voorspelt en bereidt voorstellen voor"
 stage: experimental
