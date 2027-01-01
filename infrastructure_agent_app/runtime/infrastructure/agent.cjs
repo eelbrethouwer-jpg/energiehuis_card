@@ -9,7 +9,7 @@ const {observe}=require('./events.cjs');
 const {analyse}=require('./analysis.cjs');
 const {energyReport}=require('./energy.cjs');
 const {toStatus,validateStatus}=require('./contract.cjs');
-const VERSION='0.1.0-beta.1',HOUR=3600000,DAY=24*HOUR;
+const VERSION='0.1.0-beta.2',HOUR=3600000,DAY=24*HOUR;
 const DEFAULT_VMS={100:{label:'Home Assistant',expected:'on'},101:{label:'AI Development',expected:'on'},102:{label:'Agent Runtime',expected:'on'},103:{label:'App Hosting',expected:'on'},104:{label:'Planner Recovery',expected:'off'},105:{label:'AI Acceptance',expected:'any'}};
 const ENTITY=/^sensor\.[a-z0-9_]+$/,isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function validateConfig(raw){

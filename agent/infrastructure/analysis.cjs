@@ -1,7 +1,7 @@
 'use strict';
 // Maakt van metingen drie gescheiden lijsten: facts (gemeten), predictions (berekend uit historie) en advice (voorstel). Advies wordt nooit uitgevoerd: er is geen uitvoeringspad.
 const {fresh}=require('./inventory.cjs');
-const {trend,evening,anomaly,peak}=require('./trends.cjs');
+const {trend,evening,anomaly,peak,MIN_TREND_DAYS}=require('./trends.cjs');
 const {recurring}=require('./events.cjs');
 const {localParts,dateKey}=require('../energy/time.cjs');
 const HOUR=3600000,DAY=24*HOUR,finite=Number.isFinite;
@@ -39,7 +39,7 @@ function analyse({inventory,series={},memory,config,now=Date.now()}){
   for(const g of guests){
     const lvl=g.running===null?'unknown':g.running===false&&g.expected==='on'?'critical':'ok';
     fact(`vm-${g.id}.status`,g.label,g.status,'',lvl);
-    if(g.running){fact(`vm-${g.id}.memory`,`${g.label}: geheugen`,g.memory,'%',level(fresh(g.memory),LIMITS.guestMemory));fact(`vm-${g.id}.cpu`,`${g.label}: processor`,g.cpu,'%',level(fresh(g.cpu),LIMITS.cpu));
+    if(g.running){fact(`vm-${g.id}.memory`,`${g.label}: geheugen`,g.memory,'%','ok');fact(`vm-${g.id}.cpu`,`${g.label}: processor`,g.cpu,'%',level(fresh(g.cpu),LIMITS.cpu));
       if(g.disk.entity)fact(`vm-${g.id}.disk`,`${g.label}: schijf`,g.disk,'%',level(fresh(g.disk),[80,90]));}
   }
 
@@ -102,17 +102,19 @@ function analyse({inventory,series={},memory,config,now=Date.now()}){
     if(a)advise(`${id}.unusual`,'warning',`${label} is ongewoon druk`,[`Nu ${nl(a.value)} %, op dit uur normaal ${nl(a.usual)} % (${a.days} dagen vergeleken).`],[id],{steps:['Kijk of er een geplande taak, update of back-up loopt.','Blijft het zo, zoek dan in die VM welk proces het veroorzaakt.'],effect:'Een vastgelopen proces wordt vroeg gevonden.',risk:'Geen.',undo:'Niet nodig.'});}
 
   // 6. Verdeling tussen VM's (pas na minstens twee weken meten)
+  const full=[];
   for(const g of running){
-    const p=peak(series[g.memory.entity]),mb=g.memoryTotalMib;if(!p||!finite(mb))continue;
+    const p=peak(series[g.memory.entity]),mb=g.memoryTotalMib;if(!p||p.days<MIN_TREND_DAYS||!finite(mb))continue;
     // De review-VM houdt altijd ruimte voor een volledige review, ook als die in de meetperiode weinig gebruikte.
     const work=g.id===config.reviewVm?peak(series[g.memory.entity],0.5).value/100*mb+config.reviewMemoryMib:0,needed=Math.max(1024,Math.ceil(Math.max(p.highest/100*mb*1.3,work)/512)*512),saves=Math.round(mb/512)*512-needed;
     const id=`share.vm-${g.id}`;
     if(p.highest<60&&saves>=512)advise(id,'tip',`${g.label} heeft waarschijnlijk te veel geheugen`,[`Hoogste gebruik in ${nl(p.hours/24)} dagen: ${nl(p.highest)} % van ${gib(mb)}.`],[`vm-${g.id}.memory`],
       {steps:['Controleer eerst binnen de VM met “free -m” of dit klopt.',`Verlaag het geheugen naar ${nl(needed)} MiB en herstart de VM op een rustig moment.`],effect:`Maakt ${nl(saves)} MiB vrij voor andere VM’s.`,risk:'Zware taken kunnen later alsnog meer vragen; de VM is kort weg.',undo:`Terug naar ${nl(Math.round(mb))} MiB en opnieuw starten.`});
-    else if(p.value>=LIMITS.guestMemory[0]){const extra=Math.max(512,Math.ceil(mb*0.25/512)*512),fits=finite(free)&&free-extra>=reserve;
-      advise(id,'warning',`${g.label} zit vaak aan zijn geheugengrens`,[`95 % van de uren blijft onder ${nl(p.value)} %, de hoogste waarde is ${nl(p.highest)} %.`,'Proxmox telt soms ook tijdelijke bestanden in het geheugen mee; dat lijkt vol maar is het niet.'],[`vm-${g.id}.memory`,'host.memory'],
-        {steps:['Controleer eerst binnen de VM met “free -m” wat echt in gebruik is.',fits?`Verhoog zo nodig met ${nl(extra)} MiB en herstart de VM.`:'Maak eerst ruimte: de server heeft hiervoor nu te weinig vrij geheugen.'],effect:'Minder kans op vastlopen binnen de VM.',risk:'De VM is kort weg.',undo:`Terug naar ${nl(Math.round(mb))} MiB.`});}
+    else if(p.value>=LIMITS.guestMemory[0])full.push({g,p});
   }
+  // Proxmox meet een VM van buitenaf: tijdelijke bestanden (cache) tellen mee, dus een VM die al lang draait lijkt vanzelf vol. Daarom één tip om te controleren, nooit een waarschuwing.
+  if(full.length)advise('memory.guests','tip',`Controleer één keer het geheugen van ${full.map(x=>`VM ${x.g.id}`).join(' en ')}`,[full.map(x=>`${x.g.label}: ${nl(Math.min(100,x.p.value))} % volgens Proxmox.`).join(' '),'Dat is van buitenaf gemeten en telt tijdelijke bestanden mee; het lijkt vaak vol zonder dat er iets mis is.'],full.map(x=>`vm-${x.g.id}.memory`),
+    {steps:['Kijk binnen de VM met “free -m” naar de kolom “available”. Voor Home Assistant: Instellingen → Systeem → Hardware.','Is er minder dan ongeveer 10 % beschikbaar, geef de VM dan meer geheugen als de server dat toelaat.','Is er genoeg, zet dan “memory.guests” bij de genegeerde adviezen van de app.'],effect:'Zekerheid of een VM echt krap zit. Is er in de VM minder dan ongeveer 10 % “available” geheugen, dan is er wel meer geheugen nodig.',risk:'Controleren heeft geen risico.',undo:'Niet nodig.'});
   const cpuPeak=peak(series[host.cpu.entity]);
   if(cpuPeak&&cpuPeak.value>=LIMITS.cpu[0])advise('cpu.high','warning','De processor is regelmatig vol',[`5 % van de uren zit boven ${nl(cpuPeak.value)} %.`],['host.cpu'],{steps:['Verplaats zware taken naar verschillende tijden.'],effect:'Rustiger server.',risk:'Geen.',undo:'Niet nodig.'});
 
@@ -144,7 +146,7 @@ function capacityCheck({inventory,window,reviewWindow,config,free,reserve,total,
     return doubts.length?{verdict:'tight',reason:`Past nu, maar krap (${size}): ${doubts.join('; ')}.`}:{verdict:'yes',reason:`Past: ${size}.`};
   };
   const room=reviewer&&finite(reviewer.memoryTotalMib)&&fresh(reviewer.memoryUsed)!==null?reviewer.memoryTotalMib-fresh(reviewer.memoryUsed):null;
-  const review=(mib,inside,limits=[])=>off(reviewer,config.reviewVm,'daar draait de review')||job(config.reviewMemoryMib,mib,over,[...(finite(inside)&&inside>=config.reviewMemoryMib?[]:[`binnen ${reviewer.label} is mogelijk te weinig geheugen vrij`]),...limits]);
+  const review=(mib,inside,limits=[])=>off(reviewer,config.reviewVm,'daar draait de review')||job(config.reviewMemoryMib,mib,over,[...(finite(inside)&&inside>=config.reviewMemoryMib?[]:[`binnen ${reviewer.label} is mogelijk te weinig geheugen vrij (cache telt mee)`]),...limits]);
   // Avond: de krapste van nu en een drukke avond. Of het gewone avondwerk al in de historie zit is niet te bewijzen; daarom telt de review er altijd bij. Dat kan te streng zijn, maar niet te gunstig.
   const least=(...v)=>v.every(finite)?Math.min(...v):null,known=window.available&&finite(total),eveningFree=known?least(free,total*(1-window.busy/100)):free;
   const eveningRoom=reviewWindow.available&&finite(reviewer?.memoryTotalMib)?least(room,reviewer.memoryTotalMib*(1-reviewWindow.busy/100)):room;

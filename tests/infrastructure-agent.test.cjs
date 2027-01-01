@@ -72,7 +72,6 @@ test('verdeling: alleen na twee weken meten, met eerst controleren in de VM',()=
   const V105='sensor.pve_qemu_105_ai_acceptance_memory_used_perc',low=run(states(),{series:{[V105]:hours(20,()=>40)}}).advice.find(a=>a.id==='share.vm-105');assert.match(low.proposal.steps[0],/free -m/);assert.match(low.proposal.steps[1],/2\.560 MiB/);
   assert.ok(!ids(run(states(),{series:{[V101]:hours(20,()=>40)}})).includes('share.vm-101'),'review-VM houdt ruimte voor een volledige review');
   assert.ok(!ids(run(states(),{series:{[V105]:hours(5,()=>40)}})).includes('share.vm-105'));
-  const high=run(states(),{series:{[V101]:hours(20,()=>94)}}).advice.find(a=>a.id==='share.vm-101');assert.match(high.title,/geheugengrens/);
 });
 test('herstarts: kleine tijdverschillen tellen niet, serverherstart is geen VM-storing, driemaal is terugkerend',()=>{
   const m=mem(),boot=(s,id,t)=>set(s,id,new Date(t).toISOString()),host=NOW-30*D,go=(t,b,h=host)=>{const s=states();for(const x of Object.values(s))x.last_reported=new Date(t).toISOString();boot(s,'node_pve_uptime',h);boot(s,'102_agent_runtime_uptime',b);observe(m,readInventory(s,{vms:cfg().vms,now:t}),t);};
@@ -210,6 +209,25 @@ test('leesclient gedraagt zich als die van de Energy Agent: alleen GET, geen doo
 test('app hangt niet af van de Energy Agent, en de gedeelde modules zijn een korte vaste lijst',()=>{
   const dir=path.join(root,'infrastructure_agent_app/runtime'),shared=fs.readdirSync(dir,{recursive:true}).map(f=>f.split(path.sep).join('/')).filter(f=>f.endsWith('.cjs')&&!f.startsWith('infrastructure/')).sort();
   assert.deepEqual(shared,['beta/ha-ws-readonly.cjs','core/lock.cjs','core/scheduler.cjs','core/store.cjs','energy/time.cjs']);
+});
+test('VM lijkt vol: één tip en nooit een waarschuwing, want Proxmox telt cache mee (stand van 28 december)',()=>{
+  const V100='sensor.pve_qemu_100_homeassistant_memory_used_perc',V103='sensor.pve_qemu_103_app_hosting_memory_used_perc',s=states();
+  // Gemeten op de echte server: VM 100 97 % (binnenin 56 %), VM 103 99 % (binnenin 531 van 967 MB beschikbaar), geen gastagent bij VM 100, geen schijfsensoren.
+  for(const k of Object.keys(s))if(/pve_disk_|100_homeassistant_guest_agent/.test(k))delete s[k];set(set(set(s,'100_homeassistant_disk_used_perc','unknown'),V100,97.42),V103,99.31);
+  const r=run(s,{series:{[V100]:hours(20,()=>97),[V103]:hours(20,()=>101)}}),mem=r.advice.filter(a=>a.id.startsWith('memory.guests')||/^share\.vm-10[03]$/.test(a.id));
+  assert.equal(mem.length,1);assert.equal(mem[0].severity,'tip');assert.match(mem[0].title,/VM 100 en VM 103/);assert.match(mem[0].why[0],/100 % volgens/);assert.equal(r.verdict,'ok');
+  assert.ok(r.facts.filter(f=>/^vm-10[03]\.memory$/.test(f.id)).every(f=>f.level==='ok'));
+  assert.ok(!ids(run(s,{series:{[V100]:hours(20,()=>97)},config:{ignoredAdvice:['memory.guests']}})).includes('memory.guests'));
+  assert.ok(!ids(run(s,{series:{[V100]:hours(5,()=>97)}})).includes('memory.guests'),'pas na twee weken meten');
+  // Review 53: genoeg uurmetingen is nog geen twee weken. 269 uren achter elkaar is ruim elf dagen.
+  const kort=f=>hours(20,f).slice(-269),precies=(n,f)=>hours(20,f).slice(-n);
+  assert.ok(!ids(run(s,{series:{[V100]:kort(()=>97)}})).includes('memory.guests'));
+  assert.ok(!ids(run(s,{series:{[V100]:precies(336,()=>97)}})).includes('memory.guests'),'één uur te kort');
+  assert.ok(ids(run(s,{series:{[V100]:precies(337,()=>97)}})).includes('memory.guests'),'precies veertien dagen');
+  assert.ok(!ids(run(states(),{series:{'sensor.pve_qemu_105_ai_acceptance_memory_used_perc':kort(()=>40)}})).includes('share.vm-105'),'ook “te veel geheugen” pas na twee weken');
+  // Het dashboard toont alleen titel, reden en effect: daar moet staan wanneer er wél iets moet gebeuren, ook als de reden wordt afgekapt.
+  const all=run(s,{series:Object.fromEntries(Object.keys(s).filter(k=>/pve_qemu_.*memory_used_perc$/.test(k)).map(k=>[k,hours(20,()=>97)]))}).advice.find(a=>a.id==='memory.guests');
+  assert.match(all.proposal.effect,/minder dan ongeveer 10 % “available”.*meer geheugen nodig/);assert.ok(all.proposal.effect.length<=160,'past in het dashboard');
 });
 test('app en dashboard zijn gelijk aan hun bron; dashboard bevat geen bediening',()=>{
   for(const s of ['build-infrastructure-app.cjs','build-infrastructure-dashboard.cjs']){const r=spawnSync(process.execPath,[path.join(root,'scripts',s),'--check'],{encoding:'utf8'});assert.equal(r.status,0,r.stderr);}
