@@ -1,5 +1,13 @@
 # PROJECT_STATUS — Energiehuis
 
+## Infrastructure Agent 0.1.0-beta.2 · concept · niet gemerged
+
+- **Basis:** `main` `96ad410`; branch `feature/infrastructure-agent-beta2`.
+- **Gewijzigd:** een VM die volgens Proxmox vol lijkt, geeft geen blijvende waarschuwing meer maar hooguit één tip; Proxmox telt cache mee. Dashboardtegel “Vrij geheugen” vervangen door “RAM in gebruik”.
+- **Aanleiding:** op de echte server stonden VM 100 en 103 op 97 % en 99 %, terwijl er binnenin 44 % en 55 % beschikbaar was.
+- **Review:** nog niet onafhankelijk beoordeeld.
+- **Gepubliceerd:** nee.
+
 ## HACS-kaart 1.48.0 · releasevoorstel · zonnepanelencheck en weekpieken
 
 - **Basis:** `main` `263f7f9` (#163 gemerged); branch `claude/release-73`. Akkoord van de eigenaar op 2027-01-01 (cockpit: Merge en release).
@@ -117,14 +125,12 @@
 - **Praktisch getest:** niet op een echte Home Assistant.
 - **Gepubliceerd:** ja, kanaal `beta-apps` `d2f2b79`.
 
-## Infrastructure Agent 0.1.0-beta.1 · concept · niet gemerged
+## Infrastructure Agent 0.1.0-beta.1 · gemerged · op betakanaal
 
-- **Basis:** `main` `59e2a91`; branch `feature/infrastructure-agent-20261228`.
-- **Gebouwd:** alleen-lezen agent, HA-dashboard en installatieplan voor de Proxmox-server; het betakanaal kan nu twee apps bevatten. Kaart, HACS-bundel en bestaande Energy-apps ongewijzigd.
-- **Review:** Codex gaf GO op de code van kandidaat 3 (fase B en C). De kanaaluitbreiding en de eigen leesclient zijn daarna toegevoegd en nog niet onafhankelijk beoordeeld.
-- **Automatisch getest:** aantallen en commit staan in de PR.
-- **Praktisch getest:** alleen in Home Assistant 2026.12.3 met een nagebootste Proxmox. Niet op de echte server; Docker-build niet uitgevoerd.
-- **Gepubliceerd:** nee.
+- **Gebouwd:** alleen-lezen agent, HA-dashboard en installatieplan voor de Proxmox-server (#159, merge `d7198b7`); het betakanaal bevat twee apps sinds `fae37ea`. Kaart, HACS-bundel en bestaande Energy-apps ongewijzigd.
+- **Review:** Codex gaf GO op de code van commit `c270f56`.
+- **Praktisch getest:** het dashboard draait op de echte Home Assistant met echte Proxmox-cijfers. De app is lokaal met Docker gebouwd en gestart tegen een nagebootste Home Assistant, maar nog niet op de echte server geïnstalleerd; rollback niet beproefd.
+- **Gepubliceerd:** ja, als bèta op `beta-apps`; geen tag of release.
 
 ## Energy Agent Beta 0.5.0-beta.12 · releasevoorstel · cockpitopdracht 47
 
