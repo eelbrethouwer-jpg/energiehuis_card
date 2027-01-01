@@ -1,5 +1,9 @@
 # Status agentprogramma — 13 december 2026
 
+## HACS-kaart · 1 januari 2027 · release 1.48.0 voorbereid
+
+Zonnepanelencheck (#163) en weekpieken (#155, #179). Alleen lezen. Praktisch niet getest; nog niet gepubliceerd. App en integratie ongewijzigd.
+
 ## Energy Agent Beta · 31 december 2026 · cv-ketel (0.5.0-beta.21 gepubliceerd, sensoren in concept 0.5.0-beta.22)
 
 Warmtevraag tegenover gas. Alleen lezen, geen bediening en geen nieuwe websocket-opdrachten. Automatisch getest met verzonnen reeksen; praktisch niet getest. Zie [CV-KETEL.md](../predictive-intelligence/CV-KETEL.md).

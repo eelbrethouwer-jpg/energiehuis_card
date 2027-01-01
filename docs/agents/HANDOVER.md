@@ -1,5 +1,10 @@
 # Overdracht
 
+## Overdracht HACS-kaart · 1 januari 2027 · release 1.48.0
+
+Releasevoorstel op branch `claude/release-73`, basis `main` `263f7f9`.
+Open: merge, een afzonderlijk gereviewde publicatieworkflow voor v1.48.0 (niet in dit voorstel), en praktijkcontrole in Home Assistant en op de iPhone.
+
 ## Overdracht Energy Agent Beta · 31 december 2026 · sluipverbruik
 
 Beta.22 (#178) en beta.23 (#180) zijn gemerged en gepubliceerd. Concept beta.24 met integratie 0.7.0 staat op branch `claude/ecstatic-cannon-opaviz`, basis `main` `9376ef1`.

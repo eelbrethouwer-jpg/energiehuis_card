@@ -1,5 +1,14 @@
 # PROJECT_STATUS — Energiehuis
 
+## HACS-kaart 1.48.0 · releasevoorstel · zonnepanelencheck en weekpieken
+
+- **Basis:** `main` `263f7f9` (#163 gemerged); branch `claude/release-73`. Akkoord van de eigenaar op 2027-01-01 (cockpit: Merge en release).
+- **Gebouwd:** zonnepanelen-gezondheidscheck (#163) en weekpieken tegenover de 40 A (#155, hersteld in #179). Alleen lezen. De Energy Agent-app (Beta 0.5.0-beta.25) en integratie zijn niet veranderd.
+- **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de release-PR.
+- **Praktisch getest:** nog niet.
+- **Niet gedaan:** geen nieuwe onafhankelijke review van #163 en #179 bij dit voorstel.
+- **Gepubliceerd:** nog niet. Er is nog geen publicatieworkflow voor v1.48.0; alleen samenvoegen brengt de versie niet in HACS.
+
 ## Energy Agent Beta 0.5.0-beta.25 · releasevoorstel · sluipverbruik als de huissensor 's nachts zwijgt
 
 - **Basis:** `main` `f34a4e1` (#182 gemerged); branch `claude/cockpit-issue-129`. Akkoord van de eigenaar op 2026-12-31 om samen te voegen en te publiceren.
