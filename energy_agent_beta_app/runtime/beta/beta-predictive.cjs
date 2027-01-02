@@ -21,9 +21,10 @@ const {readUsageStatistics}=require('./usage-statistics.cjs');
 const floor=require('../predictive/floor-heating.cjs');
 const {readFloorSeries}=require('./floor-statistics.cjs');
 const boiler=require('../predictive/boiler.cjs');
+const {applianceAdvice}=require('../predictive/appliance-advice.cjs');
 const {readBoiler}=require('./boiler-source.cjs');
 const HOUR=3600e3,DAY=24*HOUR,MAX_RECORDS=300,BACKTEST_EVERY_MS=6*HOUR,DECISION_MIN_GAP_MS=30*60000;
-const VERSION='0.5.0-beta.26';
+const VERSION='0.5.0-beta.27';
 const empty=()=>({schema:1,decisions:[],outcomes:[],backtest:null,backtestAt:null,priceLearning:null,evaluationRule:2,imports:null});
 const iso=ms=>ms==null?null:new Date(ms).toISOString();
 const text=s=>s&&typeof s.state==='string'?s.state:null;
@@ -233,11 +234,16 @@ class BetaPredictive{
       version:{app:VERSION,channel:'beta-apps',productionAppUntouched:true,readOnly:true},
       findings:FINDINGS};
   }
+  // Wasmachine en vaatwasser: voordeligste start morgenochtend op de bevestigde prijzen van de laatste momentopname.
+  appliances(){
+    if(!this.last)return null;const {snap,now}=this.last;
+    return applianceAdvice({now,known:snap.internals.known,priceProblem:snap.prices.problems[0]?.uitleg||null});
+  }
   payload(){
     const s=this.last?.snap,st=this.state;
     const ev=st.outcomes.filter(o=>o.status==='evaluated');
     const mean=f=>ev.length?ev.reduce((x,o)=>x+o[f],0)/ev.length:null;
-    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,floorHeating:this.floorView(this.last?.now??this.clock()),boiler:this.boilerView(this.last?.now??this.clock()),weather:this.weatherView(this.last?.now??this.clock()),snapshot:s?JSON.parse(JSON.stringify(s)):null,
+    return {schema:'energy-agent-beta/1',version:VERSION,generatedAt:iso(this.last?.now??this.clock()),readOnly:true,yearComparison:this.yearCmp||null,floorHeating:this.floorView(this.last?.now??this.clock()),boiler:this.boilerView(this.last?.now??this.clock()),weather:this.weatherView(this.last?.now??this.clock()),snapshot:s?JSON.parse(JSON.stringify(s)):null,appliances:this.appliances(),
       budget:this.budget||{status:'not_configured',reason:'nog niet berekend'},vehicleStatus:this.statusNow||{},management:this.management(),decisions:st.decisions.slice(-8).reverse().map(d=>({at:iso(d.decidedAt),outcome:d.outcome,reason:d.reason,latestSafeStart:d.latestSafeStart,recheckAt:d.recheckAt,expectedSavingEur:d.expectedSavingEur,pessimisticSavingEur:d.pessimisticSavingEur,bestKnownCostEur:d.bestKnownCostEur,evaluated:d.evaluated})),
       learning:{evaluatedDecisions:ev.length,meanAbsErrorEurKwh:mean('maeEurKwh'),meanBiasEurKwh:mean('biasEurKwh'),meanWithinBand:mean('withinBandShare'),backtest:st.backtest,prices:st.priceLearning?{...st.priceLearning.evaluation,daily:st.priceLearning.evaluation.daily.slice(-14).reverse(),usedNow:s?.prices.forecastMethod||null,effect:s?.prices.weatherEffect||null}:null,
         note:ev.length?'Gebaseerd op echte, achteraf beoordeelde adviezen.':'Nog geen beoordeelde adviezen: er worden geen leerresultaten verzonnen.'},
