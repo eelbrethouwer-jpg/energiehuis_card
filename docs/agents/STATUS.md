@@ -1,5 +1,9 @@
 # Status agentprogramma — 13 december 2026
 
+## Energy Agent Beta · 2 januari 2027 · release 0.5.0-beta.27 voorbereid
+
+Beste startmoment voor wasmachine en vaatwasser (#188). Alleen lezen, niets wordt geschakeld. Praktisch niet getest; nog niet gepubliceerd.
+
 ## Energy Agent Beta · 1 januari 2027 · release 0.5.0-beta.26 voorbereid
 
 Start ook bij een beschadigd bestand met laadadviezen (#186). Op hetzelfde kanaal volgt Infrastructure Agent 0.1.0-beta.2 (#160). Praktisch niet getest; nog niet gepubliceerd.
