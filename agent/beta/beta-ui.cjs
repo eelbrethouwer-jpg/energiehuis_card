@@ -21,7 +21,7 @@ nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width
 details{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}summary{cursor:pointer;color:var(--muted);font-size:.82rem;min-height:30px;display:flex;align-items:center}details>div,details>ul{margin-top:6px}
 ul{list-style:none;margin:0;padding:0}li{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}li:first-child{border-top:0}
 svg.chart{width:100%;display:block;touch-action:manipulation}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin-top:4px}.legend i{display:inline-block;width:12px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.seg{display:flex;gap:6px;margin:0 0 8px}.seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit}.seg button.on{background:var(--card2);color:var(--text);border-color:var(--fc)}
+.seg{display:flex;gap:6px;margin:0 0 8px}.seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit}.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 40%}.seg button.on{background:var(--card2);color:var(--text);border-color:var(--fc)}
 .tip{min-height:38px;border:1px dashed var(--line);border-radius:10px;padding:6px 9px;margin-top:6px;font-size:.84rem}
 .mrow{display:grid;grid-template-columns:3.4em 1fr 1fr 1fr;gap:6px;border-top:1px solid var(--line);padding:6px 0;font-variant-numeric:tabular-nums;font-size:.86rem;white-space:nowrap}.mrow span:not(:first-child){text-align:right}
 p{margin:6px 0}p:empty{display:none}`;
@@ -46,7 +46,7 @@ function client(){
   const STATE_NL={connected:'aangesloten',disconnected:'niet aangesloten',not_charging:'niet aan het laden',charging:'aan het laden',readyforcharging:'klaar om te laden',ready_for_charging:'klaar om te laden',unavailable:'niet beschikbaar',unknown:'onbekend',on:'aan',off:'uit'};
   const FIELD={socPct:'Batterijpercentage',capacityKwh:'Batterijcapaciteit',availableKwh:'Beschikbare energie',targetPct:'Gewenst laadpercentage',odometerKm:'Kilometerstand'};
   const S='http://www.w3.org/2000/svg',svg=(t,a)=>{const n=document.createElementNS(S,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
-  let state={tab:'overzicht',session:'30',data:null,sel:null};
+  let state={tab:'overzicht',session:'30',program:'was-eco',data:null,sel:null};
   function priceChart(box,sn,tipId,session){
     box.replaceChildren();const pr=sn.prices;
     const rows=[...(pr.knownHours||[]).map(h=>({t:Date.parse(h.start),p:h.priceEurKwh,k:true})),...(pr.forecastHours||[]).map(h=>({t:Date.parse(h.start),p:h.priceEurKwh,lo:h.low,hi:h.high,k:false}))].filter(r=>ok(r.t)).sort((a,b)=>a.t-b.t).slice(0,72);
@@ -114,6 +114,24 @@ function client(){
     }
     out.push(el('small','Simulatie op bekende prijzen, zonder de veiligheidsmarge van het advies hierboven. '+plan.assumptions.join(' ')));
     return out;
+  }
+  // Wasmachine en vaatwasser: alleen tonen; knoppen in plaats van een keuzelijst, omdat de pagina zichzelf ververst.
+  function appliance(ap){
+    const s=el('section');s.append(el('h2','Wasmachine en vaatwasser'));
+    const p=ap&&(ap.programs.find(x=>x.id===state.program)||ap.programs[0]);
+    if(!p){s.append(el('p','Wordt kort na de start berekend.','muted'));return s;}
+    const seg=el('div',null,'seg wrap');for(const x of ap.programs){const b=el('button',x.label);b.type='button';b.className=x.id===p.id?'on':'';b.setAttribute('aria-pressed',String(x.id===p.id));b.onclick=()=>{state.program=x.id;render(state.data,state.st);};seg.append(b);}
+    s.append(seg);
+    if(p.status!=='ok')s.append(el('div','Nog geen startmoment','kpi grey'),el('small',nice(p.reason)));
+    else{
+      const diff=p.savingEur,small=ok(diff)&&Math.abs(diff)<.005,amount=ok(diff)?(small?'minder dan € 0,01':euro(Math.abs(diff))):'';
+      s.append(el('div','Start '+when(p.startAt),'big good'),
+        el('p',!ok(diff)?'Verschil met nu starten is niet te berekenen: niet alle prijzen voor nu zijn bekend.':small?'Verschil met nu starten ('+hm(ap.computedAt)+'): '+amount+'.':diff>0?amount+' goedkoper dan nu starten ('+hm(ap.computedAt)+').':'Nu starten ('+hm(ap.computedAt)+') is '+amount+' goedkoper dan morgenochtend.',ok(diff)&&diff<=-.005?'warn':''),
+        row('Kosten morgenochtend',euro(p.costEur)),row('Kosten bij nu starten',euro(p.nowCostEur)),row('Klaar om',when(p.readyAt)));
+      if(!p.complete)s.append(el('small','Nog niet alle prijzen van de ochtend zijn bekend; later kan een ander moment goedkoper zijn.','warn'));
+    }
+    s.append(el('small','Start tussen 06:00 en 12:00, alleen met bevestigde prijzen. Aanname: '+new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2}).format(p.kwh)+' kWh in '+p.minutes+' minuten, gelijk verdeeld; je machine kan afwijken. De app schakelt niets.'));
+    return s;
   }
   function render(d,st){
     state.data=d;const sn=d.snapshot,bu=d.budget,m=d.management||{};
@@ -185,7 +203,7 @@ function client(){
       cv.append(det('Per dag',...K.days.map(dayBox),el('small','Aan = warmtevraag van de thermostaat, niet de vlam. Onduidelijk = veel meer gas dan gewoon tijdens verwarmen, of een moment zonder meting.'),el('small','Douches zijn afgeleid uit het gas, niet gemeten. Twee douches met minder dan ongeveer 10 minuten ertussen tellen als één; een bad of lange afwas kan op een douche lijken.')));
       [...K.problems,...(K.error?[K.error]:[])].forEach(x=>cv.append(el('small',x,'warn')));
     }
-    fill('t-overzicht',adv,tips,now,fl,cv,bud,kans);
+    fill('t-overzicht',adv,tips,now,appliance(d.appliances),fl,cv,bud,kans);
     // ---- Slim laden
     const veh=el('section');veh.append(el('h2','Cupra Born en Alfen'),...vehicleBlock(d));
     const need=el('section');need.append(el('h2','Laadbehoefte'));const ne=sn.neededEnergy;
