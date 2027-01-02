@@ -1,4 +1,6 @@
 # Changelog Energy Agent BETA
+## 0.5.0-beta.27
+- Nieuw op Overzicht: het blok "Wasmachine en vaatwasser". Je kiest een programma en ziet het voordeligste startmoment voor morgenochtend (start tussen 06:00 en 12:00), met het verschil in euro ten opzichte van nu starten. Alleen met bevestigde Zonneplan-prijzen; het verbruik per programma is een vaste aanname, dus het is een schatting. Er wordt niets geschakeld (#188).
 ## 0.5.0-beta.26
 - Is het bestand met laadadviezen beschadigd (afgekapt of leeg), dan start de app nu gewoon en maakt hij nieuwe adviezen. Onder Beheer → Diagnostiek staat dat eerdere adviezen en leerresultaten niet gelezen konden worden; het oude bestand blijft onder een andere naam bewaard (#186).
 ## 0.5.0-beta.25

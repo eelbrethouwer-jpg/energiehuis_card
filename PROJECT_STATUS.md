@@ -1,5 +1,16 @@
 # PROJECT_STATUS — Energiehuis
 
+## Energy Agent Beta 0.5.0-beta.27 · releasevoorstel · beste moment voor wasmachine en vaatwasser
+
+- **Basis:** `main` `5a9204a` (#188 gemerged); branch `claude/release-94`. Akkoord van de eigenaar op 2027-01-02 (cockpit: Merge en release).
+- **Gebouwd:** blok "Wasmachine en vaatwasser" op Overzicht: per programma het voordeligste startmoment voor morgenochtend en het verschil met nu starten, alleen met bevestigde prijzen. Er wordt niets geschakeld (#188). De gewone app (0.4.0), integratie 0.7.0, Infrastructure Agent 0.1.0-beta.2 en HACS-kaart 1.48.0 zijn niet veranderd.
+- **Automatisch getest:** met verzonnen gegevens; aantallen en commit staan in de release-PR.
+- **Praktisch getest:** nog niet, ook niet op een telefoon.
+- **Niet gemeten:** kWh en duur per programma zijn vaste aannames; eigen waarden instellen kan nog niet.
+- **Bekend:** `tests/browser/agent-savings.cjs` ("overloop beta 320") en `agent-app-ingress` (tijdslimiet) slagen ook zonder #188 niet.
+- **Review:** geen onafhankelijke review van #188.
+- **Gepubliceerd:** nog niet. Kanaal `beta-apps` wordt na de merge bijgewerkt.
+
 ## Energy Agent Beta 0.5.0-beta.26 · releasevoorstel · start ook bij een beschadigd bestand met laadadviezen
 
 - **Basis:** `main` `3ebaae4` (#186 gemerged); branch `claude/release-89`. Akkoord van de eigenaar op 2027-01-01 (cockpit: Merge en release).
@@ -7,9 +18,9 @@
 - **Automatisch getest:** met verzonnen gegevens en een nagebootste Home Assistant; aantallen en commit staan in de release-PR.
 - **Praktisch getest:** nog niet.
 - **Bekend:** `tests/browser/agent-savings.cjs` mislukte bij #186 op "overloop beta 320", ook zonder die wijziging.
-- **Gepubliceerd:** nog niet. Kanaal `beta-apps` wordt na de merge bijgewerkt.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `d6ef54b` (gecontroleerd op 2027-01-02).
 
-## Infrastructure Agent 0.1.0-beta.2 · gemerged (#160) · nog niet op `beta-apps`
+## Infrastructure Agent 0.1.0-beta.2 · gemerged (#160) · op `beta-apps`
 
 - **Basis:** `main` `96ad410`; branch `feature/infrastructure-agent-beta2`, samengevoegd als `062166d`.
 - **Gewijzigd:** een VM die volgens Proxmox vol lijkt, geeft geen blijvende waarschuwing meer maar hooguit één tip; Proxmox telt cache mee. Dashboardtegel “Vrij geheugen” vervangen door “RAM in gebruik”.
@@ -17,7 +28,7 @@
 - **Automatisch getest:** `78a2eed`; aantallen staan in #160.
 - **Praktisch getest:** de app en het nieuwe dashboard nog niet.
 - **Review:** volgens #160 door Codex: eerst NO-GO op `3c89528`, na herstel GO MET OPMERKINGEN op `78a2eed`.
-- **Gepubliceerd:** nog niet.
+- **Gepubliceerd:** ja, kanaal `beta-apps` `d6ef54b`.
 
 ## HACS-kaart 1.48.0 · releasevoorstel · zonnepanelencheck en weekpieken
 
